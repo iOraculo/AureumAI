@@ -22,7 +22,7 @@ jobs:
 
       - name: Verificar sintaxe de todos os arquivos .lua
         run: |
-          for f in USER_AI/*.lua presets/*.lua tests/*.lua; do
+          for f in USER_AI/*.lua presets/*.lua presets/taticas/*.lua tests/*.lua; do
             echo "Verificando $f..."
             luac5.1 -p "$f"
           done

@@ -1,23 +1,33 @@
-# AureumAI — IA Otimizada e Traduzida para Ragnarok Online (Dieter Lava Slide + Táticas MVP)
+# AureumAI — IA Otimizada, Inteligente e em PT-BR para Ragnarok Online
 
-Este repositório contém uma versão **otimizada, corrigida e traduzida para português (PT-BR)** do **AzzyAI 1.56** para Homúnculos e Assistentes no Ragnarok Online, com foco especial em **Dieter** (**Errupção de Magma / Lava Slide**, **Cinzas Vulcânicas / Volcanic Ash** com reaplicação automática em MVPs), além de presets prontos para todos os Homúnculos S.
+Este repositório contém uma versão **otimizada, corrigida, expandida e 100% traduzida para português (PT-BR)** do **AzzyAI 1.56** para Homúnculos e Assistentes no Ragnarok Online — com foco em **Dieter** (**Errupção de Magma / Lava Slide**, **Cinzas Vulcânicas / Volcanic Ash**, **Armadura de Granito** e **Piroclástico**), presets prontos para todos os Homúnculos S, pacotes modulares de MVPs, **Configurador Web Visual** e **Instalador Automático para Windows**.
 
 Compatível com clientes Ragnarok Online rodando **Lua 5.0** e **Lua 5.1** (servidores clássicos, renewal e private).
 
 ---
 
-## ✨ Principais Recursos e Melhorias
+## ✨ Principais Recursos
 
-- **100% em Português (PT-BR)**: comentários, configurações, táticas, logs e documentação traduzidos.
-- **Controle configurável de KS (`AllowKS`)**: ative ou desative facilmente em `USER_AI/H_Config.lua` e `USER_AI/M_Config.lua`:
-  - `AllowKS = 0` — Proteção contra KS ativada (`KS_NEVER` no padrão, ideal para servidores oficiais).
-  - `AllowKS = 1` — KS liberado para monstros comuns (`KS_ALWAYS` no padrão), respeitando táticas individuais de MVPs.
-  - `AllowKS = 2` — KS liberado globalmente em **todos os monstros** (inclusive MVPs), ideal para servidores private sem restrição de KS.
-- **Dieter Lava Slide funcional**: mantém `UseDieterLavaSlide` ativo mesmo em clientes/servidores que retornam alcance `1` erroneamente em `GetV(V_SKILLATTACKRANGE)`.
-- **Reaplicação automática de debuffs (`ReapplyAttackDebuff`)**: reaplica automaticamente **Cinzas Vulcânicas (Volcanic Ash)** em lutas longas contra MVPs assim que a duração expira.
-- **Otimização de AoE em `O(1)` por célula (`USER_AI/H_Extra.lua`)**: `GetBestAoECoord` reescrito com Soma de Prefixos 2D para posicionar *Lava Slide*, *Volcanic Ash*, *Poison Mist* e *Xeno Slasher* no ponto de maior concentração de monstros sem queda de FPS.
-- **Performance e Estabilidade**: redução expressiva de chamadas `GetV()`/`GetTick()`, eliminação de leituras repetidas em disco a cada tick, correção de bugs críticos do AzzyAI 1.56 (`UseSmartBulwark`, `CAST_REACT`, modos `7`/`9` em `OnPROVOKE_ST`, `convpriority`, `AdjustOpp`, `FailSkillUse`, `GetBestBrandishTarget`, entre outros).
-- **Presets prontos por Homúnculo S**: arquivos configurados em `presets/` para **Dieter**, **Sera**, **Eira**, **Bayeri** e **Eleanor**.
+### Combate Inteligente & MVP
+- **Modo Boss Dinâmico (`DynamicBossMode`)**: detecta MVPs (`TACT_ATTACK_TOP`) na tela automaticamente, reduz o limiar de AoE (`BossAutoMobCount = 1`), trava foco no MVP evitando troca oportunista para minions (`BossPriorityOnly`) e pode ativar **Armadura de Granito** automaticamente no Dieter (`BossUseGraniticArmor`).
+- **Reação Defensiva a Conjuração de MVP (`BossCastReact`)**: reage instantaneamente quando um MVP inicia conjuração (*cast*) usando **Troca de Lugar / Castling** (Amistr), **Stein Wand** (Bayeri) ou **Brisa Silenciosa** (Eira).
+- **Gestão Dinâmica de SP (`DynamicSPScale`)**: reduz automaticamente o nível de habilidades ofensivas/AoE quando o SP cai abaixo de `SPScaleMidPercent` / `SPScaleLowPercent`, preservando debuffs críticos como **Cinzas Vulcânicas** e buffs.
+- **Piroclástico Inteligente (`SmartPyroclastic` + `PyroclasticCustomDuration`)**: conjura Piroclástico do Dieter apenas quando o dono está em combate ou há MVP na tela, com suporte a duração customizada (ms) para servidores private.
+- **Reaplicação Automática de Debuffs (`ReapplyAttackDebuff`)**: reaplica **Cinzas Vulcânicas (Volcanic Ash)** automaticamente em lutas longas contra MVPs.
+- **Desvio Inteligente de Obstáculos (`SmartObstacleAvoid`)**: realiza passos laterais perpendiculares (`AdjustCW`/`AdjustCCW`) quando o homúnculo trava em colunas/paredes antes de desistir do alvo.
+- **Controle Configurável de KS (`AllowKS`)**:
+  - `AllowKS = 0` — Proteção anti-KS ativada (`KS_NEVER` no padrão, servidores oficiais).
+  - `AllowKS = 1` — KS liberado para monstros comuns (`KS_ALWAYS` no padrão), respeitando exceções de MVPs.
+  - `AllowKS = 2` — KS liberado globalmente em **todos os monstros** (inclusive MVPs, ideal para servidores private sem restrição de KS).
+
+### Performance, Ferramentas & Diagnóstico
+- **Otimização AoE em `O(1)` por célula (`USER_AI/H_Extra.lua`)**: `GetBestAoECoord` com **Soma de Prefixos 2D** para posicionar *Lava Slide*, *Volcanic Ash*, *Poison Mist* e *Xeno Slasher* no ponto de maior concentração sem queda de FPS.
+- **Cache por Ciclo (`OnAIstart`)**: cache de posições (`AureumGetPos`) e de táticas (`GetTact`) limpo automaticamente a cada tick.
+- **Modo Telemetria / Diagnóstico Opcional (`EnableTelemetry`)**: desativado por padrão (`0`). Quando ativado (`1`), grava estatísticas leves em `USER_AI/data/AureumStats_<H/M>.txt` (ciclos, atraso médio/máximo, conjurações, falhas, alvos inalcançáveis e detecções de MVP).
+- **Configurador Web Visual (`docs/index.html`)**: página offline em PT-BR (e pronta para GitHub Pages) para ajustar presets, KS, Modo Boss, SP dinâmico, pacotes de MVPs e IDs customizados com prévia ao vivo e download de `H_Config.lua` e `H_Tactics.lua`.
+- **Instalador Automático para Windows (`instalar.bat` + `instalar.ps1`)**: detecta a pasta do Ragnarok Online, faz backup automático de `AI\USER_AI`, aplica o preset escolhido, ajusta `AllowKS` e vincula os pacotes de táticas.
+- **Pacotes Modulares de Táticas (`presets/taticas/`)**: Cheffênia, BioLab 3/4/5, Instâncias e Farm AFK.
+- **Release ZIP Automática (`.github/workflows/release.yml`)**: cria automaticamente pacotes prontos para extração ao publicar tags `v*`.
 
 ---
 
@@ -25,11 +35,11 @@ Compatível com clientes Ragnarok Online rodando **Lua 5.0** e **Lua 5.1** (serv
 
 ```text
 AureumAI/
-├── USER_AI/                         # Arquivos prontos para copiar na pasta AI\USER_AI do jogo
+├── USER_AI/                         # Arquivos principais para copiar em AI\USER_AI do jogo
 │   ├── AI_main.lua                  # Motor principal otimizado, corrigido e traduzido
 │   ├── H_Config.lua                 # Configuração padrão do Homúnculo (Dieter MVP)
-│   ├── H_Tactics.lua                # Táticas de monstros e MVPs
-│   ├── H_Extra.lua                  # Otimizações e correções extras sobre AzzyUtil.lua
+│   ├── H_Tactics.lua                # Táticas base de monstros e MVPs
+│   ├── H_Extra.lua                  # Otimizações AoE 2D, cache por tick e telemetria
 │   ├── M_Config.lua                 # Configuração do Assistente / Mercenário
 │   ├── M_Tactics.lua                # Táticas do Assistente / Mercenário
 │   └── M_Extra.lua                  # Extensão para Assistente (reutiliza H_Extra.lua)
@@ -38,77 +48,62 @@ AureumAI/
 │   ├── Sera_Suporte_Config.lua
 │   ├── Eira_Ofensivo_Config.lua
 │   ├── Bayeri_Tank_Config.lua
-│   └── Eleanor_Combo_Config.lua
+│   ├── Eleanor_Combo_Config.lua
+│   └── taticas/                     # Pacotes modulares de táticas (Cheffênia, BioLab, Instâncias, Farm)
+│       ├── Cheffenia_Tactics.lua
+│       ├── BioLab_Tactics.lua
+│       ├── Instancias_Tactics.lua
+│       └── Farm_AFK_Tactics.lua
+├── docs/
+│   └── index.html                   # Configurador Web Visual em PT-BR (offline / GitHub Pages)
+├── instalar.bat                     # Atalho do Instalador Automático para Windows
+├── instalar.ps1                     # Script PowerShell do Instalador Interativo
 ├── tests/
-│   └── run_tests.lua                # Suíte de testes automatizados e checagem Lua 5.0/5.1
-└── .github/workflows/lua-ci.yml     # Integração contínua (GitHub Actions)
+│   └── run_tests.lua                # Suíte de 82 testes automatizados (Lua 5.0/5.1)
+└── .github/workflows/
+    ├── lua-ci.yml                   # CI de sintaxe e testes
+    └── release.yml                  # Publicação automática de Release ZIP em tags v*
 ```
 
 ---
 
 ## ✅ Requisitos
 
-Você precisa da instalação base do **AzzyAI original** antes de aplicar os arquivos da pasta `USER_AI` deste repositório.
+Você precisa da instalação base do **AzzyAI 1.56 original** (`AI.lua`, `Const_.lua`, `AzzyUtil.lua`, `Defaults.lua`, `H_SkillList.lua`, etc.) dentro da pasta `AI\USER_AI` do seu Ragnarok Online antes de aplicar o AureumAI.
+
+- AzzyAI base: [https://github.com/SpenceKonde/AzzyAI](https://github.com/SpenceKonde/AzzyAI)
 
 ---
 
-## 📦 Instalação — Passo a Passo
+## 📦 Instalação
 
-### 1. Baixe o AzzyAI original
+### Opção 1 — Instalador Automático (Windows — Recomendado)
+1. Baixe a versão mais recente (ZIP da aba **Releases** ou `Code > Download ZIP`) e extraia.
+2. Dê um duplo clique em **`instalar.bat`**.
+3. Escolha a pasta do Ragnarok Online, o **preset do Homúnculo S**, a política de **KS (`AllowKS`)** e os **pacotes de táticas**.
+   - Um backup automático de `AI\USER_AI` será salvo com data e hora antes da cópia.
 
-- Acesse: [https://github.com/SpenceKonde/AzzyAI](https://github.com/SpenceKonde/AzzyAI)
-- Clique em `Code > Download ZIP`
-- Extraia o conteúdo.
-
-### 2. Copie para a pasta do Ragnarok
-
-- Localize a pasta `USER_AI` dentro do arquivo extraído.
-- Copie a pasta `USER_AI` para dentro da pasta `AI` no diretório do seu **Ragnarok Online**.
-  Exemplo de caminho:
-  ```text
-  C:\Gravity\Ragnarok\AI\USER_AI
-  ```
-
-> Se a pasta `AI` não existir, crie-a manualmente.
-
-### 3. Aplique os arquivos do AureumAI
-
-- Baixe este repositório (`Code > Download ZIP` ou `git clone`).
-- Copie todos os arquivos da pasta `USER_AI/` deste repositório e **substitua os arquivos correspondentes na pasta `AI\USER_AI` do jogo.**
+### Opção 2 — Instalação Manual
+1. Instale o [AzzyAI original](https://github.com/SpenceKonde/AzzyAI) em `<Pasta do RO>\AI\USER_AI\`.
+2. Copie todos os arquivos da pasta `USER_AI/` deste repositório para `<Pasta do RO>\AI\USER_AI\`, substituindo os arquivos existentes.
+3. *(Opcional)* Copie um preset de `presets/` para `USER_AI/H_Config.lua` ou gere tudo visualmente abrindo `docs/index.html` no navegador.
 
 ---
 
-## ⚙️ Personalização Rápida
+## 🎨 Configurador Web Visual (`docs/index.html`)
 
-### Ativar ou Desativar KS (`AllowKS`)
+Basta abrir **`docs/index.html`** diretamente no seu navegador (não precisa de internet nem servidor) ou publicar via **GitHub Pages** (`Settings > Pages > Branch: main / Folder: /docs`):
 
-Abra `USER_AI/H_Config.lua` (ou `USER_AI/M_Config.lua`) e ajuste a opção `AllowKS`:
-
-```lua
--- 0 = Desativado (respeita proteção contra KS)
--- 1 = Ativado para monstros comuns (mantém KS_NEVER em MVPs)
--- 2 = Ativado globalmente (ignora KS em todos os monstros, inclusive MVPs)
-AllowKS = 1
-```
-
-### Usar um Preset de Outro Homúnculo S
-
-Escolha o arquivo desejado na pasta `presets/` (por exemplo, `presets/Sera_Suporte_Config.lua`), copie-o para `USER_AI/` e renomeie para `H_Config.lua`.
-
-### Reaplicação de Cinzas Vulcânicas em MVPs Longos
-
-Em `USER_AI/H_Config.lua`:
-
-```lua
-ReapplyAttackDebuff      = 1  -- 1 = reaplica automaticamente; 0 = aplica apenas 1 vez por alvo
-AttackDebuffReapplyDelay = 0  -- 0 = usa a duração padrão da skill (20s em Cinzas Vulcânicas nv. 5)
-```
+- Alterne presets com 1 clique (**Dieter**, **Sera**, **Eira**, **Bayeri**, **Eleanor**).
+- Configure `AllowKS`, **Modo Boss**, **Reação a Cast**, **SP Dinâmico**, **Piroclástico**, **Telemetria** e **Pacotes de MVPs**.
+- Adicione IDs de monstros/MVPs exclusivos do seu servidor private.
+- Importe seu `H_Config.lua` atual e baixe `H_Config.lua` / `H_Tactics.lua` prontos em Lua 5.0/5.1.
 
 ---
 
-## 🧪 Ativando a IA no Jogo
+## ⚙️ Ativando no Jogo
 
-No chat do jogo, digite:
+No chat do Ragnarok Online, digite:
 
 ```text
 /hoai
@@ -122,13 +117,15 @@ Para assistentes (mercenários), digite também:
 
 ---
 
-## 🛠️ Testes Automatizados
+## 🛠️ Testes Automatizados e Release
 
-Para validar sintaxe, compatibilidade Lua 5.0/5.1, táticas, presets e comportamento da IA localmente:
+Para rodar a validação de sintaxe, compatibilidade Lua 5.0/5.1 e todos os testes unitários/funcionais localmente:
 
 ```bash
 lua5.1 tests/run_tests.lua
 ```
+
+Para gerar uma nova Release ZIP automaticamente via GitHub Actions, crie e envie uma tag `v*` (ex.: `git tag v2.0.0 && git push origin v2.0.0`) ou execute o workflow **Publicar Release AureumAI (ZIP)** manualmente na aba Actions.
 
 ---
 

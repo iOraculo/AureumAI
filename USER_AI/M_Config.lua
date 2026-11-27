@@ -131,4 +131,15 @@ AttackLastFullSP         = 0
 PVPmode                  = 0
 LagReduction             = 0
 LiveMobID                = 0
+
+-- ==================================================================
+-- Recursos Inteligentes AureumAI
+-- ==================================================================
+DynamicBossMode          = 1     -- 1 = reduz limiar de AoE quando um MVP (TACT_ATTACK_TOP) está na tela
+BossAutoMobCount         = 1     -- Alvos mínimos para AoE em presença de MVP
+BossPriorityOnly         = 0     -- 1 = prioriza manter foco no MVP durante perseguição
+SmartObstacleAvoid       = 1     -- 1 = tenta desvio lateral inteligente (CW/CCW) ao travar em obstáculos
+EnableTelemetry          = 0     -- 1 = grava relatório de diagnóstico em data/AureumStats_M.txt
+TelemetryInterval        = 60000 -- Intervalo (ms) entre gravações de telemetria
+
 LastSavedDate            = "27/11/2026 00:00:00"

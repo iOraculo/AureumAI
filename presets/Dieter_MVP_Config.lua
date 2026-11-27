@@ -155,4 +155,24 @@ AttackLastFullSP         = 0
 DanceMinSP               = 0
 PVPmode                  = 0
 LagReduction             = 0
+
+-- Recursos Inteligentes AureumAI
+DynamicBossMode           = 1
+BossAutoMobCount          = 1
+BossUseGraniticArmor      = 1
+BossPriorityOnly          = 1
+BossCastReact             = 1
+BossCastReactCastle       = 1
+BossCastReactSteinWand    = 1
+BossCastReactSilentBreeze = 1
+DynamicSPScale            = 1
+SPScaleMidPercent         = 35
+SPScaleLowPercent         = 18
+SPScaleLowLevel           = 1
+SmartPyroclastic          = 1
+PyroclasticCustomDuration = 0
+SmartObstacleAvoid        = 1
+EnableTelemetry           = 0
+TelemetryInterval         = 60000
+
 LastSavedDate            = "27/11/2026 00:00:00"

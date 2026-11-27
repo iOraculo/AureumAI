@@ -34,6 +34,9 @@ local AttackDebuffLastSkill = 0
 local AttackDebuffLastLevel = 0
 local AttackDebuffLastEnemy = 0
 
+BossPresent                 = 0
+BossTargetID                = 0
+
 ResCmdList			= List.new()
 -- Variáveis globais principais são inicializadas em Const_.lua
 AutoSkillCooldown		= {}
@@ -51,6 +54,28 @@ local function ResetEnemyPos()
 		EnemyPosX[i]=0
 		EnemyPosY[i]=0
 	end
+end
+
+-- Reduz dinamicamente o nível de habilidades ofensivas/AoE quando o SP está baixo,
+-- preservando debuffs críticos (DEBUFF_ATK como Cinzas Vulcânicas).
+local function ScaleSkillLevelBySP(skill, baseLevel, skilltype)
+	if DynamicSPScale ~= 1 or baseLevel == nil or baseLevel <= 1 then
+		return baseLevel
+	end
+	if skilltype == DEBUFF_ATK or IsHomun(MyID) ~= 1 then
+		return baseLevel
+	end
+	local spPct = SPPercent(MyID)
+	local lowPct = SPScaleLowPercent or 18
+	local midPct = SPScaleMidPercent or 35
+	if spPct < lowPct then
+		local lowLvl = SPScaleLowLevel or 1
+		if lowLvl < 1 then lowLvl = 1 end
+		return math_min(baseLevel, lowLvl)
+	elseif spPct < midPct then
+		return math_max(1, math_ceil(baseLevel / 2))
+	end
+	return baseLevel
 end
 
 -----------Verificação de Configuração----------------
@@ -94,6 +119,24 @@ function doInit(myid)
 	if ReapplyAttackDebuff == nil then ReapplyAttackDebuff = 0 end
 	if AttackDebuffReapplyDelay == nil then AttackDebuffReapplyDelay = 0 end
 	if AllowKS == nil then AllowKS = -1 end
+	-- Novas opções avançadas do AureumAI
+	if DynamicBossMode == nil then DynamicBossMode = 0 end
+	if BossAutoMobCount == nil then BossAutoMobCount = 1 end
+	if BossUseGraniticArmor == nil then BossUseGraniticArmor = 0 end
+	if BossPriorityOnly == nil then BossPriorityOnly = 0 end
+	if BossCastReact == nil then BossCastReact = 0 end
+	if BossCastReactCastle == nil then BossCastReactCastle = 1 end
+	if BossCastReactSteinWand == nil then BossCastReactSteinWand = 1 end
+	if BossCastReactSilentBreeze == nil then BossCastReactSilentBreeze = 1 end
+	if DynamicSPScale == nil then DynamicSPScale = 0 end
+	if SPScaleMidPercent == nil then SPScaleMidPercent = 35 end
+	if SPScaleLowPercent == nil then SPScaleLowPercent = 18 end
+	if SPScaleLowLevel == nil then SPScaleLowLevel = 1 end
+	if SmartPyroclastic == nil then SmartPyroclastic = 0 end
+	if PyroclasticCustomDuration == nil then PyroclasticCustomDuration = 0 end
+	if SmartObstacleAvoid == nil then SmartObstacleAvoid = 1 end
+	if EnableTelemetry == nil then EnableTelemetry = 0 end
+	if TelemetryInterval == nil then TelemetryInterval = 60000 end
 
 	-- Aplica a política de KS configurada em H_Config.lua / M_Config.lua
 	if MyTact ~= nil then
@@ -805,6 +848,7 @@ function	OnCHASE_ST ()
 	if myMotion~=MOTION_MOVE then
 		if ChaseGiveUpCount > ChaseGiveUp then
 			Unreachable[MyEnemy]=1
+			if AureumOnUnreachable ~= nil then AureumOnUnreachable(MyEnemy) end
 			if SelectEnemy(GetEnemyList(MyID,-2)) == MyEnemy then -- Alvo de resgate inalcançável
 				TraceAI("CHASE_ST -> FOLLOW_ST : Alvo "..MyEnemy.." marcado como inalcançável, mas é alvo de resgate! Tentando seguir o dono para nova linha de ataque")
 				MyState = FOLLOW_ST
@@ -849,9 +893,12 @@ function	OnCHASE_ST ()
 		end
 		local object=SelectEnemy(GetEnemyList(MyID,aggro),MyEnemy)
 		if object ~= 0 then
-			TraceAI("Troca oportunista de alvo - saindo de "..MyEnemy.." para "..object)
-			MyEnemy=object
-			ResetEnemyPos()
+			local lockBoss = (DynamicBossMode == 1 and BossPriorityOnly == 1 and BossPresent == 1 and GetTact(TACT_BASIC,MyEnemy) == TACT_ATTACK_TOP and GetTact(TACT_BASIC,object) ~= TACT_ATTACK_TOP)
+			if not lockBoss then
+				TraceAI("Troca oportunista de alvo - saindo de "..MyEnemy.." para "..object)
+				MyEnemy=object
+				ResetEnemyPos()
+			end
 		end
 	elseif ((MySkill==MH_TINDER_BREAKER or MySkill==MH_EQC or MySkill==MH_CBC) and EleanorMode==0) or ((MySkill==MH_SONIC_CRAW or MySkill==MH_SILVERVEIN_RUSH or MySkill==MH_MIDNIGHT_FRENZY) and EleanorMode==1) then
 		if EleanorDoNotSwitchMode == 1 then
@@ -890,6 +937,10 @@ function	OnCHASE_ST ()
 		else
 			skill_level=11
 		end
+		local effMobCount = AutoMobCount
+		if DynamicBossMode == 1 and BossPresent == 1 and BossAutoMobCount > 0 then
+			effMobCount = math_min(effMobCount, BossAutoMobCount)
+		end
 		local canUseMoreSkills = (MySkillUsedCount < tact_skill or tact_skill==SKILL_ALWAYS or (BerserkMode==1 and Berserk_SkillAlways==1))
 		for i,v in ipairs(SkillList) do
 			local skilltype=v[1]
@@ -904,9 +955,9 @@ function	OnCHASE_ST ()
 						if AutoMobMode==2 then
 							mobmode=1
 						end
-						local effLvl = math_min(v[3],mobskill_level)
+						local effLvl = ScaleSkillLevelBySP(v[2], math_min(v[3],mobskill_level), skilltype)
 						local mobskillcount=GetMobCount(v[2],effLvl,MyEnemy,mobmode)
-						if (mobskillcount >= AutoMobCount or tact_skillclass == CLASS_MOB) then
+						if (mobskillcount >= effMobCount or tact_skillclass == CLASS_MOB) then
 							if (availsp >= GetSkillInfo(v[2],3,effLvl)) then
 								if (skilltouse[1] < 2) then
 									skilltouse=v
@@ -920,23 +971,28 @@ function	OnCHASE_ST ()
 							end
 						end
 					elseif (skilltype==MAIN_ATK and canUseMoreSkills and (tact_skillclass < 1 or tact_skillclass==CLASS_MIN_OLD)) then
-						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+						local effLvl = ScaleSkillLevelBySP(v[2], math_min(v[3],skill_level), skilltype)
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,effLvl)) then
 							skilltouse=v
 						end
 					elseif (skilltype==S_ATK and UseHomunSSkillChase==1 and canUseMoreSkills and (tact_skillclass==CLASS_S or tact_skillclass==CLASS_BOTH or tact_skillclass==CLASS_MIN_S or ((tact_skillclass==CLASS_COMBO_1 or tact_skillclass==CLASS_COMBO_2) and v[2]==MH_SONIC_CLAW))) then
-						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+						local effLvl = ScaleSkillLevelBySP(v[2], math_min(v[3],skill_level), skilltype)
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,effLvl)) then
 							skilltouse=v
 						end
 					elseif (skilltype==COMBO_ATK and UseHomunSSkillChase==1 and (AutoComboMode==2 or (AutoComboMode==1 and (tact_skillclass == CLASS_COMBO_1 or tact_skillclass==CLASS_COMBO_2)) or Berserk_ComboAlways==1) and canUseMoreSkills and (v[2] == MH_SILVERVEIN_RUSH or tact_skillclass~=CLASS_COMBO_1)) then
-						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+						local effLvl = ScaleSkillLevelBySP(v[2], math_min(v[3],skill_level), skilltype)
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,effLvl)) then
 							skilltouse=v
 						end
 					elseif (skilltype==GRAPPLE_ATK and UseHomunSSkillChase==1 and (AutoComboMode==2 or (AutoComboMode==1 and tact_skillclass > 5) or Berserk_ComboAlways==1) and canUseMoreSkills and (v[2] == MH_TINDER_BREAKER or (v[2]==MH_CBC and tact_skillclass~=CLASS_GRAPPLE) or tact_skillclass==CLASS_GRAPPLE_2)) then
-						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+						local effLvl = ScaleSkillLevelBySP(v[2], math_min(v[3],skill_level), skilltype)
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,effLvl)) then
 							skilltouse=v
 						end
 					elseif (skilltype==MINION_ATK and UseHomunSSkillChase==1 and canUseMoreSkills and (tact_skillclass==CLASS_MINION or tact_skillclass==CLASS_MIN_OLD or tact_skillclass==CLASS_MIN_S)) then
-						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+						local effLvl = ScaleSkillLevelBySP(v[2], math_min(v[3],skill_level), skilltype)
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,effLvl)) then
 							skilltouse=v
 						end
 					end
@@ -949,6 +1005,7 @@ function	OnCHASE_ST ()
 			if skill_level~=11 and (AoEFixedLevel ~= 1 or skilltouse[1]~=MOB_ATK) then
 				slvl=skill_level
 			end
+			slvl = ScaleSkillLevelBySP(skilltouse[2], slvl, skilltouse[1])
 			DoSkill(skilltouse[2],slvl,MyEnemy)
 			if skilltouse[1] == DEBUFF_ATK then
 				ChaseDebuffUsed=1
@@ -970,7 +1027,16 @@ function	OnCHASE_ST ()
 			local mx,my=GetV(V_POSITION,MyID)
 			x,y=AdjustOpp(mx,my,ex,ey)
 			Unreachable[MyEnemy]=1
+			if AureumOnUnreachable ~= nil then AureumOnUnreachable(MyEnemy) end
 			TraceAI("CHASE_ST: Loop ataque/perseguição detectado com alvo imóvel; aplicando AdjustOpp e reduzindo prioridade.")
+		elseif SmartObstacleAvoid == 1 and ChaseGiveUpCount >= 2 and ChaseGiveUpCount <= ChaseGiveUp and MyPosX[1] == MyPosX[3] and MyPosY[1] == MyPosY[3] and AdjustCW ~= nil and AdjustCCW ~= nil then
+			local mx,my=GetV(V_POSITION,MyID)
+			if modulo(ChaseGiveUpCount, 2) == 0 then
+				x,y = AdjustCW(mx,my,ex,ey)
+			else
+				x,y = AdjustCCW(mx,my,ex,ey)
+			end
+			TraceAI("SmartObstacleAvoid: desviando lateralmente de obstáculo para ("..x..","..y..")")
 		elseif EnemyPosX[3]~=0 and EnemyPosY[3]~=0 and (ex~=EnemyPosX[3] or ey~=EnemyPosY[3]) and MyEnemy==MyEnemies[3] and alt==0 then
 			local dx,dy = ex-EnemyPosX[3],ey-EnemyPosY[3]
 			local r=AttackRange(MyID,MySkill,MySkillLevel)
@@ -982,6 +1048,7 @@ function	OnCHASE_ST ()
 				if AttackRange(MyID,MySkill,MySkillLevel) < 2 or alt > 0 then
 					MyState = IDLE_ST
 					Unreachable[MyEnemy]=1
+					if AureumOnUnreachable ~= nil then AureumOnUnreachable(MyEnemy) end
 					MyEnemy = 0
 					ResetEnemyPos()
 					MyDestX, MyDestY = 0,0
@@ -997,6 +1064,7 @@ function	OnCHASE_ST ()
 					if x==-1 or y==-1 then
 						MyState = IDLE_ST
 						Unreachable[MyEnemy]=1
+						if AureumOnUnreachable ~= nil then AureumOnUnreachable(MyEnemy) end
 						MyEnemy = 0
 						ResetEnemyPos()
 						MyDestX, MyDestY = 0,0
@@ -1226,6 +1294,10 @@ function OnATTACK_ST ()
 		if BerserkMode~=1 or Berserk_IgnoreMinSP ~=1 then
 			availsp = availsp - tact_sp
 		end
+		local effMobCount = AutoMobCount
+		if DynamicBossMode == 1 and BossPresent == 1 and BossAutoMobCount > 0 then
+			effMobCount = math_min(effMobCount, BossAutoMobCount)
+		end
 		local canUseMoreSkills = (MySkillUsedCount < tact_skill or tact_skill==SKILL_ALWAYS or (BerserkMode==1 and Berserk_SkillAlways==1))
 		for i,v in ipairs(SkillList) do
 			local skilltype=v[1]
@@ -1240,9 +1312,9 @@ function OnATTACK_ST ()
 						if AutoMobMode==2 then
 							mobmode=1
 						end
-						local effLvl = math_min(v[3],mobskill_level)
+						local effLvl = ScaleSkillLevelBySP(v[2], math_min(v[3],mobskill_level), skilltype)
 						local mobskillcount=GetMobCount(v[2],effLvl,MyEnemy,mobmode)
-						if (mobskillcount >= AutoMobCount or tact_skillclass == CLASS_MOB) then
+						if (mobskillcount >= effMobCount or tact_skillclass == CLASS_MOB) then
 							if (availsp >= GetSkillInfo(v[2],3,effLvl)) then
 								if (skilltouse[1] < 2) then
 									skilltouse=v
@@ -1256,23 +1328,28 @@ function OnATTACK_ST ()
 							end
 						end
 					elseif (skilltype==MAIN_ATK and canUseMoreSkills and (tact_skillclass < 1 or tact_skillclass==CLASS_MIN_OLD)) then
-						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+						local effLvl = ScaleSkillLevelBySP(v[2], math_min(v[3],skill_level), skilltype)
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,effLvl)) then
 							skilltouse=v
 						end
 					elseif (skilltype==S_ATK and UseHomunSSkillAttack==1 and canUseMoreSkills and (tact_skillclass==CLASS_S or tact_skillclass==CLASS_BOTH or tact_skillclass==CLASS_MIN_S or ((tact_skillclass==CLASS_COMBO_1 or tact_skillclass==CLASS_COMBO_2) and v[2]==MH_SONIC_CLAW))) then
-						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+						local effLvl = ScaleSkillLevelBySP(v[2], math_min(v[3],skill_level), skilltype)
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,effLvl)) then
 							skilltouse=v
 						end
 					elseif (skilltype==COMBO_ATK and UseHomunSSkillAttack==1 and (AutoComboMode==2 or (AutoComboMode==1 and (tact_skillclass == CLASS_COMBO_1 or tact_skillclass==CLASS_COMBO_2)) or Berserk_ComboAlways==1) and canUseMoreSkills and (v[2] == MH_SILVERVEIN_RUSH or tact_skillclass~=CLASS_COMBO_1)) then
-						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+						local effLvl = ScaleSkillLevelBySP(v[2], math_min(v[3],skill_level), skilltype)
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,effLvl)) then
 							skilltouse=v
 						end
 					elseif (skilltype==GRAPPLE_ATK and UseHomunSSkillAttack==1 and (AutoComboMode==2 or (AutoComboMode==1 and tact_skillclass > 5) or Berserk_ComboAlways==1) and canUseMoreSkills and (v[2] == MH_TINDER_BREAKER or (v[2]==MH_CBC and tact_skillclass~=CLASS_GRAPPLE) or tact_skillclass==CLASS_GRAPPLE_2)) then
-						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+						local effLvl = ScaleSkillLevelBySP(v[2], math_min(v[3],skill_level), skilltype)
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,effLvl)) then
 							skilltouse=v
 						end
 					elseif (skilltype==MINION_ATK and UseHomunSSkillAttack==1 and canUseMoreSkills and (tact_skillclass==CLASS_MINION or tact_skillclass==CLASS_MIN_OLD or tact_skillclass==CLASS_MIN_S)) then
-						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+						local effLvl = ScaleSkillLevelBySP(v[2], math_min(v[3],skill_level), skilltype)
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,effLvl)) then
 							skilltouse=v
 						end
 					end
@@ -1288,6 +1365,7 @@ function OnATTACK_ST ()
 		else
 			MySkillLevel=skilltouse[3]
 		end
+		MySkillLevel = ScaleSkillLevelBySP(MySkill, MySkillLevel, skilltouse[1])
 		if (skilltouse[1] == DEBUFF_ATK) then
 			AttackDebuffUsed=AttackDebuffUsed+1
 			AttackDebuffLastTime=now
@@ -2512,11 +2590,19 @@ function DoAutoBuffs(buffmode)
 		TraceAI("Buff defensivo S ativo")
 		if (now > SDefensiveTimeout) then
 			local skill,level,opt = GetSDefensiveSkill(MyID)
+			local bossGranitic = (DynamicBossMode == 1 and BossUseGraniticArmor == 1 and GetV(V_HOMUNTYPE,MyID) == DIETER and MH_GRANITIC_ARMOR ~= nil)
+			if bossGranitic and BossPresent == 1 and buffmode == 3 and (skill <= 0 or opt ~= buffmode) then
+				skill = MH_GRANITIC_ARMOR
+				level = DieterGraniticArmorLevel or 5
+				opt = 3
+			end
 			TraceAI("Timeout OK "..tostring(opt).." "..FormatSkill(skill,level).." "..buffmode)
 			if (skill <= 0) then
-				SDefensiveTimeout = -1
+				if not bossGranitic then
+					SDefensiveTimeout = -1
+				end
 			elseif level==0 or opt~=buffmode then
-				-- habilidade em recarga
+				-- habilidade em recarga ou aguardando modo de buff
 			elseif (GetSkillInfo(skill,3,level) <= curSP) then
 				MyBuffSPCosts["SDefensive"]=GetSkillInfo(skill,3,level)
 				DoSkill(skill,level,MyID,5)
@@ -2534,11 +2620,26 @@ function DoAutoBuffs(buffmode)
 			elseif level==0 or opt ~=buffmode then
 				-- habilidade em recarga
 			elseif (GetSkillInfo(skill,3,level) <= curSP) then
-				MyBuffSPCosts["SOwnerBuff"]=GetSkillInfo(skill,3,level)
-				DoSkill(skill,level,MyID,6)
-				SOwnerBuffTimeout = AutoSkillCastTimeout + GetSkillInfo(skill,8,level)
-				UpdateTimeoutFile()
-				return
+				local allowCast = true
+				if skill == MH_PYROCLASTIC and SmartPyroclastic == 1 then
+					local ownerMotion = GetV(V_MOTION, owner)
+					local inCombat = (BossPresent == 1 or MyState == ATTACK_ST or MyState == CHASE_ST or GetAggroCount(owner) > 0 or ownerMotion == MOTION_ATTACK or ownerMotion == MOTION_ATTACK2 or ownerMotion == MOTION_SKILL)
+					if not inCombat then
+						allowCast = false
+						TraceAI("SmartPyroclastic: adiando Piroclástico (dono fora de combate e sem MVP na tela)")
+					end
+				end
+				if allowCast then
+					MyBuffSPCosts["SOwnerBuff"]=GetSkillInfo(skill,3,level)
+					DoSkill(skill,level,MyID,6)
+					local buffDur = GetSkillInfo(skill,8,level)
+					if skill == MH_PYROCLASTIC and PyroclasticCustomDuration > 0 then
+						buffDur = PyroclasticCustomDuration
+					end
+					SOwnerBuffTimeout = AutoSkillCastTimeout + buffDur
+					UpdateTimeoutFile()
+					return
+				end
 			end
 		end
 	end
@@ -3166,6 +3267,7 @@ function DoKiteAdjust(myid,enemy)
 end
 
 function FailSkillUse(mode)
+	if AureumOnSkillFail ~= nil then AureumOnSkillFail(mode) end
 	local modex=mode
 	local isPlayerMode = (mode~=nil and IsPlayer(mode)==1)
 	if isPlayerMode then
@@ -3404,6 +3506,8 @@ function AI(myid)
 	TakenCells={} -- Detecção de células ocupadas
 	local tMobID=""
 	TankMonsterCount=0
+	BossPresent=0
+	BossTargetID=0
 	local seralegionCount=0
 	SeraLegionList=""
 	local seralegionActive=0
@@ -3489,7 +3593,8 @@ function AI(myid)
 						end
 					end
 					local vtarg = GetV(V_TARGET,v)
-					if (GetTact(TACT_BASIC,v)==TACT_TANK and vtarg==MyID) then
+					local vtact = GetTact(TACT_BASIC,v)
+					if (vtact==TACT_TANK and vtarg==MyID) then
 						TankMonsterCount=TankMonsterCount+1
 					end
 					local motionclass=MotionClassLU[vmotion]
@@ -3498,6 +3603,12 @@ function AI(myid)
 					end
 					if (motionclass~=-1 and (IsActive[v]==1 or AutoDetectPlant~=1 or isHomun==1)) then
 						Targets[v]={motionclass,GetTargetClass(vtarg)}
+						if DynamicBossMode == 1 and vtact == TACT_ATTACK_TOP then
+							BossPresent = 1
+							if BossTargetID == 0 then
+								BossTargetID = v
+							end
+						end
 					end
 				elseif (v < MagicNumber) then
 					Retainers[v]=1
@@ -3818,6 +3929,36 @@ function AI(myid)
 		MyState=CHASE_ST
 		TraceAI("RESGATE ATIVADO - Alvo: "..object)
 	end
+	-- Reação defensiva automática contra conjuração de MVPs (BossCastReact)
+	if BossCastReact == 1 and isHomun == 1 and AutoSkillTimeout < now then
+		local curSP = GetV(V_SP,MyID)
+		for k,v in pairs(Targets) do
+			if v[1]==5 and (v[2]==1 or v[2]==2) and GetTact(TACT_BASIC,k)==TACT_ATTACK_TOP then
+				if BossCastReactCastle==1 and v[2]==2 and (modulo(myHomunType,4)==AMISTR or OldHomunType==AMISTR) then
+					if GetSkillInfo(HAMI_CASTLE,3,5) <= curSP then
+						DoSkill(HAMI_CASTLE,5,MyID)
+						TraceAI("BossCastReact: Troca de Lugar (Castling) ativada contra cast do MVP "..k)
+						break
+					end
+				elseif BossCastReactSteinWand==1 and myHomunType==BAYERI then
+					local swLvl = BayeriSteinWandLevel or 5
+					if GetSkillInfo(MH_STEINWAND,3,swLvl) <= curSP then
+						DoSkill(MH_STEINWAND,swLvl,MyID)
+						TraceAI("BossCastReact: Stein Wand ativado contra cast do MVP "..k)
+						break
+					end
+				elseif BossCastReactSilentBreeze==1 and myHomunType==EIRA and MH_SILENT_BREEZE~=nil then
+					local sbLvl = EiraSilentBreezeLevel or 5
+					if GetSkillInfo(MH_SILENT_BREEZE,3,sbLvl) <= curSP and IsInAttackSight(MyID,k,MH_SILENT_BREEZE,sbLvl) then
+						DoSkill(MH_SILENT_BREEZE,sbLvl,k)
+						TraceAI("BossCastReact: Brisa Silenciosa ativada contra cast do MVP "..k)
+						break
+					end
+				end
+			end
+		end
+	end
+
 	-- Táticas especializadas de reação a conjuração inimiga (CAST_REACT)
 	for k,v in pairs(Targets) do
 		if v[1]==5 and (v[2]==1 or v[2]==2) then
@@ -3990,7 +4131,7 @@ function AI(myid)
 	else
 		if NewState(MyState)==-1 then
 			TraceAI("Estado inválido: "..tostring(MyState).." -> IDLE_ST")
-			logappend("AAI_ERROR","MyState set para invalid state: "..tostring(MyState))
+			logappend("AAI_ERROR","MyState definido para estado inválido: "..tostring(MyState))
 			MyState=IDLE_ST
 		end
 	end

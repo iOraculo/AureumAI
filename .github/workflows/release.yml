@@ -1,0 +1,77 @@
+name: Publicar Release AureumAI (ZIP)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Versão da release (ex: v2.0.0)'
+        required: true
+        default: 'v2.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-e-release:
+    name: Validar, Empacotar e Publicar Release ZIP
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar Lua 5.1 e zip
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lua5.1 zip
+
+      - name: Validar sintaxe de todos os arquivos Lua
+        run: |
+          for f in USER_AI/*.lua presets/*.lua presets/taticas/*.lua tests/*.lua; do
+            echo "Validando $f..."
+            luac5.1 -p "$f"
+          done
+
+      - name: Executar suíte de testes automatizados
+        run: lua5.1 tests/run_tests.lua
+
+      - name: Definir versão da release
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "zip_name=AureumAI-${TAG}.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Montar pacote pronto para extração
+        run: |
+          mkdir -p dist/AureumAI
+          cp -r USER_AI presets docs instalar.bat instalar.ps1 README.md dist/AureumAI/
+          (cd dist && zip -r "../${{ steps.meta.outputs.zip_name }}" AureumAI)
+          ls -lh "${{ steps.meta.outputs.zip_name }}"
+
+      - name: Publicar GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          ZIP="${{ steps.meta.outputs.zip_name }}"
+          NOTES="Release **AureumAI ${TAG}** (PT-BR, compatível com Lua 5.0 e Lua 5.1).
+
+          ### Como instalar
+          1. Extraia \`${ZIP}\`.
+          2. Execute \`instalar.bat\` (Windows) **ou** copie o conteúdo de \`USER_AI/\` para \`<Pasta do RO>/AI/USER_AI/\`.
+          3. Opcional: abra \`docs/index.html\` no navegador para personalizar \`H_Config.lua\` e \`H_Tactics.lua\` visualmente.
+          4. No jogo, digite \`/hoai\` (e \`/merai\` para assistentes)."
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP" --clobber
+          else
+            gh release create "$TAG" "$ZIP" --title "AureumAI ${TAG}" --notes "$NOTES"
+          fi

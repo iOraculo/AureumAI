@@ -33,6 +33,10 @@ local arquivosLua = {
 	"presets/Eira_Ofensivo_Config.lua",
 	"presets/Bayeri_Tank_Config.lua",
 	"presets/Eleanor_Combo_Config.lua",
+	"presets/taticas/Cheffenia_Tactics.lua",
+	"presets/taticas/BioLab_Tactics.lua",
+	"presets/taticas/Instancias_Tactics.lua",
+	"presets/taticas/Farm_AFK_Tactics.lua",
 }
 
 local function removerComentariosEStrings(conteudo)
@@ -140,15 +144,20 @@ PROVOKE_ST, FRIEND_CROSS_ST, FRIEND_CIRCLE_ST, MOVE_CMD_HOLD_ST = 105, 106, 107,
 
 HLIF_HEAL, HLIF_AVOID, HAMI_CASTLE, HAMI_DEFENCE, HFLI_MOON, HVAN_CAPRICE, HVAN_CHAOTIC = 8001, 8002, 8005, 8006, 8009, 8013, 8014
 MH_SUMMON_LEGION, MH_NEEDLE_OF_PARALYZE, MH_POISON_MIST, MH_PAIN_KILLER = 8018, 8019, 8020, 8021
-MH_ERASER_CUTTER, MH_XENO_SLASHER, MH_STYLE_CHANGE = 8024, 8025, 8027
+MH_ERASER_CUTTER, MH_XENO_SLASHER, MH_SILENT_BREEZE, MH_STYLE_CHANGE = 8024, 8025, 8026, 8027
 MH_SONIC_CRAW, MH_SONIC_CLAW, MH_SILVERVEIN_RUSH, MH_MIDNIGHT_FRENZY = 8028, 8028, 8029, 8030
 MH_STAHL_HORN, MH_STEINWAND, MH_HEILIGE_STANGE = 8031, 8033, 8034
 MH_TINDER_BREAKER, MH_CBC, MH_EQC = 8036, 8037, 8038
-MH_LAVA_SLIDE, MH_PYROCLASTIC, MH_VOLCANIC_ASH = 8041, 8042, 8043
+MH_GRANITIC_ARMOR, MH_LAVA_SLIDE, MH_PYROCLASTIC, MH_VOLCANIC_ASH = 8040, 8041, 8042, 8043
 ML_BRANDISH, MA_SHOWER, MA_SHARPSHOOTING, MS_BOWLINGBASH, MER_MAGNIFICAT = 8217, 8208, 8215, 8203, 8222
 
 SkillInfo = {}
+SkillInfo[HAMI_CASTLE] = {"Troca de Lugar",{0,0,0,0,0},{10,10,10,10,10},{0,0,0,0,0},{0,0,0,0,0},{1000,1000,1000,1000,1000},0,{0,0,0,0,0}}
 SkillInfo[HAMI_DEFENCE] = {"Fortaleza",{0,0,0,0,0},{20,25,30,35,40},{0,0,0,0,0},{0,0,0,0,0},{1000,1000,1000,1000,1000},0,{38000,33000,30000,30000,30000}}
+SkillInfo[MH_GRANITIC_ARMOR] = {"Armadura de Granito",{0,0,0,0,0},{40,50,60,70,80},{0,0,0,0,0},{0,0,0,0,0},{1000,1000,1000,1000,1000},0,{60000,60000,60000,60000,60000}}
+SkillInfo[MH_PYROCLASTIC] = {"Piroclástico",{0,0,0,0,0},{40,50,60,70,80},{0,0,0,0,0},{0,0,0,0,0},{1000,1000,1000,1000,1000},0,{60000,90000,120000,150000,180000}}
+SkillInfo[MH_STEINWAND] = {"Stein Wand",{0,0,0,0,0},{50,60,70,80,90},{0,0,0,0,0},{0,0,0,0,0},{1000,1000,1000,1000,1000},0,{20000,20000,20000,20000,20000}}
+SkillInfo[MH_SILENT_BREEZE] = {"Brisa Silenciosa",{9,9,9,9,9},{30,35,40,45,50},{0,0,0,0,0},{0,0,0,0,0},{1000,1000,1000,1000,1000},1,{0,0,0,0,0}}
 SkillInfo[MH_LAVA_SLIDE] = {"Lava Slide",{7,7,7,7,7,7,7,7,7,7},{40,45,50,55,60,65,70,75,80,85},{1000,1000,1000,1000,1000,1000,1000,1000,1000,1000},{5000,5000,5000,4500,4500,4500,4000,4000,4000,3500},{1000,1000,1000,1000,1000,1000,1000,1000,1000,1000},2,{8000,10000,12000,14000,16000,18000,20000,22000,24000,26000},{5000,5000,5000,5000,5000,5000,5000,5000,5000,5000}}
 SkillInfo[MH_VOLCANIC_ASH] = {"Volcanic Ash",{7,7,7,7,7},{60,65,70,75,80},{1000,1000,1000,1000,1000},{4000,3500,3000,2500,2000},{1000,1000,1000,1000,1000},2,{12000,14000,16000,18000,20000}} -- propositalmente sem [9] como no upstream!
 SkillInfo[MH_HEILIGE_STANGE] = {"Heilige Stange",{9,9,9,9,9},{60,68,76,84,100},{1800,1600,1400,1200,1000},{200,400,600,800,1000},{5000,5000,5000,5000,5000},1,{0,0,0,0,0},{0,0,0,0,0}}
@@ -285,6 +294,8 @@ function IsInAttackSight(myid,target,skill,level)
 	return GetDistanceA(myid,target) <= AttackRange(myid,skill,level)
 end
 function AdjustOpp(x,y,ox,oy) return x + 2*(ox-x), y + 2*(oy-y) end
+function AdjustCW(x,y,ox,oy) return x + (oy-y), y - (ox-x) end
+function AdjustCCW(x,y,ox,oy) return x - (oy-y), y + (ox-x) end
 function Closest(myid,ox,oy,range) return ox,oy end
 function AdjustStandPoint(x,y) return x,y end
 function GetStandPoint(myid,target,skill,level,alt) local tx,ty=GetV(V_POSITION,target); return tx-1, ty end
@@ -295,7 +306,9 @@ function BetterMoveToLocXY(myid,r,x,y) return x,y end
 function IsToRight() return 0 end
 function GetDanceCell(x,y) return x+1,y end
 function GetAggroCount() local c=0; for k,v in pairs(Targets) do if v[2]>0 then c=c+1 end end return c end
+local rawGetTactCalls = 0
 function GetTact(t,m)
+	rawGetTactCalls = rawGetTactCalls + 1
 	local e = GetV(V_HOMUNTYPE,m)
 	local entry = MyTact[e] or MyTact[0]
 	local v = entry[t]
@@ -316,7 +329,12 @@ function GetDefensiveOwnerSkill() return 0,0,0 end
 function GetOtherOwnerSkill() return 0,0,0 end
 function GetSOffensiveSkill() return 0,0,0 end
 function GetSDefensiveSkill() return 0,0,0 end
-function GetSOwnerBuffSkill() return 0,0,0 end
+function GetSOwnerBuffSkill(id)
+	if GetV(V_HOMUNTYPE,id)==DIETER and UseDieterPyroclastic~=nil and UseDieterPyroclastic~=0 then
+		return MH_PYROCLASTIC, 5, UseDieterPyroclastic
+	end
+	return 0,0,0
+end
 function GetHealingSkill() return 0,0 end
 function GetPushbackSkill() return 0,0 end
 function GetAtkSkill() return 0,0 end
@@ -361,6 +379,9 @@ function DoSkill(skill,level,target,mode,targx,targy)
 	AutoSkillCastTimeout = tick + AutoSkillDelay
 	AutoSkillTimeout = tick + AutoSkillDelay + 500
 end
+
+-- Limpa estado temporário de execuções anteriores para determinismo total
+os.execute("rm -rf /tmp/aureumai_test")
 
 -- Carrega os arquivos do AureumAI (USER_AI/)
 dofile("USER_AI/H_Config.lua")
@@ -416,10 +437,11 @@ verificar("AllowKS=2 libera KS globalmente (inclusive MVPs)", MyTact[1646][TACT_
 
 -- Teste 3: Dieter em MVP -> Volcanic Ash + Lava Slide + Reaplicação periódica de Volcanic Ash
 actors_db[MVP_ID].target = OWNER
+tick = 15000
 GuardTimeout = tick + 60000
+SDefensiveTimeout = tick + 60000
 AutoSkillTimeout = 0
 actions = {}
-tick = 15000
 AI(DIETER_ID) -- seleciona MVP e inicia combate
 tick = 15200
 AutoSkillTimeout = 0
@@ -512,8 +534,240 @@ MyRoute = nil
 local sx, sy = GetIdleWalkDest(DIETER_ID)
 verificar("GetIdleWalkDest trata MyRoute == nil sem crash", sx == 100 and sy == 102 and UseIdleWalk == 0)
 
--- Teste 12: Presets e arquivos de Assistente (M_Config / M_Tactics)
-print("\n=== 3. Validação de Presets e Assistente ===")
+-- ==================================================================
+-- 3. Testes dos Novos Recursos Inteligentes do AureumAI
+-- ==================================================================
+print("\n=== 3. Recursos Inteligentes (Boss, SP, Piroclástico, Obstáculos, Cache, Telemetria) ===")
+
+-- Restaura H_Config / H_Tactics limpos para os testes de recursos avançados
+dofile("USER_AI/H_Config.lua")
+dofile("USER_AI/H_Tactics.lua")
+DoneInit = 0
+doInit(DIETER_ID)
+
+-- Teste 12: Modo Boss Dinâmico (detecção de MVP, BossAutoMobCount e BossUseGraniticArmor)
+actors_db[50002] = nil; actors_db[50003] = nil; actors_db[50004] = nil
+actors_db[DIETER_ID].x, actors_db[DIETER_ID].y = 101, 100
+actors_db[DIETER_ID].sp, actors_db[DIETER_ID].maxsp = 900, 1000
+actors_db[MVP_ID].x, actors_db[MVP_ID].y, actors_db[MVP_ID].motion, actors_db[MVP_ID].target = 102, 100, MOTION_STAND, OWNER
+DynamicBossMode = 1
+AutoMobCount = 5 -- alto no farm comum
+BossAutoMobCount = 1
+BossUseGraniticArmor = 1
+UseDieterGraniticArmor = 0
+UseDieterPyroclastic = 0
+tick = 60000
+SDefensiveTimeout = 0
+GuardTimeout = tick + 60000
+AttackGiveUpCount = 0
+AttackDebuffUsed = 1 -- simula que Cinzas já foi aplicada, testando Lava Slide com 1 MVP
+AttackDebuffLastTime = 0
+MyState = ATTACK_ST; MyEnemy = MVP_ID; MyEnemies[1] = MVP_ID; MySkill = 0
+AutoSkillTimeout = 0; AttackTimeout = tick + 20000
+actions = {}
+AI(DIETER_ID)
+verificar("DynamicBossMode detecta MVP (BossPresent=1 e BossTargetID)", BossPresent == 1 and BossTargetID == MVP_ID)
+local usouGranitoBoss = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == MH_GRANITIC_ARMOR then usouGranitoBoss = true end
+end
+verificar("BossUseGraniticArmor conjura Armadura de Granito contra MVP mesmo com UseDieterGraniticArmor=0", usouGranitoBoss)
+
+actions = {}
+tick = 62000
+SDefensiveTimeout = tick + 60000
+GuardTimeout = tick + 60000
+AttackGiveUpCount = 0
+UseDieterVolcanicAsh = 0 -- isola o teste de BossAutoMobCount no Lava Slide
+MyState = ATTACK_ST; MyEnemy = MVP_ID; MyEnemies[1] = MVP_ID; MySkill = 0
+AutoSkillTimeout = 0; AttackTimeout = tick + 20000
+AI(DIETER_ID)
+UseDieterVolcanicAsh = 1
+local usouLavaEm1Boss = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillGround" and a[4] == MH_LAVA_SLIDE then usouLavaEm1Boss = true end
+end
+verificar("BossAutoMobCount=1 libera Lava Slide em 1 MVP mesmo com AutoMobCount=5", usouLavaEm1Boss)
+
+-- Teste 13: BossCastReact (Castling Amistr, Stein Wand Bayeri, Brisa Silenciosa Eira)
+BossCastReact = 1
+BossCastReactCastle = 1
+BossCastReactSteinWand = 1
+BossCastReactSilentBreeze = 1
+MyTact[1646][TACT_CAST] = CAST_REACT
+actors_db[MVP_ID].motion = MOTION_CASTING
+actors_db[MVP_ID].target = OWNER
+MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
+tick = 70000; AutoSkillTimeout = 0
+actions = {}
+AI(DIETER_ID)
+local usouCastleBoss = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == HAMI_CASTLE then usouCastleBoss = true end
+end
+verificar("BossCastReact ativa Troca de Lugar (Amistr/Dieter) quando MVP conjura no dono", usouCastleBoss)
+
+-- Bayeri -> Stein Wand
+actors_db[DIETER_ID].homunType = BAYERI
+OldHomunType = VANILMIRTH
+tick = 72000; AutoSkillTimeout = 0
+actions = {}
+AI(DIETER_ID)
+local usouSteinBoss = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == MH_STEINWAND then usouSteinBoss = true end
+end
+verificar("BossCastReact ativa Stein Wand (Bayeri) contra conjuração de MVP", usouSteinBoss)
+
+-- Eira -> Brisa Silenciosa
+actors_db[DIETER_ID].homunType = EIRA
+tick = 74000; AutoSkillTimeout = 0
+actions = {}
+AI(DIETER_ID)
+local usouBreezeBoss = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == MH_SILENT_BREEZE then usouBreezeBoss = true end
+end
+verificar("BossCastReact ativa Brisa Silenciosa (Eira) contra conjuração de MVP", usouBreezeBoss)
+
+-- Restaura Dieter + Amistr
+actors_db[DIETER_ID].homunType = DIETER
+OldHomunType = AMISTR
+actors_db[MVP_ID].motion = MOTION_STAND
+
+-- Teste 14: DynamicSPScale (escala Lava Slide em SP médio/crítico, mas preserva Cinzas Vulcânicas)
+DynamicSPScale = 1
+SPScaleMidPercent = 35
+SPScaleLowPercent = 18
+SPScaleLowLevel = 1
+DieterLavaSlideLevel = 5
+AttackSkillReserveSP = 0
+ReserveSP = 0
+
+-- SP 25% (<35%): Lava Slide lv 5 deve reduzir para ceil(5/2) = 3
+actors_db[DIETER_ID].sp = 250
+AttackDebuffUsed = 1; MyState = ATTACK_ST; MyEnemy = MVP_ID; MySkill = 0
+tick = 80000; AutoSkillTimeout = 0; AttackTimeout = tick + 20000
+actions = {}
+AI(DIETER_ID)
+local lavaMidLvl = 0
+for _, a in ipairs(actions) do
+	if a[1] == "SkillGround" and a[4] == MH_LAVA_SLIDE then lavaMidLvl = a[3] end
+end
+verificar("DynamicSPScale reduz Lava Slide lv 5 -> lv 3 com SP em 25%", lavaMidLvl == 3)
+
+-- SP 10% (<18%): Lava Slide lv 5 deve reduzir para SPScaleLowLevel = 1
+actors_db[DIETER_ID].sp = 100
+MyState = ATTACK_ST; MyEnemy = MVP_ID; MySkill = 0
+tick = 82000; AutoSkillTimeout = 0; AttackTimeout = tick + 20000
+actions = {}
+AI(DIETER_ID)
+local lavaLowLvl = 0
+for _, a in ipairs(actions) do
+	if a[1] == "SkillGround" and a[4] == MH_LAVA_SLIDE then lavaLowLvl = a[3] end
+end
+verificar("DynamicSPScale reduz Lava Slide lv 5 -> lv 1 com SP crítico em 10%", lavaLowLvl == 1)
+
+-- SP 10% mas debuff (Cinzas Vulcânicas) deve manter nível 5 intacto!
+AttackDebuffUsed = 0; AttackDebuffLastTime = 0
+MyState = ATTACK_ST; MyEnemy = MVP_ID; MySkill = 0
+tick = 84000; AutoSkillTimeout = 0; AttackTimeout = tick + 20000
+actions = {}
+AI(DIETER_ID)
+local ashLowSpLvl = 0
+for _, a in ipairs(actions) do
+	if a[1] == "SkillGround" and a[4] == MH_VOLCANIC_ASH then ashLowSpLvl = a[3] end
+end
+verificar("DynamicSPScale preserva Cinzas Vulcânicas (DEBUFF_ATK) no nível máximo (5)", ashLowSpLvl == 5)
+actors_db[DIETER_ID].sp = 900
+
+-- Teste 15: SmartPyroclastic + PyroclasticCustomDuration
+UseDieterPyroclastic = 1
+SmartPyroclastic = 1
+PyroclasticCustomDuration = 123000
+SOwnerBuffTimeout = 0
+BossPresent = 0
+MyState = IDLE_ST
+Targets = {}
+actors_db[OWNER].motion = MOTION_STAND
+tick = 90000; AutoSkillTimeout = 0
+actions = {}
+DoAutoBuffs(1)
+local usouPyroIdle = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == MH_PYROCLASTIC then usouPyroIdle = true end
+end
+verificar("SmartPyroclastic evita conjurar Piroclástico com dono fora de combate e sem MVP", not usouPyroIdle)
+
+-- Agora com MVP presente (ou combate): deve conjurar e usar PyroclasticCustomDuration
+BossPresent = 1
+actions = {}
+DoAutoBuffs(1)
+local usouPyroBoss = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == MH_PYROCLASTIC then usouPyroBoss = true end
+end
+verificar("SmartPyroclastic conjura Piroclástico com MVP presente e aplica duração customizada", usouPyroBoss and SOwnerBuffTimeout == AutoSkillCastTimeout + 123000)
+UseDieterPyroclastic = 0
+
+-- Teste 16: SmartObstacleAvoid (desvio lateral CW/CCW quando preso em obstáculo)
+SmartObstacleAvoid = 1
+MyState = CHASE_ST; MyEnemy = MVP_ID; MySkill = 0
+actors_db[DIETER_ID].x, actors_db[DIETER_ID].y, actors_db[DIETER_ID].motion = 100, 100, MOTION_STAND
+actors_db[MVP_ID].x, actors_db[MVP_ID].y = 104, 100
+MyPosX[1], MyPosY[1] = 100, 100
+MyPosX[3], MyPosY[3] = 100, 100
+MyStates[1], MyStates[2], MyStates[3] = CHASE_ST, CHASE_ST, CHASE_ST
+ChaseGiveUpCount = 1 -- será incrementado para 2 (par -> AdjustCW)
+AureumResetTickCache()
+actions = {}
+OnCHASE_ST()
+local desviouLateral = false
+for _, a in ipairs(actions) do
+	-- AdjustCW(100,100, 104,100) => (100, 96)
+	if a[1] == "Move" and a[3] == 100 and a[4] == 96 then desviouLateral = true end
+end
+verificar("SmartObstacleAvoid executa desvio perpendicular (AdjustCW) ao travar", desviouLateral)
+
+-- Teste 17: Cache por ciclo (tick) em H_Extra.lua (OnAIstart limpa cache de GetTact e AureumGetPos)
+OnAIstart()
+rawGetTactCalls = 0
+local t1 = GetTact(TACT_BASIC, MVP_ID)
+local t2 = GetTact(TACT_BASIC, MVP_ID)
+local t3 = GetTact(TACT_BASIC, MVP_ID)
+verificar("Cache por tick de GetTact evita chamadas duplicadas no mesmo ciclo", t1 == TACT_ATTACK_TOP and t2 == t1 and t3 == t1 and rawGetTactCalls == 1)
+OnAIstart()
+local t4 = GetTact(TACT_BASIC, MVP_ID)
+verificar("OnAIstart limpa o cache de GetTact para o novo ciclo", t4 == TACT_ATTACK_TOP and rawGetTactCalls == 2)
+
+-- Teste 18: Telemetria opcional (EnableTelemetry = 1)
+os.execute("mkdir -p /tmp/aureumai_test/data")
+AureumResetStats()
+EnableTelemetry = 1
+TelemetryInterval = 5000
+actors_db[DIETER_ID].x, actors_db[DIETER_ID].y = 101, 100
+actors_db[MVP_ID].x, actors_db[MVP_ID].y = 102, 100
+MyState = ATTACK_ST; MyEnemy = MVP_ID; MySkill = 0
+tick = 100000; AutoSkillTimeout = 0; AttackTimeout = tick + 20000
+AI(DIETER_ID)
+FailSkillUse(-1)
+if AureumOnUnreachable ~= nil then AureumOnUnreachable(MVP_ID) end
+tick = 106000; AutoSkillTimeout = 0; AttackTimeout = tick + 20000
+AI(DIETER_ID)
+local statFile = io.open("/tmp/aureumai_test/data/AureumStats_H.txt", "r")
+local statContent = ""
+if statFile then
+	statContent = statFile:read("*a")
+	statFile:close()
+end
+verificar("EnableTelemetry contabiliza ticks/falhas/inalcançáveis/boss e grava AureumStats_H.txt",
+	AureumStats.ticks >= 2 and AureumStats.skillFails == 1 and AureumStats.unreachables == 1 and AureumStats.bossDetections >= 1 and string.find(statContent, "Relatório de Telemetria") ~= nil)
+EnableTelemetry = 0
+
+-- ==================================================================
+-- 4. Validação de Presets, Pacotes Modulares de Táticas e Assistente
+-- ==================================================================
+print("\n=== 4. Validação de Presets, Pacotes de Táticas e Assistente ===")
 local presets = {
 	"presets/Dieter_MVP_Config.lua",
 	"presets/Sera_Suporte_Config.lua",
@@ -522,23 +776,46 @@ local presets = {
 	"presets/Eleanor_Combo_Config.lua",
 }
 for _, pr in ipairs(presets) do
-	AllowKS = nil; ReapplyAttackDebuff = nil
+	AllowKS = nil; ReapplyAttackDebuff = nil; DynamicBossMode = nil; DynamicSPScale = nil
 	dofile(pr)
-	verificar("Preset carregado com AllowKS e ReapplyAttackDebuff: " .. pr, AllowKS ~= nil and ReapplyAttackDebuff ~= nil)
+	verificar("Preset carregado com novas opções AureumAI: " .. pr,
+		AllowKS ~= nil and ReapplyAttackDebuff ~= nil and DynamicBossMode ~= nil and DynamicSPScale ~= nil)
+end
+
+local pacotesTaticas = {
+	{caminho="presets/taticas/Cheffenia_Tactics.lua", minimo=40},
+	{caminho="presets/taticas/BioLab_Tactics.lua", minimo=30},
+	{caminho="presets/taticas/Instancias_Tactics.lua", minimo=20},
+	{caminho="presets/taticas/Farm_AFK_Tactics.lua", minimo=30},
+}
+for _, pk in ipairs(pacotesTaticas) do
+	MyTact = {}
+	AllowKS = 2
+	dofile(pk.caminho)
+	local count, valido = 0, true
+	for k, v in pairs(MyTact) do
+		count = count + 1
+		for i = 1, 13 do
+			if v[i] == nil then valido = false end
+		end
+	end
+	verificar("Pacote de táticas válido (" .. count .. " entradas): " .. pk.caminho, count >= pk.minimo and valido)
 end
 
 dofile("USER_AI/M_Config.lua")
 dofile("USER_AI/M_Tactics.lua")
 local mCount = 0
 for _ in pairs(MyTact) do mCount = mCount + 1 end
-verificar("M_Config.lua e M_Tactics.lua carregados corretamente", mCount == 3 and AutoDetectPlant == 1 and AllowKS ~= nil)
+verificar("M_Config.lua e M_Tactics.lua carregados corretamente", mCount == 3 and AutoDetectPlant == 1 and AllowKS ~= nil and DynamicBossMode ~= nil)
 
 -- Limpa eventuais logs gerados em /tmp ou raiz
 os.remove("AAIStartH.txt")
 os.remove("AAIStartM.txt")
 os.remove("AAI_ERROR.log")
+os.remove("/tmp/aureumai_test/data/AureumStats_H.txt")
 
 print(string.format("\nResumo: %d passaram, %d falharam.", passed, failed))
 if failed > 0 then
 	os.exit(1)
 end
+

@@ -195,4 +195,26 @@ AttackLastFullSP         = 0     -- 1 = só ataca monstros TACT_ATTACK_LAST com 
 DanceMinSP               = 0     -- SP mínimo para dance attack (negativo = % do SP máximo)
 PVPmode                  = 0     -- 1 = ativa modo PVP/GdE
 LagReduction             = 0     -- 0 = desativado; >0 = reduz frequência de pacotes (twRO lag fix)
+
+-- ==================================================================
+-- Recursos Inteligentes AureumAI (Modo Boss, SP Dinâmico, Proteção)
+-- ==================================================================
+DynamicBossMode           = 1     -- 1 = detecta MVPs (TACT_ATTACK_TOP) na tela e ativa comportamento de Boss
+BossAutoMobCount          = 1     -- Quantidade mínima de alvos para AoE quando há MVP na tela
+BossUseGraniticArmor      = 1     -- 1 = Dieter usa Armadura de Granito automaticamente em combate contra MVP
+BossPriorityOnly          = 1     -- 1 = evita trocar de alvo (oportunista) para mobs comuns enquanto persegue um MVP
+BossCastReact             = 1     -- 1 = reação defensiva automática quando um MVP inicia conjuração (cast)
+BossCastReactCastle       = 1     -- 1 = usa Troca de Lugar (Amistr) se o MVP estiver conjurando contra o dono
+BossCastReactSteinWand    = 1     -- 1 = usa Stein Wand (Bayeri) contra conjuração de MVP
+BossCastReactSilentBreeze = 1     -- 1 = usa Brisa Silenciosa (Eira) contra conjuração de MVP
+DynamicSPScale            = 1     -- 1 = reduz nível de skills ofensivas/AoE com SP baixo (preserva Cinzas/debuffs)
+SPScaleMidPercent         = 35    -- Abaixo desta % de SP, reduz skills ofensivas para metade do nível
+SPScaleLowPercent         = 18    -- Abaixo desta % de SP, usa SPScaleLowLevel
+SPScaleLowLevel           = 1     -- Nível mínimo usado quando SP está crítico (< SPScaleLowPercent)
+SmartPyroclastic          = 1     -- 1 = Dieter só conjura Piroclástico em combate ou com MVP na tela
+PyroclasticCustomDuration = 0     -- Duração customizada (ms) do Piroclástico em servidores private (0 = padrão oficial)
+SmartObstacleAvoid        = 1     -- 1 = tenta desvio lateral inteligente (CW/CCW) ao ficar preso em obstáculos
+EnableTelemetry           = 0     -- 1 = grava relatório leve de diagnóstico em data/AureumStats_H.txt
+TelemetryInterval         = 60000 -- Intervalo (ms) entre gravações de telemetria (mínimo 5000)
+
 LastSavedDate            = "27/11/2026 00:00:00"
