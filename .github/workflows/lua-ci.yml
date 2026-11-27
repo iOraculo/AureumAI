@@ -1,0 +1,31 @@
+name: Verificação Lua (AureumAI)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  testes-lua:
+    name: Sintaxe, Compatibilidade Lua 5.0/5.1 e Testes
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar Lua 5.1
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lua5.1
+
+      - name: Verificar sintaxe de todos os arquivos .lua
+        run: |
+          for f in USER_AI/*.lua presets/*.lua tests/*.lua; do
+            echo "Verificando $f..."
+            luac5.1 -p "$f"
+          done
+
+      - name: Executar suíte de testes automatizados
+        run: lua5.1 tests/run_tests.lua

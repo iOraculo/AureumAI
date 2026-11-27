@@ -1,0 +1,4001 @@
+---------------------------------------------------------------------
+-- AureumAI - Motor Principal da IA de Homúnculo e Assistente
+-- Baseado no AzzyAI 1.56 de Dr. Azzy (iRO Chaos)
+-- Otimizado, traduzido para PT-BR e corrigido para servidores RO (Lua 5.0/5.1)
+-- Expansões adicionais podem ser feitas nos arquivos H_Extra.lua e M_Extra.lua
+---------------------------------------------------------------------
+MainVersion="1.56"
+
+-- Funções da biblioteca padrão Lua em cache local (compatível com Lua 5.0 e 5.1)
+local math_floor	= math.floor
+local math_ceil		= math.ceil
+local math_abs		= math.abs
+local math_max		= math.max
+local math_min		= math.min
+local math_sqrt		= math.sqrt
+local math_rad		= math.rad
+local math_deg		= math.deg
+local math_atan2	= math.atan2
+local math_sin		= math.sin
+local math_cos		= math.cos
+local math_random	= math.random
+local pairs			= pairs
+local ipairs		= ipairs
+local pcall			= pcall
+local tonumber		= tonumber
+local tostring		= tostring
+local io_open		= io.open
+local os_exit		= os.exit
+
+local LastAutoFriendCheck   = 0
+local LastMobIDStr          = ""
+local AttackDebuffLastTime  = 0
+local AttackDebuffLastSkill = 0
+local AttackDebuffLastLevel = 0
+local AttackDebuffLastEnemy = 0
+
+ResCmdList			= List.new()
+-- Variáveis globais principais são inicializadas em Const_.lua
+AutoSkillCooldown		= {}
+AutoSkillCooldown[HFLI_MOON]=0
+AutoSkillCooldown[HVAN_CAPRICE]=0
+AutoSkillCooldown[HVAN_CHAOTIC]=0
+AutoSkillCooldown[HLIF_HEAL]=0
+AutoSkillCooldown[MH_POISON_MIST]=0
+AutoSkillCooldown[MH_LAVA_SLIDE]=0
+AutoSkillCooldown[MH_STEINWAND]=0
+AutoSkillCooldown[MH_SUMMON_LEGION]=0
+
+local function ResetEnemyPos()
+	for i=1,10 do
+		EnemyPosX[i]=0
+		EnemyPosY[i]=0
+	end
+end
+
+-----------Verificação de Configuração----------------
+
+function doInit(myid)
+	local logstring="Verificando configuração..."
+	local isHomun = IsHomun(myid)
+	if isHomun == 0 then -- Contorno necessário pois GetV(V_MERTYPE,id) não diferencia todos os assistentes
+		MercType=GetMerType(myid)
+	end
+
+	-- Normaliza chaves legadas/opcionais para compatibilidade entre versões do AzzyAI
+	if BerserkMode == nil then BerserkMode = BerzerkMode or 0 end
+	if UseBerserkMobbed == nil then UseBerserkMobbed = UseBerzerkMobbed or 0 end
+	if UseBerserkSkill == nil then UseBerserkSkill = UseBerzerkSkill or 0 end
+	if UseBerserkAttack == nil then UseBerserkAttack = UseBerzerkAttack or 0 end
+	if Berserk_SkillAlways == nil then Berserk_SkillAlways = Berzerk_SkillAlways or 0 end
+	if Berserk_Dance == nil then Berserk_Dance = Berzerk_Dance or 0 end
+	if Berserk_IgnoreMinSP == nil then Berserk_IgnoreMinSP = Berzerk_IgnoreMinSP or 0 end
+	if Berserk_ComboAlways == nil then Berserk_ComboAlways = 0 end
+	if PVPmode == nil then PVPmode = PVPMode or 0 end
+	if AoEFixedLevel == nil then AoEFixedLevel = AOEFixedLevel or 0 end
+	if SteinWandTelePause == nil then SteinWandTelePause = StienWandTelePause or 0 end
+	if AutoDetectPlant == nil then AutoDetectPlant = AutoDetectPlants or 0 end
+	if UseSmartBulwark == nil then UseSmartBulwark = 0 end
+	if LagReduction == nil then LagReduction = 0 end
+	if DoNotAttackMoving == nil then DoNotAttackMoving = 0 end
+	if UseDieterLavaSlide == nil then UseDieterLavaSlide = 0 end
+	if UseDieterVolcanicAsh == nil then UseDieterVolcanicAsh = 0 end
+	if LavaSlideMode == nil then LavaSlideMode = 0 end
+	if PoisonMistMode == nil then PoisonMistMode = 0 end
+	if EleanorDoNotSwitchMode == nil then EleanorDoNotSwitchMode = 0 end
+	if PainkillerFriends == nil then PainkillerFriends = 0 end
+	if PainkillerFriendsSave == nil then PainkillerFriendsSave = 0 end
+	if IdleWalkSP == nil then IdleWalkSP = 0 end
+	if DefensiveBuffOwnerMobbed == nil then DefensiveBuffOwnerMobbed = 0 end
+	if DefensiveBuffOwnerHP == nil then DefensiveBuffOwnerHP = 0 end
+	if ForceKite == nil then ForceKite = 0 end
+	if AutoSkillLimit == nil then AutoSkillLimit = 100 end
+	if AshMaximizeTargets == nil then AshMaximizeTargets = 0 end
+	if ReapplyAttackDebuff == nil then ReapplyAttackDebuff = 0 end
+	if AttackDebuffReapplyDelay == nil then AttackDebuffReapplyDelay = 0 end
+	if AllowKS == nil then AllowKS = -1 end
+
+	-- Aplica a política de KS configurada em H_Config.lua / M_Config.lua
+	if MyTact ~= nil then
+		if AllowKS == 0 and MyTact[0] ~= nil then
+			MyTact[0][TACT_KS] = KS_NEVER
+			logstring=logstring.."\nAllowKS=0: proteção contra KS ativada na tática padrão (KS_NEVER)."
+		elseif AllowKS == 1 and MyTact[0] ~= nil then
+			MyTact[0][TACT_KS] = KS_ALWAYS
+			logstring=logstring.."\nAllowKS=1: KS liberado na tática padrão (KS_ALWAYS)."
+		elseif AllowKS == 2 then
+			for k,v in pairs(MyTact) do
+				if v ~= nil and v[TACT_KS] ~= nil then
+					v[TACT_KS] = KS_ALWAYS
+				end
+			end
+			logstring=logstring.."\nAllowKS=2: KS liberado globalmente para todas as táticas (servidor private)."
+		end
+	end
+
+	-- Corrige ausência da tabela de tempo de reutilização de MH_VOLCANIC_ASH no H_SkillList.lua original
+	-- Evita spam em AAI_ERROR.log a cada conjuração de Cinzas Vulcânicas e corrige AshTimeout.
+	if SkillInfo ~= nil and MH_VOLCANIC_ASH ~= nil and SkillInfo[MH_VOLCANIC_ASH] ~= nil and SkillInfo[MH_VOLCANIC_ASH][9] == nil then
+		SkillInfo[MH_VOLCANIC_ASH][9] = SkillInfo[MH_VOLCANIC_ASH][8] or {12000,14000,16000,18000,20000}
+	end
+
+	if (UseAttackSkill==0 and UseSkillOnly==1) then
+		UseSkillOnly = 0
+		logstring=logstring.."\nUseAttackSkill==0 com UseSkillOnly==1 quebraria a IA. UseSkillOnly ajustado para 0."
+	end
+	local maxSP = GetV(V_MAXSP,MyID)
+	if DanceMinSP < 0 then
+		DanceMinSP=math_floor(maxSP*DanceMinSP/100)*-1
+	end
+	if ChaseSPPauseSP < 0 then
+		ChaseSPPauseSP=math_floor(maxSP*ChaseSPPauseSP/100)*-1
+	end
+	MyMaxSP=maxSP
+	MyLastSP=GetV(V_SP,MyID)
+	local loadtimesuccess = pcall(loadtimeouts)
+	if loadtimesuccess==false then
+		logstring=logstring.."\nNão foi possível carregar os timeouts do dono "..GetV(V_OWNER,MyID).." (normal na primeira execução nesta conta)."
+	end
+	local htype = 0
+	if isHomun == 1 then
+		htype = GetV(V_HOMUNTYPE,myid)
+		if GetV(V_SKILLATTACKRANGE,myid,HVAN_CAPRICE) > 1 then -- Era um Vanilmirth
+			OldHomunType=VANILMIRTH
+		end
+		if GetV(V_SKILLATTACKRANGE,myid,MH_ERASER_CUTTER) == 1 then
+			if UseEiraEraseCutter~=0 and htype==EIRA then
+				logstring=logstring.."\nUseEiraEraseCutter desativado - o homúnculo não possui a habilidade!"
+			end
+			UseEiraEraseCutter=0
+		end
+		if GetV(V_SKILLATTACKRANGE,myid,MH_XENO_SLASHER) == 1 then
+			if UseEiraXenoSlasher~=0 and htype==EIRA then
+				logstring=logstring.."\nUseEiraXenoSlasher desativado - o homúnculo não possui a habilidade!"
+			end
+			UseEiraXenoSlasher=0
+		end
+		if GetV(V_SKILLATTACKRANGE,myid,MH_STAHL_HORN) == 1 then
+			if UseBayeriStahlHorn~=0 and htype==BAYERI then
+				logstring=logstring.."\nUseBayeriStahlHorn desativado - o homúnculo não possui a habilidade!"
+			end
+			UseBayeriStahlHorn=0
+		end
+		if GetV(V_SKILLATTACKRANGE,myid,MH_HEILIGE_STANGE) == 1 then
+			if UseBayeriHailegeStar~=0 and htype==BAYERI then
+				logstring=logstring.."\nUseBayeriHailegeStar desativado - o homúnculo não possui a habilidade!"
+			end
+			UseBayeriHailegeStar=0
+		end
+		if GetV(V_SKILLATTACKRANGE,myid,MH_NEEDLE_OF_PARALYZE) == 1 then
+			if UseSeraParalyze~=0 and htype==SERA then
+				logstring=logstring.."\nUseSeraParalyze desativado - o homúnculo não possui a habilidade!"
+			end
+			UseSeraParalyze=0
+		end
+		if GetV(V_SKILLATTACKRANGE,myid,MH_POISON_MIST) < 2 then
+			if UseSeraPoisonMist~=0 and htype==SERA then
+				logstring=logstring.."\nUseSeraPoisonMist desativado - o homúnculo não possui a habilidade!"
+			end
+			if UseSeraPainkiller~=0 and htype==SERA then
+				logstring=logstring.."\nUseSeraPainkiller desativado - o homúnculo não possui a habilidade!"
+			end
+			UseSeraPoisonMist=0
+			UseSeraPainkiller=0
+		end
+		-- Contorno de compatibilidade: vários clientes RO retornam alcance 1 para MH_LAVA_SLIDE mesmo quando o Dieter possui a skill.
+		-- Mantém UseDieterLavaSlide conforme configurado pelo usuário em vez de desativar automaticamente.
+		if GetV(V_SKILLATTACKRANGE,myid,MH_LAVA_SLIDE) == 1 then
+			if UseDieterLavaSlide~=0 and htype==DIETER then
+				logstring=logstring.."\nUseDieterLavaSlide mantido ativo (contorno de alcance 1 do cliente aplicado)."
+			end
+		end
+	end
+	local startLogName = "AAIStartM.txt"
+	if isHomun == 1 then
+		startLogName = "AAIStartH.txt"
+	end
+	local OutFile=io_open(startLogName,"a")
+	if OutFile == nil then
+		TraceAI("Sem permissão de escrita na pasta do RO ("..startLogName.."), continuando sem gravar log inicial.")
+		logappend("AAI_ERROR","Sem permissão de escrita na pasta do RO ("..startLogName..").")
+	else
+		OutFile:write(logstring)
+		OutFile:close()
+	end
+	local mskill,mlevel=GetMobSkill(MyID)
+	if mskill==0 and ((htype==SERA and PoisonMistMode~=0) or (htype==DIETER and LavaSlideMode~=0)) then
+		mskill,mlevel=GetSightOrAoE(MyID)
+	end
+	if mskill~=0 and mlevel~=0 and AoEReserveSP==1 and AutoMobMode~=0 then
+		ReserveSP=GetSkillInfo(mskill,3,mlevel)
+	end
+	OnInit()
+	if AggressiveRelogTracking~=1 then
+		MagTimeout=MagTimeout+500
+		SOffensiveTimeout=SOffensiveTimeout+500
+		SDefensiveTimeout=SDefensiveTimeout+500
+		SOwnerBuffTimeout=SOwnerBuffTimeout+500
+		GuardTimeout=GuardTimeout+500
+		QuickenTimeout=QuickenTimeout+500
+		OffensiveOwnerTimeout	= OffensiveOwnerTimeout+500
+		DefensiveOwnerTimeout	= DefensiveOwnerTimeout+500
+		OtherOwnerTimeout		= OtherOwnerTimeout+500
+	else
+		local timelag=LastAITime_ART-GetTick()
+		MagTimeout=MagTimeout+timelag
+		SOffensiveTimeout=SOffensiveTimeout+timelag
+		SDefensiveTimeout=SDefensiveTimeout+timelag
+		SOwnerBuffTimeout=SOwnerBuffTimeout+timelag
+		GuardTimeout=GuardTimeout+timelag
+		QuickenTimeout=QuickenTimeout+timelag
+		OffensiveOwnerTimeout	= OffensiveOwnerTimeout+timelag
+		DefensiveOwnerTimeout	= DefensiveOwnerTimeout+timelag
+		OtherOwnerTimeout		= OtherOwnerTimeout+timelag
+	end
+	AdjustCapriceLevel()
+	UpdateTimeoutFile()
+	DoneInit=1
+end
+function AdjustCapriceLevel()
+	local msp=GetV(V_MAXSP,MyID)
+	if msp < 30 and VanCapriceLevel==nil then
+		if msp >=28 then
+			VanCapriceLevel=4
+		elseif msp >=26 then
+			VanCapriceLevel=3
+		elseif msp >=24 then
+			VanCapriceLevel=2
+		else
+			VanCapriceLevel=1
+		end
+	end
+end
+function loadtimeouts()
+	local owner = GetV(V_OWNER,MyID)
+	local isHomun = IsHomun(MyID)
+	if isHomun==1 then
+		dofile(ConfigPath.."data/H_"..owner.."Timeouts.lua")
+	else
+		dofile(ConfigPath.."data/M_"..owner.."Timeouts.lua")
+	end
+	if AggressiveRelogTracking==1 then
+		if isHomun==1 then
+			dofile(AggressiveRelogPath.."H_"..owner.."Time.lua")
+		else
+			dofile(AggressiveRelogPath.."M_"..owner.."Time.lua")
+		end
+	end
+end
+
+--########################################
+--### Amizade automática (legado)      ###
+--### por Misch; versão nova Dr. Azzy  ###
+--########################################
+
+if (AssumeHomun==1) then
+	if (NewAutoFriend==0) then
+		local Hactors = GetActors()
+		if Hactors ~= nil and Hactors[1] ~= nil then
+			local Howner = GetV(V_OWNER,Hactors[1])
+			local OX,OY = GetV(V_POSITION,Howner)
+			for i,v in ipairs(Hactors) do
+				if (v ~= Howner) then
+					if (IsMonster(v)==0) then
+						local FX,FY = GetV(V_POSITION,v)
+						if (FX==OX and FY==OY and v<100000) then -- não é um jogador
+							MyFriends[v]=2
+						end
+					end
+				end
+			end
+		end
+	else
+		NeedToDoAutoFriend=1
+		TraceAI("Ativando NeedToDoAutoFriend")
+	end
+end
+--####################################
+--######## Processamento de Comandos ########
+--####################################
+
+function	OnMOVE_CMD (x,y)
+	TraceAI ("OnMOVE_CMD")
+	local owner = GetV(V_OWNER,MyID)
+	if GetDistanceAPR(owner,x,y) > 15 or x==0 or y==0 then -- Comando de movimento inválido
+		local ox,oy=GetV(V_POSITION,owner)
+		logappend("AAI_ERROR","Comando de movimento para posição inválida "..formatpos(x,y).." pos. dono "..formatpos(ox,oy))
+		TraceAI("OnMOVE_CMD - Comando ignorado; posição inválida registrada")
+		return
+	end
+
+	ResetCounters()
+	if ( x == MyDestX and y == MyDestY and MOTION_MOVE == GetV(V_MOTION,MyID)) then
+		return
+	end
+
+	MyMoveX,MyMoveY=x,y
+	MyDestX,MyDestY=x,y
+	Move (MyID,MyDestX,MyDestY)
+	MyState = MOVE_CMD_ST
+	if (MirAIFriending==1) then -- emula o processo de amizade do MirAI
+		TraceAI("Iniciando rotina de amizade")
+		local actors = GetActors() or {}
+		for i,v in ipairs(actors) do
+			if (IsMonster(v)~=1 and v~=owner and v~=MyID) then
+				local xx,yy=GetV(V_POSITION,v)
+				if (xx==x and (yy+1==y or yy-1==y)) then
+					if (MyFriends[v]==nil) then
+						MyFriends[v] = 1
+						UpdateFriends()
+						MyState=FRIEND_CIRCLE_ST
+						TraceAI("Amigo adicionado")
+						NewFriendX,NewFriendY=xx,yy
+						return
+					else
+						MyFriends[v] = nil
+						UpdateFriends()
+						MyState=FRIEND_CROSS_ST
+						TraceAI("Amigo removido")
+						NewFriendX,NewFriendY=xx,yy
+						return
+					end
+				end
+			end
+		end
+	end
+end
+
+
+function	OnSTOP_CMD ()
+
+	TraceAI ("OnSTOP_CMD")
+	logappend("AAI_ERROR","STOP_CMD recebido (comando inesperado)!")
+	if (GetV(V_MOTION,MyID) ~= MOTION_STAND) then
+		Move (MyID,GetV(V_POSITION,MyID))
+	end
+	MyState = IDLE_ST
+	MyDestX = 0
+	MyDestY = 0
+	MyEnemy = 0
+	ResetEnemyPos()
+	MySkill = 0
+
+end
+
+
+function	OnATTACK_OBJECT_CMD (id)
+	TraceAI ("OnATTACK_OBJECT_CMD")
+	ResetCounters()
+	MySkill = 0
+	MyEnemy = id
+	BypassKSProtect=1
+	if (UseBerserkAttack==1) then
+		BerserkMode=1
+	end
+	MyState = CHASE_ST
+	OnCHASE_ST()
+end
+
+
+function	OnATTACK_AREA_CMD (x,y)
+
+	TraceAI ("OnATTACK_AREA_CMD")
+	logappend("AAI_ERROR","ATTACK_AREA_CMD recebido (comando inesperado)!")
+	if (x ~= MyDestX or y ~= MyDestY or MOTION_MOVE ~= GetV(V_MOTION,MyID)) then
+		Move (MyID,x,y)
+	end
+	MyDestX = x
+	MyDestY = y
+	MyEnemy = 0
+	ResetEnemyPos()
+	MyState = ATTACK_AREA_CMD_ST
+
+end
+
+function	OnPATROL_CMD (x,y)
+
+	TraceAI ("OnPATROL_CMD")
+	logappend("AAI_ERROR","PATROL_CMD recebido (comando inesperado)!")
+	MyPatrolX , MyPatrolY = GetV (V_POSITION,MyID)
+	MyDestX = x
+	MyDestY = y
+	Move (MyID,x,y)
+	MyState = PATROL_CMD_ST
+
+end
+
+
+function	OnHOLD_CMD ()
+
+	TraceAI ("OnHOLD_CMD")
+	logappend("AAI_ERROR","HOLD_CMD recebido (comando inesperado)!")
+	MyDestX = 0
+	MyDestY = 0
+	MyEnemy = 0
+	ResetEnemyPos()
+	MyState = HOLD_CMD_ST
+
+end
+
+
+function	OnSKILL_OBJECT_CMD (level,skill,id)
+
+	TraceAI ("OnSKILL_OBJECT_CMD"..skill.." "..id.." "..level)
+	ResetCounters()
+	if skill==MH_PAIN_KILLER and IsPlayer(id)==1 and PainkillerFriends~=0 and id~=GetV(V_OWNER,MyID) then
+		MyPState = MyState
+		MyState = PROVOKE_ST
+		MyPEnemy = id
+		MyPSkill = skill
+		MyPSkillLevel = level
+		MyPMode = id
+		if MyFriends[id]~=FRIEND then
+			MyFriends[id]=PKFRIEND
+			if PainkillerFriendsSave==1 then
+				UpdateFriends()
+			end
+		end
+		return OnPROVOKE_ST()
+	else
+		MySkillLevel = level
+		MySkill = skill
+		MyEnemy = id
+		if IsMonster(id)==1 and SuperPassive~=1 then
+			BypassKSProtect=1
+			if (UseBerserkSkill==1) then
+				BerserkMode=1
+			end
+			MyState = CHASE_ST
+			OnCHASE_ST()
+		else
+			MyState = SKILL_OBJECT_CMD_ST
+		end
+	end
+end
+
+
+function	OnSKILL_AREA_CMD (level,skill,x,y)
+	ResetCounters()
+	TraceAI ("OnSKILL_AREA_CMD")
+	local targetx,targety=Closest(MyID,x,y,AttackRange(MyID,skill,level))
+	Move (MyID,targetx,targety)
+	MyDestX = x
+	MyDestY = y
+	MySkillLevel = level
+	MySkill = skill
+	MyState = SKILL_AREA_CMD_ST
+
+end
+
+function	OnFOLLOW_CMD ()
+	ReturnToMoveHold = 0
+	if (MyState ~= FOLLOW_CMD_ST) then
+		if StickyStandby > 0 then
+			ShouldStandby=1
+		end
+		BetterMoveToOwner (MyID,FollowStayBack)
+		MyState = FOLLOW_CMD_ST
+		MyEnemy = 0
+		ResetEnemyPos()
+		MySkill = 0
+		TraceAI ("OnFOLLOW_CMD")
+	else
+		if StickyStandby > 0 then
+			ShouldStandby=0
+		end
+		MyState = IDLE_ST
+		MyEnemy = 0
+		ResetEnemyPos()
+		MySkill = 0
+		TraceAI ("FOLLOW_CMD_ST --> IDLE_ST")
+	end
+
+end
+
+
+
+
+function	ProcessCommand (msg)
+
+	if	(msg[1] == MOVE_CMD) then
+		TraceAI ("MOVE_CMD")
+		OnMOVE_CMD (msg[2],msg[3])
+	elseif	(msg[1] == STOP_CMD) then
+		TraceAI ("STOP_CMD")
+		OnSTOP_CMD ()
+	elseif	(msg[1] == ATTACK_OBJECT_CMD) then
+		TraceAI ("ATTACK_OBJECT_CMD")
+		OnATTACK_OBJECT_CMD (msg[2])
+	elseif	(msg[1] == ATTACK_AREA_CMD) then
+		TraceAI ("ATTACK_AREA_CMD")
+		OnATTACK_AREA_CMD (msg[2],msg[3])
+	elseif	(msg[1] == PATROL_CMD) then
+		TraceAI ("PATROL_CMD")
+		OnPATROL_CMD (msg[2],msg[3])
+	elseif	(msg[1] == HOLD_CMD) then
+		TraceAI ("HOLD_CMD")
+		OnHOLD_CMD ()
+	elseif	(msg[1] == SKILL_OBJECT_CMD) then
+		TraceAI ("SKILL_OBJECT_CMD")
+		OnSKILL_OBJECT_CMD (msg[2],msg[3],msg[4],msg[5])
+	elseif	(msg[1] == SKILL_AREA_CMD) then
+		TraceAI ("SKILL_AREA_CMD")
+		OnSKILL_AREA_CMD (msg[2],msg[3],msg[4],msg[5])
+	elseif	(msg[1] == FOLLOW_CMD) then
+		TraceAI ("FOLLOW_CMD")
+		OnFOLLOW_CMD ()
+	end
+end
+
+function ResetCounters()
+	MyPState				= 0
+	MyPSkill				= 0
+	MyPEnemy				= 0
+	MyPSkillLevel			= 0
+	MySkillUsedCount		= 0
+	ChaseGiveUpCount		= 0
+	AttackGiveUpCount		= 0
+	ChaseDebuffUsed			= 0
+	AttackDebuffUsed		= 0
+	AttackDebuffLastTime	= 0
+	AttackDebuffLastSkill	= 0
+	AttackDebuffLastLevel	= 0
+	AttackDebuffLastEnemy	= 0
+	BypassKSProtect			= 0
+	BerserkMode				= 0
+	ReturnToState			= 0
+	NewFriend				= 0
+	FriendMotionTime		= 0
+	FriendCircleIter		= 0
+	FriendCircleTimeout		= 0
+	AtkPosbugFixTimeout		= 0
+	SkillObjectCMDTimeout	= 0
+	FollowTryCount			= 0
+	MyMoveX,MyMoveY			= 0,0
+	if CastSkillMode < 0 then
+		CastSkill=0
+		CastSkillLevel=0
+		CastSkillMode=0
+	end
+	return
+end
+
+--###############################
+--######## Processamento de Estados ########
+--###############################
+
+
+function	OnIDLE_ST ()
+	TraceAI ("OnIDLE_ST")
+	ResetCounters()
+	MySkill					= 0
+	MyDestX					= 0
+	MyDestY					= 0
+	MyEnemy					= 0
+	if (DoIdleTasks()==nil) then
+		return
+	end
+	-- Controle de standby persistente (StickyStandby)
+	if (ShouldStandby==1 and StickyStandby > 0) then
+		MyState=FOLLOW_CMD_ST
+		return
+	end
+	local hpPct = HPPercent(MyID)
+	local spPct = SPPercent(MyID)
+	-- Seleção de alvo
+	if SuperPassive~=1 then
+		local	object = SelectEnemy(GetFriendTargets())
+		if (object ~= 0) then							-- Dono/amigo atacado
+			MyState = CHASE_ST
+			MyEnemy = object
+			TraceAI ("IDLE_ST -> CHASE_ST : MYOWNER_ATTACKED_IN")
+			if (FastChangeCount < FastChangeLimit and FastChange_I2C ==1) then
+				OnCHASE_ST()
+			end
+			return
+		end
+		local aggro
+		if (hpPct > AggroHP and (spPct > AggroSP or AggroSP==0) and (ShouldStandby == 0 or StickyStandby ==0) ) then
+			aggro=1
+		else
+			aggro=0
+		end
+		object=SelectEnemy(GetEnemyList(MyID,aggro))
+		if object~=0 then
+			MyState = CHASE_ST
+			MyEnemy = object
+			TraceAI ("IDLE_ST -> CHASE_ST : ATTACKED_IN")
+			if (FastChangeCount < FastChangeLimit and FastChange_I2C ==1) then
+				return OnCHASE_ST()
+			end
+			return
+		end
+		if (aggro==1 and TankMonsterCount < TankMonsterLimit) then
+			object = SelectEnemy(GetEnemyList(MyID,-1))
+			if (object ~= 0) then
+				MyState = TANKCHASE_ST
+				MyEnemy = object
+				TraceAI ("IDLE_ST -> TANKCHASE_ST")
+				return
+			end
+		end
+	end
+	-- Seguindo o dono
+	local distance
+	if ReturnToMoveHold ~=0 then
+		distance = GetDistanceAP(MyID,StickyX,StickyY)
+	else
+		distance = GetDistanceFromOwner(MyID)
+	end
+	local canIdleWalk = (UseIdleWalk~=0 and hpPct > AggroHP and spPct > math_max(AggroSP,IdleWalkSP))
+	if canIdleWalk then -- Verificação de caminhada ociosa
+		if ( distance > GetMoveBounds() or distance == -1) then		-- Dono fora de alcance
+			MyState = FOLLOW_ST
+			TraceAI ("IDLE_ST -> FOLLOW_ST")
+			return
+		else
+			TraceAI("IDLE_ST -> IDLEWALK_ST, modo de caminhada ociosa = "..UseIdleWalk)
+			MyState=IDLEWALK_ST
+		end
+	elseif (( distance > DiagonalDist(FollowStayBack+1) and not (ChaseSPPause==1 and GetV(V_SP,MyID) < ChaseSPPauseSP and GetTick() - math_max(LastMovedTime,LastSPTime) > (5000-ChaseSPPauseTime)))or distance == -1) then		-- Dono fora de alcance
+		MyState = FOLLOW_ST
+		TraceAI ("IDLE_ST -> FOLLOW_ST")
+		return OnFOLLOW_ST()
+	end
+	if UseAutoHeal==3 then
+		if DoHealingTasks(MyID) == 1 then
+			return
+		end
+	end
+	DoAutoBuffs(-2)
+	if canIdleWalk then
+		TraceAI("IDLE_ST -> IDLEWALK_ST, modo de caminhada ociosa = "..UseIdleWalk)
+		MyState=IDLEWALK_ST
+	end
+end
+
+function	OnFOLLOW_ST ()
+
+	TraceAI ("OnFOLLOW_ST - tentativas de seguir: "..FollowTryCount)
+	local dist = GetDistanceFromOwner(MyID)
+	if dist > GetMoveBounds() then
+		ReturnToMoveHold = 0
+		StickyX,StickyY=0,0
+	end
+	if ReturnToMoveHold ~=0 then
+		dist = GetDistanceAP(MyID,StickyX,StickyY)
+	end
+	if (dist <= DiagonalDist(FollowStayBack+1)) then		-- Destino alcançado
+		FollowTryCount=0
+		MyState = IDLE_ST
+		TraceAI ("FOLLOW_ST -> IDLE_ST")
+		if (FastChangeCount < FastChangeLimit and FastChange_F2I==1) then
+			FastChangeCount = FastChangeCount+1
+			return OnIDLE_ST()
+		end
+	else
+		local myMotion = GetV(V_MOTION,MyID)
+		if (FollowTryCount > FollowTryPanic and myMotion~=MOTION_MOVE) then
+			if FollowTryCount > 2*FollowTryPanic then
+				if FollowTryCount > 3*FollowTryPanic then
+					TraceAI("FOLLOW_ST -> IDLE_ST - Não conseguiu seguir mesmo em emergência; desistindo")
+					MyState=IDLE_ST
+					if (FastChangeCount < FastChangeLimit and FastChange_F2I==1) then
+						FastChangeCount = FastChangeCount+1
+						return OnIDLE_ST()
+					end
+					return
+				else
+					if ReturnToMoveHold ==0 then
+						MoveToOwner(MyID)
+						FollowTryCount=FollowTryCount+1
+						TraceAI("Seguimento de emergência - MoveToOwner() chamado")
+					else
+						TraceAI("FOLLOW_ST -> IDLE_ST - Não conseguiu alcançar posição fixa; desistindo")
+						MyState=IDLE_ST
+						if (FastChangeCount < FastChangeLimit and FastChange_F2I==1) then
+							FastChangeCount = FastChangeCount+1
+							return OnIDLE_ST()
+						end
+						return
+					end
+				end
+			else
+				FollowTryCount=FollowTryCount+1
+				if ReturnToMoveHold==0 then
+					BetterMoveToOwner (MyID,1)
+				else
+					BetterMoveToLoc(MyID,1,StickyX,StickyY)
+				end
+			end
+		else
+			local dx,dy
+			if ReturnToMoveHold==0 then
+				dx,dy=BetterMoveToOwnerXY(MyID,FollowStayBack)
+			else
+				dx,dy=BetterMoveToLocXY(MyID,FollowStayBack,StickyX,StickyY)
+			end
+			local mx,my=GetV(V_POSITION,MyID)
+			if math_abs(my-dy) <=1 then
+				if math_abs(mx-dx) <=1 then -- Possível loop de ida e volta; verifica histórico
+					if MyPosY[1]==my then
+						for v=2,5,1 do
+							if MyPosX[v]==dx then
+								MoveToOwner(MyID)
+								FollowTryCount=FollowTryCount+1
+								TraceAI("Loop de ida e volta detectado; aplicando medida de emergência")
+								break
+							end
+							if v==5 then
+								MyDestX,MyDestY=dx,dy
+								Move(MyID,MyDestX,MyDestY)
+							end
+						end
+					else
+						MyDestX,MyDestY=dx,dy
+						Move(MyID,MyDestX,MyDestY)
+					end
+				else
+					MyDestX,MyDestY=dx,dy
+					Move(MyID,MyDestX,MyDestY)
+				end
+			else
+				MyDestX,MyDestY=dx,dy
+				Move(MyID,MyDestX,MyDestY)
+			end
+			if (myMotion ~= MOTION_MOVE) then
+				FollowTryCount=FollowTryCount+1
+			else
+				FollowTryCount=0
+			end
+		end
+		TraceAI ("FOLLOW_ST -> FOLLOW_ST dest="..MyDestX..","..MyDestY)
+		return
+	end
+end
+
+
+function	OnCHASE_ST ()
+	MyAttackStanceX,MyAttackStanceY = 0,0
+	TraceAI ("OnCHASE_ST")
+	local now = GetTick()
+	local aggro = GetAggroCount()
+	if(aggro > UseBerserkMobbed and UseBerserkMobbed > 0)then
+		BerserkMode=1
+	end
+	if DoAutoBuffs(-1) == 1 then
+		DoAutoBuffs(2)
+	end
+	local skill,level
+	if (UseSkillOnly==1 and MySkill ~= 0) then
+		skill,level=GetAtkSkill(MyID)
+	else
+		skill=nil
+		level=nil
+	end
+	if(IsNotKS(MyID,MyEnemy)==0) then
+		local reason=GetKSReason(MyID,MyEnemy)
+		TraceAI ("CHASE_ST -> IDLE_ST : Inimigo já possui dono (KS) "..reason)
+		MyState = IDLE_ST
+		MyEnemy = 0
+		ResetEnemyPos()
+		MyDestX, MyDestY = 0,0
+		ChaseGiveUpCount=0
+		if (FastChangeCount < FastChangeLimit and FastChange_C2I == 1) then
+			FastChangeCount = FastChangeCount+1
+			return OnIDLE_ST()
+		end
+		return
+	end
+	if (true == IsOutOfSight(MyID,MyEnemy)) then	-- Inimigo fora de visão
+		MyState = IDLE_ST
+		MyEnemy = 0
+		ResetEnemyPos()
+		MyDestX, MyDestY = 0,0
+		TraceAI ("CHASE_ST -> IDLE_ST : Inimigo fora de visão")
+		ChaseGiveUpCount=0
+
+		if (FastChangeCount < FastChangeLimit and FastChange_C2I == 1) then
+			FastChangeCount = FastChangeCount+1
+			return OnIDLE_ST()
+		end
+		return
+	end
+	local myMotion = GetV(V_MOTION,MyID)
+	if myMotion~=MOTION_MOVE then
+		if ChaseGiveUpCount > ChaseGiveUp then
+			Unreachable[MyEnemy]=1
+			if SelectEnemy(GetEnemyList(MyID,-2)) == MyEnemy then -- Alvo de resgate inalcançável
+				TraceAI("CHASE_ST -> FOLLOW_ST : Alvo "..MyEnemy.." marcado como inalcançável, mas é alvo de resgate! Tentando seguir o dono para nova linha de ataque")
+				MyState = FOLLOW_ST
+				MyEnemy = 0
+				ResetEnemyPos()
+				MyDestX,MyDestY=0,0
+				ChaseGiveUpCount=0
+				return OnFOLLOW_ST()
+			elseif AllTargetUnreachable==1 then
+				MyState = FOLLOW_ST
+				MyDestX, MyDestY = 0,0
+				TraceAI ("CHASE_ST -> FOLLOW_ST : Todos os alvos inalcançáveis; sem acesso a "..MyEnemy)
+				ChaseGiveUpCount=0
+				MyEnemy = 0
+				ResetEnemyPos()
+				return OnFOLLOW_ST()
+			else
+				MyState = IDLE_ST
+				MyDestX, MyDestY = 0,0
+				TraceAI ("CHASE_ST -> IDLE_ST : Marcando alvo "..MyEnemy.." como inalcançável")
+				ChaseGiveUpCount=0
+				MyEnemy = 0
+				ResetEnemyPos()
+				if (FastChangeCount < FastChangeLimit and FastChange_C2I == 1) then
+					FastChangeCount = FastChangeCount+1
+					return OnIDLE_ST()
+				end
+				return
+			end
+		end
+		ChaseGiveUpCount=ChaseGiveUpCount+1
+	elseif MyEnemies[3]==MyEnemy and GetDistanceAPR(MyEnemy,MyPosX[3],MyPosY[3]) <= GetDistanceAR(MyID,MyEnemy) then
+		ChaseGiveUpCount=ChaseGiveUpCount+1
+		TraceAI("CHASE_ST: Sem aproximação - estávamos a "..GetDistanceAPR(MyEnemy,MyPosX[3],MyPosY[3]).." células há 2 ciclos, agora "..GetDistanceAR(MyID,MyEnemy).." (incrementando ChaseGiveUpCount)")
+	end
+	OnChaseStart()
+	if OpportunisticTargeting ==1 and MySkill==0 and SuperPassive~=1 and IsRescueTarget(MyEnemy)==0 then
+		if (HPPercent(MyID) > AggroHP and (SPPercent(MyID) > AggroSP or AggroSP==0) and (ShouldStandby == 0 or StickyStandby ==0)) then
+			aggro=1
+		else
+			aggro=0
+		end
+		local object=SelectEnemy(GetEnemyList(MyID,aggro),MyEnemy)
+		if object ~= 0 then
+			TraceAI("Troca oportunista de alvo - saindo de "..MyEnemy.." para "..object)
+			MyEnemy=object
+			ResetEnemyPos()
+		end
+	elseif ((MySkill==MH_TINDER_BREAKER or MySkill==MH_EQC or MySkill==MH_CBC) and EleanorMode==0) or ((MySkill==MH_SONIC_CRAW or MySkill==MH_SILVERVEIN_RUSH or MySkill==MH_MIDNIGHT_FRENZY) and EleanorMode==1) then
+		if EleanorDoNotSwitchMode == 1 then
+			TraceAI("Instruído a usar "..FormatSkill(MySkill,MySkillLevel).." mas está no modo errado e EleanorDoNotSwitchMode==1")
+			logappend("AAI_ERROR","Instruído a usar "..FormatSkill(MySkill,MySkillLevel).." mas está no modo errado e EleanorDoNotSwitchMode==1")
+		else
+			if AutoSkillTimeout < now then
+				DoSkill(MH_STYLE_CHANGE,1,MyID,8)
+			end
+		end
+	end
+	if (true == IsInAttackSight(MyID,MyEnemy,skill,level)) then  -- Inimigo ao alcance de ataque
+		MyState = ATTACK_ST
+		AttackTimeout=now+AttackTimeLimit
+		ExChaseGiveUpCount=ChaseGiveUpCount
+		ChaseGiveUpCount=0
+		TraceAI ("CHASE_ST -> ATTACK_ST : ENEMY_INATTACKSIGHT_IN")
+		if (FastChangeCount < FastChangeLimit and FastChange_C2A == 1) then
+			FastChangeCount = FastChangeCount+1
+			return OnATTACK_ST()
+		end
+		return
+	elseif UseSkillOnly == -1 and (now >= AutoSkillTimeout) then
+		local tact_skill,tact_debuff,tact_sp,tact_skillclass=GetTact(TACT_SKILL,MyEnemy),GetTact(TACT_DEBUFF,MyEnemy),GetTact(TACT_SP,MyEnemy),GetTact(TACT_SKILLCLASS,MyEnemy)
+		local skilltouse={-1,0,0}
+		local SkillList=GetTargetedSkills(MyID)
+		local availsp = GetV(V_SP,MyID)
+		if BerserkMode~=1 or Berserk_IgnoreMinSP ~=1 then
+			availsp = availsp - tact_sp
+		end
+		TraceAI("Iniciando rotina de skill durante perseguição")
+		local skill_level
+		if (tact_skill < 0) then		-- Valor negativo de TACT_SKILL -> 1 conjuração da skill
+			skill_level=tact_skill*-1	-- com nível igual ao valor absoluto
+			tact_skill=1			-- do campo TACT_SKILL.
+		else
+			skill_level=11
+		end
+		local canUseMoreSkills = (MySkillUsedCount < tact_skill or tact_skill==SKILL_ALWAYS or (BerserkMode==1 and Berserk_SkillAlways==1))
+		for i,v in ipairs(SkillList) do
+			local skilltype=v[1]
+			if v[2]~=0 then
+				if IsInAttackSight(MyID,MyEnemy,v[2],v[3])==true then
+					if (skilltype == MOB_ATK and UseHomunSSkillChase==1 and AutoMobMode~=0 and canUseMoreSkills) then
+						local mobskill_level=skill_level
+						if AoEFixedLevel == 1 then
+							mobskill_level=v[3]
+						end
+						local mobmode=0
+						if AutoMobMode==2 then
+							mobmode=1
+						end
+						local effLvl = math_min(v[3],mobskill_level)
+						local mobskillcount=GetMobCount(v[2],effLvl,MyEnemy,mobmode)
+						if (mobskillcount >= AutoMobCount or tact_skillclass == CLASS_MOB) then
+							if (availsp >= GetSkillInfo(v[2],3,effLvl)) then
+								if (skilltouse[1] < 2) then
+									skilltouse=v
+								end
+							end
+						end
+					elseif (skilltype == DEBUFF_ATK and ChaseDebuffUsed==0) then
+						if (tact_debuff*-1 == v[2] or (tact_debuff==-1 and BasicDebuffs[v[2]]~=nil)) then
+							if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+								skilltouse=v
+							end
+						end
+					elseif (skilltype==MAIN_ATK and canUseMoreSkills and (tact_skillclass < 1 or tact_skillclass==CLASS_MIN_OLD)) then
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+							skilltouse=v
+						end
+					elseif (skilltype==S_ATK and UseHomunSSkillChase==1 and canUseMoreSkills and (tact_skillclass==CLASS_S or tact_skillclass==CLASS_BOTH or tact_skillclass==CLASS_MIN_S or ((tact_skillclass==CLASS_COMBO_1 or tact_skillclass==CLASS_COMBO_2) and v[2]==MH_SONIC_CLAW))) then
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+							skilltouse=v
+						end
+					elseif (skilltype==COMBO_ATK and UseHomunSSkillChase==1 and (AutoComboMode==2 or (AutoComboMode==1 and (tact_skillclass == CLASS_COMBO_1 or tact_skillclass==CLASS_COMBO_2)) or Berserk_ComboAlways==1) and canUseMoreSkills and (v[2] == MH_SILVERVEIN_RUSH or tact_skillclass~=CLASS_COMBO_1)) then
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+							skilltouse=v
+						end
+					elseif (skilltype==GRAPPLE_ATK and UseHomunSSkillChase==1 and (AutoComboMode==2 or (AutoComboMode==1 and tact_skillclass > 5) or Berserk_ComboAlways==1) and canUseMoreSkills and (v[2] == MH_TINDER_BREAKER or (v[2]==MH_CBC and tact_skillclass~=CLASS_GRAPPLE) or tact_skillclass==CLASS_GRAPPLE_2)) then
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+							skilltouse=v
+						end
+					elseif (skilltype==MINION_ATK and UseHomunSSkillChase==1 and canUseMoreSkills and (tact_skillclass==CLASS_MINION or tact_skillclass==CLASS_MIN_OLD or tact_skillclass==CLASS_MIN_S)) then
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+							skilltouse=v
+						end
+					end
+				end
+			end
+		end
+		if skilltouse[2]~=0 then
+			TraceAI("Usando habilidade durante perseguição: "..skilltouse[2])
+			local slvl=skilltouse[3]
+			if skill_level~=11 and (AoEFixedLevel ~= 1 or skilltouse[1]~=MOB_ATK) then
+				slvl=skill_level
+			end
+			DoSkill(skilltouse[2],slvl,MyEnemy)
+			if skilltouse[1] == DEBUFF_ATK then
+				ChaseDebuffUsed=1
+			end
+			MySkillUsedCount=MySkillUsedCount+1
+		end
+	else
+		TraceAI("Fora de alcance e sem habilidade de perseguição disponível")
+	end
+	if (GetTact(TACT_CHASE,MyEnemy)~=1) then
+		local alt = 0
+		if (ChaseGiveUpCount >= 4 and MyPosX[1] == MyPosX[3] and MyPosY[1]==MyPosY[3]) then
+			alt=math_random(2)
+			TraceAI("Usando movimento alternativo "..alt)
+		end
+		local ex,ey=GetV(V_POSITION,MyEnemy)
+		local x,y
+		if MyStates[1]==CHASE_ST and MyStates[2]==ATTACK_ST and MyStates[3]==CHASE_ST and MyEnemy==MyEnemies[2] and IsPlayer(MyEnemy)~=1 and EnemyPosX[3]==ex and EnemyPosY[3]==ey then
+			local mx,my=GetV(V_POSITION,MyID)
+			x,y=AdjustOpp(mx,my,ex,ey)
+			Unreachable[MyEnemy]=1
+			TraceAI("CHASE_ST: Loop ataque/perseguição detectado com alvo imóvel; aplicando AdjustOpp e reduzindo prioridade.")
+		elseif EnemyPosX[3]~=0 and EnemyPosY[3]~=0 and (ex~=EnemyPosX[3] or ey~=EnemyPosY[3]) and MyEnemy==MyEnemies[3] and alt==0 then
+			local dx,dy = ex-EnemyPosX[3],ey-EnemyPosY[3]
+			local r=AttackRange(MyID,MySkill,MySkillLevel)
+			x,y = Closest(MyID,ex+dx,ey+dy,r,alt)
+			x,y = AdjustStandPoint(x,y,ex,ey,r,alt)
+		else
+			x,y = GetStandPoint(MyID,MyEnemy,MySkill,MySkillLevel,alt)
+			if x==-1 or y==-1 then
+				if AttackRange(MyID,MySkill,MySkillLevel) < 2 or alt > 0 then
+					MyState = IDLE_ST
+					Unreachable[MyEnemy]=1
+					MyEnemy = 0
+					ResetEnemyPos()
+					MyDestX, MyDestY = 0,0
+					TraceAI ("CHASE_ST -> IDLE_ST : Todas as células ao redor do alvo estão ocupadas.")
+					ChaseGiveUpCount=0
+					if (FastChangeCount < FastChangeLimit and FastChange_C2I == 1) then
+						FastChangeCount = FastChangeCount+1
+						return OnIDLE_ST()
+					end
+					return
+				else
+					x,y = GetStandPoint(MyID,MyEnemy,MySkill,MySkillLevel,1)
+					if x==-1 or y==-1 then
+						MyState = IDLE_ST
+						Unreachable[MyEnemy]=1
+						MyEnemy = 0
+						ResetEnemyPos()
+						MyDestX, MyDestY = 0,0
+						TraceAI ("CHASE_ST -> IDLE_ST : Não foi encontrada célula livre ao redor do alvo.")
+						ChaseGiveUpCount=0
+						if (FastChangeCount < FastChangeLimit and FastChange_C2I == 1) then
+							FastChangeCount = FastChangeCount+1
+							return OnIDLE_ST()
+						end
+						return
+					end
+				end
+			end
+		end
+		local owner = GetV(V_OWNER,MyID)
+		local distOwner = GetDistanceAPR(owner,x,y)
+		if distOwner < GetMoveBounds() then
+			if ((x~=MyDestX or y~=MyDestY) or myMotion~=MOTION_MOVE) then
+				MyDestX, MyDestY=x,y
+				Move (MyID,MyDestX,MyDestY)
+				TraceAI ("CHASE_ST -> CHASE_ST : DESTCHANGED_IN "..MyDestX..","..MyDestY.." dist="..distOwner)
+			else
+				TraceAI("CHASE_ST -> CHASE_ST : Destino inalterado "..MyDestX..","..MyDestY.." dist="..distOwner)
+			end
+		else
+			MyState = IDLE_ST
+			Unreachable[MyEnemy]=1
+			MyEnemy = 0
+			ResetEnemyPos()
+			MyDestX, MyDestY = 0,0
+			TraceAI ("CHASE_ST -> IDLE_ST : Perseguir alvo excederia o limite de distância. dest="..x..","..y.." dist="..distOwner)
+			ChaseGiveUpCount=0
+			if (FastChangeCount < FastChangeLimit and FastChange_C2I == 1) then
+				FastChangeCount = FastChangeCount+1
+				return OnIDLE_ST()
+			end
+		end
+	end
+	return
+end
+
+
+
+
+function OnATTACK_ST ()
+	local now = GetTick()
+	local owner = GetV(V_OWNER,MyID)
+	local enemyMotion = GetV(V_MOTION,MyEnemy)
+	if (true == IsOutOfSight(MyID,MyEnemy)) then -- Primeiro verifica se o inimigo sumiu da tela.
+		MyState = IDLE_ST
+		MyEnemy = 0
+		ResetEnemyPos()
+		MySkillUsedCount = 0
+		TraceAI ("ATTACK_ST -> IDLE_ST -- alvo desapareceu")
+		return OnIDLE_ST()
+	end
+	if (MOTION_DEAD == enemyMotion) then   -- Inimigo morto: descarta alvo.
+		MyState = IDLE_ST
+		MyEnemy = 0
+		ResetEnemyPos()
+		MySkillUsedCount = 0
+		TraceAI ("ATTACK_ST -> IDLE_ST -- inimigo morto")
+		return OnIDLE_ST()
+	end
+	local mytarg=GetV(V_TARGET,MyID)
+	if mytarg~=MyEnemy and MyStates[1]==ATTACK_ST then
+		AttackGiveUpCount=AttackGiveUpCount+1
+		if AttackGiveUpCount > 4 then
+			local tx,ty=GetV(V_POSITION,MyEnemy)
+			local x,y=GetV(V_POSITION,MyID)
+			if AttackGiveUpCount < 7 then
+				Move(MyID,tx,ty)
+				TraceAI("ATTACK_ST: Sem confirmar ataque após 5 ciclos - movendo para a célula do monstro")
+			elseif AttackGiveUpCount < AttackGiveUp then
+				local nx,ny=AdjustOpp(x,y,tx,ty)
+				Move(MyID,nx,ny)
+				TraceAI("ATTACK_ST: Sem confirmar ataque - movendo para o lado oposto "..nx..","..ny)
+			elseif AttackGiveUpCount > AttackGiveUp and MyEnemies[AttackGiveUp]==MyEnemy and MyStates[AttackGiveUp]==ATTACK_ST then
+				MyState = IDLE_ST
+				Unreachable[MyEnemy]=1
+				MyEnemy = 0
+				ResetEnemyPos()
+				MySkillUsedCount = 0
+				TraceAI("ATTACK_ST -> IDLE_ST - Impossível atingir alvo após reposicionamento; marcando como inalcançável")
+				return OnIDLE_ST()
+			end
+		end
+	else -- Ataque realizado com sucesso
+		if enemyMotion==MOTION_DAMAGE then
+			local t=1
+			for k,v in pairs(Actors) do
+				if k~=MyID then
+					if GetV(V_TARGET,k)==MyEnemy then
+						t=0
+						break
+					end
+				end
+			end
+			if t==1 then
+				AttackTimeout=now+AttackTimeLimit
+				TraceAI("AttackTimeout reiniciado - ataque confirmado")
+			end
+		end
+	end
+	if (AttackTimeout < now and AttackTimeLimit > 0) then -- Tempo limite de ataque atingido.
+		MyState = FOLLOW_ST
+		Unreachable[MyEnemy]=1
+		MyEnemy = 0
+		ResetEnemyPos()
+		MySkillUsedCount = 0
+		TraceAI ("ATTACK_ST -> FOLLOW_ST -- tempo limite de ataque atingido (possível posbug); retornando ao dono")
+		return OnFOLLOW_ST()
+	end
+
+	local aggro = GetAggroCount()
+	if(aggro > UseBerserkMobbed and UseBerserkMobbed > 0)then
+		BerserkMode=1
+	end
+	DoAutoBuffs(2)
+	local skill,level
+	if UseSkillOnly==1 then
+		skill,level=GetAtkSkill(MyID)
+	elseif MySkill~=0 then
+		skill,level=MySkill,MySkillLevel
+	else
+		skill,level=nil,nil
+	end
+	if (false == IsInAttackSight(MyID,MyEnemy,skill,level)) then  -- Verifica se ainda está ao alcance; se não, volta a perseguir
+		ResetCounters()
+		MyState=CHASE_ST
+		TraceAI ("ATTACK_ST -> CHASE_ST  : ENEMY_OUTATTACKSIGHT_IN MyEnemy: "..MyEnemy.." distância: "..GetDistanceA(MyID,MyEnemy))
+		if (FastChangeCount < FastChangeLimit and FastChange_A2C == 1) then
+			FastChangeCount = FastChangeCount+1
+			return OnCHASE_ST()
+		end
+		return
+	end
+	if (MyAttackStanceX==0) then
+		local x,y=GetV(V_POSITION,MyID)
+		MyAttackStanceX,MyAttackStanceY=x,y
+		if LogEnable["AAI_DANCE"]==1 then
+			logappend("AAI_DANCE","Posição de combate definida em "..MyDestX..","..MyDestY.." pos. atual: "..x..","..y)
+		end
+	end
+	if (UseAutoPushback > 0) then
+		if DoAutoPushback(MyID) == nil then
+			return
+		end
+	end
+	OnAttackStart()
+	local tact_skill,tact_debuff,tact_sp,tact_skillclass=GetTact(TACT_SKILL,MyEnemy),GetTact(TACT_DEBUFF,MyEnemy),GetTact(TACT_SP,MyEnemy),GetTact(TACT_SKILLCLASS,MyEnemy)
+	local skill_level
+	local isHomun = IsHomun(MyID)
+	local myHomunType = 0
+	if isHomun == 1 then
+		myHomunType = GetV(V_HOMUNTYPE,MyID)
+	end
+
+	-- Rotina de sniping (ataque à distância)
+	if (isHomun==1 and SuperPassive~=1 and BerserkMode==0 and (now >= AutoSkillTimeout) and aggro <= AutoMobCount and GetTact(TACT_SNIPE,MyEnemy)==SNIPE_OK and (ShouldStandby == 0 or StickyStandby ==0)) then
+		local target=SelectEnemy(GetEnemyList(MyID,2)) -- Já valida alcance da skill para escolher alvo ao alcance
+		if target ~=0 then
+			local snipeskill,snipelevel=0,0
+			local snipe_tact_skillclass=GetTact(TACT_SKILLCLASS,target)
+			if snipe_tact_skillclass == CLASS_MINION then
+				snipeskill,snipelevel=GetMinionSkill(MyID)
+			end
+			if snipeskill==0 and (snipe_tact_skillclass == CLASS_S or snipe_tact_skillclass == CLASS_BOTH or snipe_tact_skillclass == CLASS_MIN_S) then
+				snipeskill,snipelevel=GetSAtkSkill(MyID)
+			end
+			if snipeskill==0 and (snipe_tact_skillclass == CLASS_OLD or snipe_tact_skillclass == CLASS_BOTH or snipe_tact_skillclass == CLASS_MIN_OLD) then
+				snipeskill,snipelevel=GetAtkSkill(MyID)
+			end
+			if snipeskill ~=0 then
+				local slevel = GetTact(TACT_SKILL,target)
+				if slevel < 0 then
+					slevel=-1*slevel
+					if slevel > snipelevel then
+						slevel = snipelevel
+					end
+					if ((GetV(V_SP,MyID)-ReserveSP >= GetTact(TACT_SP,target)+GetSkillInfo(snipeskill,3,slevel))) then
+						TraceAI("Ataque snipe em "..target.." "..snipeskill.." "..slevel)
+						DoSkill(snipeskill,slevel,target)
+					end
+				end
+			end
+		end
+	end
+
+
+	-- Início da rotina de seleção de habilidade
+	local skilltouse = {-1,0,0}
+	-- Primeiro dígito (1): -1 = sem skill, 0 alvo único, 2 debuff, 3 área/mob
+	-- Segundo dígito (2): ID da skill
+	-- Terceiro dígito (3): nível da skill
+
+	-- Reaplicação periódica automática de debuffs (ex: Cinzas Vulcânicas em MVPs longos)
+	if ReapplyAttackDebuff == 1 and AttackDebuffUsed >= AttackDebuffLimit and AttackDebuffLastTime > 0 then
+		if AttackDebuffLastEnemy ~= MyEnemy then
+			AttackDebuffUsed = 0
+			AttackDebuffLastTime = 0
+		else
+			local reapplyWait = AttackDebuffReapplyDelay
+			if reapplyWait <= 0 and AttackDebuffLastSkill ~= 0 then
+				reapplyWait = GetSkillInfo(AttackDebuffLastSkill,8,AttackDebuffLastLevel)
+				if reapplyWait == nil or reapplyWait <= 0 then
+					reapplyWait = 15000
+				end
+			end
+			if reapplyWait > 0 and (now - AttackDebuffLastTime) >= reapplyWait then
+				AttackDebuffUsed = 0
+				TraceAI("Reaplicação periódica de debuff liberada contra alvo "..MyEnemy)
+			end
+		end
+	end
+
+	if (MySkill==0 and UseAttackSkill == 1 and now >= AutoSkillTimeout) then
+		if (tact_skill < 0) then		-- Valor negativo de TACT_SKILL -> 1 conjuração da skill
+			skill_level=tact_skill*-1	-- com nível igual ao valor absoluto
+			tact_skill=1				-- do campo TACT_SKILL.
+		else
+			skill_level=11
+		end
+		local SkillList=GetTargetedSkills(MyID)
+		TraceAI("Iniciando rotina automática de habilidades")
+		local availsp = GetV(V_SP,MyID)
+		if BerserkMode~=1 or Berserk_IgnoreMinSP ~=1 then
+			availsp = availsp - tact_sp
+		end
+		local canUseMoreSkills = (MySkillUsedCount < tact_skill or tact_skill==SKILL_ALWAYS or (BerserkMode==1 and Berserk_SkillAlways==1))
+		for i,v in ipairs(SkillList) do
+			local skilltype=v[1]
+			if v[2]~=0 then
+				if IsInAttackSight(MyID,MyEnemy,v[2],v[3])==true then
+					if (skilltype == MOB_ATK and UseHomunSSkillAttack==1 and AutoMobMode~=0 and canUseMoreSkills) then
+						local mobskill_level=skill_level
+						if AoEFixedLevel == 1 then
+							mobskill_level=v[3]
+						end
+						local mobmode=0
+						if AutoMobMode==2 then
+							mobmode=1
+						end
+						local effLvl = math_min(v[3],mobskill_level)
+						local mobskillcount=GetMobCount(v[2],effLvl,MyEnemy,mobmode)
+						if (mobskillcount >= AutoMobCount or tact_skillclass == CLASS_MOB) then
+							if (availsp >= GetSkillInfo(v[2],3,effLvl)) then
+								if (skilltouse[1] < 2) then
+									skilltouse=v
+								end
+							end
+						end
+					elseif (skilltype == DEBUFF_ATK and AttackDebuffUsed < AttackDebuffLimit and (IsFriendOrSelf(GetV(V_TARGET,MyEnemy))==1 or AttackDebuffWhenAttacked~=1)) then
+						if (tact_debuff == v[2] or (tact_debuff==1 and BasicDebuffs[v[2]]~=nil)) then
+							if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+								skilltouse=v
+							end
+						end
+					elseif (skilltype==MAIN_ATK and canUseMoreSkills and (tact_skillclass < 1 or tact_skillclass==CLASS_MIN_OLD)) then
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+							skilltouse=v
+						end
+					elseif (skilltype==S_ATK and UseHomunSSkillAttack==1 and canUseMoreSkills and (tact_skillclass==CLASS_S or tact_skillclass==CLASS_BOTH or tact_skillclass==CLASS_MIN_S or ((tact_skillclass==CLASS_COMBO_1 or tact_skillclass==CLASS_COMBO_2) and v[2]==MH_SONIC_CLAW))) then
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+							skilltouse=v
+						end
+					elseif (skilltype==COMBO_ATK and UseHomunSSkillAttack==1 and (AutoComboMode==2 or (AutoComboMode==1 and (tact_skillclass == CLASS_COMBO_1 or tact_skillclass==CLASS_COMBO_2)) or Berserk_ComboAlways==1) and canUseMoreSkills and (v[2] == MH_SILVERVEIN_RUSH or tact_skillclass~=CLASS_COMBO_1)) then
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+							skilltouse=v
+						end
+					elseif (skilltype==GRAPPLE_ATK and UseHomunSSkillAttack==1 and (AutoComboMode==2 or (AutoComboMode==1 and tact_skillclass > 5) or Berserk_ComboAlways==1) and canUseMoreSkills and (v[2] == MH_TINDER_BREAKER or (v[2]==MH_CBC and tact_skillclass~=CLASS_GRAPPLE) or tact_skillclass==CLASS_GRAPPLE_2)) then
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+							skilltouse=v
+						end
+					elseif (skilltype==MINION_ATK and UseHomunSSkillAttack==1 and canUseMoreSkills and (tact_skillclass==CLASS_MINION or tact_skillclass==CLASS_MIN_OLD or tact_skillclass==CLASS_MIN_S)) then
+						if (availsp-ReserveSP >= GetSkillInfo(v[2],3,math_min(v[3],skill_level))) then
+							skilltouse=v
+						end
+					end
+				end
+			end
+		end
+	end
+	-- Finaliza a seleção da habilidade
+	if skilltouse[1]~= -1 then
+		MySkill=skilltouse[2]
+		if (isHomun==1 and skill_level~=11 and (skilltouse[1]~=MOB_ATK or AoEFixedLevel ~= 1)) then
+			MySkillLevel=skill_level -- Apenas homúnculos podem conjurar níveis abaixo do máximo
+		else
+			MySkillLevel=skilltouse[3]
+		end
+		if (skilltouse[1] == DEBUFF_ATK) then
+			AttackDebuffUsed=AttackDebuffUsed+1
+			AttackDebuffLastTime=now
+			AttackDebuffLastSkill=MySkill
+			AttackDebuffLastLevel=MySkillLevel
+			AttackDebuffLastEnemy=MyEnemy
+		else
+			MySkillUsedCount=MySkillUsedCount+1
+		end
+	end
+
+	-- Executa ataque normal e/ou habilidade selecionada
+	if (UseSkillOnly ~= 1) then
+		Attack (MyID,MyEnemy)
+		TraceAI("Ataque normal contra: "..MyEnemy)
+		if myHomunType == ELEANOR and ((EleanorDoNotSwitchMode==1 and EleanorMode==-1) or EleanorMode==1) then
+			MySpheres = math_max(math_min(10,MySpheres+1/SphereTrackFactor),0)
+			UpdateTimeoutFile()
+		end
+	end
+	if (MySkill ~=0) then
+		TraceAI("Ataque com habilidade: "..MySkill.." alvo: "..MyEnemy.." nível: "..MySkillLevel)
+		local SkillTarget=MyEnemy
+		local SkillTargetX,SkillTargetY=nil,nil
+		if (MySkill==MA_SHARPSHOOTING and AoEMaximizeTargets==1) then
+			local target,hitcount=GetBestFASTarget(MyID)
+			TraceAI(target.." - "..hitcount)
+			if hitcount > 0 and target~=-1 then
+				SkillTarget=target
+			elseif hitcount== 0 then
+				MySkill=0
+			end
+			TraceAI("Ataque com habilidade: "..MySkill.." (FAS) alvo: "..SkillTarget.." inimigo: "..MyEnemy)
+		elseif (MySkill==ML_BRANDISH and AoEMaximizeTargets==1) then
+			local target=GetBestBrandishTarget(MyID)
+			if target~=-1 then
+				SkillTarget=target
+			end
+			TraceAI("Ataque com habilidade: "..MySkill.." (brandish) alvo: "..SkillTarget.." inimigo: "..MyEnemy)
+		elseif (MySkill==MH_HEILIGE_STANGE or MySkill==MS_BOWLINGBASH) and AoEMaximizeTargets==1 then
+			local target=GetBestAoETarget(MyID,MySkill,MySkillLevel)
+			if target~=-1 then
+				SkillTarget=target
+			end
+			TraceAI("Ataque com habilidade: "..MySkill.." (Alvo AoE) alvo: "..SkillTarget.." inimigo: "..MyEnemy)
+		elseif ((MySkill==MH_XENO_SLASHER or MySkill==MH_LAVA_SLIDE or MySkill==MA_SHOWER or MySkill==MH_POISON_MIST) and AoEMaximizeTargets==1) or (MySkill==MH_VOLCANIC_ASH and AshMaximizeTargets==1) then
+			local targx,targy=GetBestAoECoord(MyID,MySkill,MySkillLevel)
+			if targx~=-1 then
+				SkillTargetX,SkillTargetY=targx,targy
+			end
+			TraceAI("Ataque com habilidade: "..MySkill.." (Coordenada AoE) alvo: "..SkillTarget.." inimigo: "..MyEnemy)
+		end
+		if MySkill ~=0 then
+			if myHomunType == ELEANOR then
+				MySpheres = math_max(math_min(10,MySpheres+1/SphereTrackFactor),0)
+				UpdateTimeoutFile()
+			end
+			DoSkill(MySkill,MySkillLevel,SkillTarget,-1,SkillTargetX,SkillTargetY)
+		end
+	end
+	if ((UseSkillOnly ~= 1 and UseDanceAttack==1 and GetV(V_SP,MyID) >= DanceMinSP) or (BerserkMode==1 and Berserk_Dance==1) or (panicmode==1 and Panic_UseDanceAttack==1 and HPPercent(MyID) > FleeHP)) and (isHomun==1 and MySkill==0) and GetDistanceRect(MyEnemy,owner) < 13 then
+		local nx,ny=GetDanceCell(MyAttackStanceX,MyAttackStanceY,MyEnemy)
+		if GetDistanceAPR(owner,nx,ny) >= GetMoveBounds() then
+			if LogEnable["AAI_DANCE"]==1 then
+				logappend("AAI_DANCE","Dance attack cancelado: próximo demais do limite de movimento "..GetDistanceAPR(owner,nx,ny).." "..GetMoveBounds())
+			end
+		else
+			if LogEnable["AAI_DANCE"]==1 then
+				logappend("AAI_DANCE","Dance attack entre "..MyAttackStanceX..","..MyAttackStanceY.." e "..nx..","..ny)
+			end
+			Move(MyID,nx,ny)
+			Attack(MyID,MyEnemy)
+			Move(MyID,MyAttackStanceX,MyAttackStanceY)
+		end
+	end
+	MySkill = 0
+	MySkillLevel=0
+end
+
+
+-------------------
+-- ROTINAS DE TANK --
+-------------------
+
+function	OnTANKCHASE_ST ()
+	local skill,level
+	if (UseSkillOnly==1) then
+		skill,level=GetAtkSkill(MyID)
+	elseif (UseSkillOnly==-1) then
+		skill,level=GetAtkSkill(MyID)
+		if (GetV(V_SP,MyID)-GetTact(TACT_SP,MyEnemy) < GetSkillInfo(skill,3,level)) then
+			skill,level=nil,nil
+		end
+	else
+		skill,level=nil,nil
+	end
+	TraceAI ("OnTANKCHASE_ST")
+	if (true == IsOutOfSight(MyID,MyEnemy) or (ChaseGiveUpCount > ChaseGiveUp and GetV(V_MOTION,MyID)~=MOTION_MOVE)) then	-- Inimigo fora de visão
+		if (ChaseGiveUpCount>ChaseGiveUp) then
+			Unreachable[MyEnemy]=1
+		end
+
+		MyState = IDLE_ST
+		MyEnemy = 0
+		ResetEnemyPos()
+		MyDestX, MyDestY = 0,0
+		TraceAI ("TANKCHASE_ST -> IDLE_ST : ENEMY_OUTSIGHT_IN")
+		ChaseGiveUpCount=0
+
+		return
+	end
+	if (true == IsInAttackSight(MyID,MyEnemy)) then  -- Inimigo ao alcance de ataque
+		ChaseGiveUpCount=0
+		if(IsNotKS(MyID,MyEnemy)==1) then
+			MyState = TANK_ST
+			MySkillUsedCount=0
+			TraceAI ("TANKCHASE_ST -> TANK_ST : ENEMY_INATTACKSIGHT_IN")
+			return OnTANK_ST()
+		else
+			MyState = IDLE_ST
+			MyEnemy = 0
+			ResetEnemyPos()
+			MyDestX, MyDestY = 0,0
+			TraceAI ("TANKCHASE_ST -> IDLE_ST : Inimigo já possui dono (KS)")
+		end
+
+		return
+	end
+	TraceAI("Perseguição tank: verificando skill ao perseguir")
+	if UseSkillOnly == -1 and (GetTick() >= AutoSkillTimeout) then
+		local dist=GetDistanceA(MyID,MyEnemy)
+		local tact_debuff,tact_skill,tact_sp,tact_skillclass=GetTact(TACT_DEBUFF,MyEnemy),GetTact(TACT_SKILL,MyEnemy),GetTact(TACT_SP,MyEnemy),GetTact(TACT_SKILLCLASS,MyEnemy)
+		local skilltouse={-1,0,0}
+		local SkillList=GetTargetedSkills(MyID)
+		TraceAI("Iniciando rotina de skill durante perseguição tank")
+		local skill_level
+		if (tact_skill < 0) then		-- Valor negativo de TACT_SKILL -> 1 conjuração da skill
+			skill_level=tact_skill*-1	-- com nível igual ao valor absoluto
+			tact_skill=1			-- do campo TACT_SKILL.
+		else
+			skill_level=11
+		end
+		local curSP = GetV(V_SP,MyID)
+		for i,v in ipairs(SkillList) do
+			local skilltype=v[1]
+			if v[2]~=0 then
+				local effLvl = math_min(v[3],skill_level)
+				if (curSP >= tact_sp+GetSkillInfo(v[2],3,effLvl) and GetSkillInfo(v[2],2,effLvl) >= dist) then
+					if (skilltype == MOB_ATK and (MySkillUsedCount < tact_skill or tact_skill==SKILL_ALWAYS or (BerserkMode==1 and Berserk_SkillAlways==1))) then
+						if (tact_skillclass == CLASS_MOB) then
+							if (skilltouse[1] < 2) then
+								skilltouse=v
+							end
+						end
+					elseif (skilltype == DEBUFF_ATK and ChaseDebuffUsed==0) then
+						if (tact_debuff*-1 == v[2] or (tact_debuff==-1 and BasicDebuffs[v[2]]~=nil)) then
+							skilltouse=v
+						end
+					elseif (skilltype==MAIN_ATK and (MySkillUsedCount < tact_skill or tact_skill==SKILL_ALWAYS or (BerserkMode==1 and Berserk_SkillAlways==1)) and tact_skillclass~=CLASS_S) then
+						skilltouse=v
+					elseif (skilltype==S_ATK and UseHomunSSkillChase==1 and (MySkillUsedCount < tact_skill or tact_skill==SKILL_ALWAYS or (BerserkMode==1 and Berserk_SkillAlways==1)) and tact_skillclass~=CLASS_OLD) then
+						skilltouse=v
+					end
+				end
+			end
+		end
+		if skilltouse[2]~=0 then
+			TraceAI("Usando habilidade durante perseguição tank: "..skilltouse[2])
+			local slvl=skilltouse[3]
+			if skill_level~=11 then
+				slvl=skill_level
+			end
+			DoSkill(skilltouse[2],slvl,MyEnemy,-1)
+			if skilltouse[1] == DEBUFF_ATK then
+				ChaseDebuffUsed=1
+			end
+			MySkillUsedCount=MySkillUsedCount+1
+		end
+	else
+		TraceAI("Fora de alcance e sem habilidade de perseguição disponível")
+	end
+	ChaseGiveUpCount=ChaseGiveUpCount+1
+	MyDestX, MyDestY = GetStandPoint(MyID,MyEnemy,MySkill,MySkillLevel,0)
+	if MyDestX==-1 or MyDestY==-1 then
+		Unreachable[MyEnemy]=1
+		MyState = IDLE_ST
+		MyEnemy = 0
+		ResetEnemyPos()
+		MyDestX, MyDestY = 0,0
+		TraceAI ("TANKCHASE_ST -> IDLE_ST : Alvo cercado sem célula livre; descartado")
+		ChaseGiveUpCount=0
+		return
+	end
+	if (GetTact(TACT_CHASE,MyEnemy)~=1) then
+		Move (MyID,MyDestX,MyDestY)
+		TraceAI ("TANKCHASE_ST -> TANKCHASE_ST : DESTCHANGED_IN"..MyDestX.." "..MyDestY)
+	end
+	return
+end
+
+function OnTANK_ST()
+	if (GetV(V_MOTION,MyEnemy)==MOTION_DEAD or IsOutOfSight(MyID,MyEnemy)) then
+		MyState=IDLE_ST
+		TraceAI("TANK_ST -> IDLE_ST - Alvo morto ou fora de visão")
+		return
+	end
+	local enemyTarget = GetV(V_TARGET,MyEnemy)
+	if (enemyTarget~=MyID and (TankHitTimeout + 2500) < GetTick()) then
+		if (IsInAttackSight(MyID,MyEnemy)==true) then
+			Attack(MyID,MyEnemy)
+			TankHitTimeout = GetTick()
+		else
+			MyState=TANKCHASE_ST
+			TraceAI("TANK_ST -> TANKCHASE_ST - Alvo fora de alcance")
+		end
+		return
+	end
+	if enemyTarget==MyID then
+		TraceAI("TANK_ST -> IDLE_ST - Alvo tankado com sucesso")
+		MyState=IDLE_ST
+	end
+end
+
+--------------------
+--- ROTINA DE DESCANSO ---
+--------------------
+function	OnREST_ST ()
+	TraceAI("OnREST_ST")
+	if (DoIdleTasks()==nil) then
+		return
+	end
+	if SuperPassive~=1 then
+		local	object = SelectEnemy(GetFriendTargets())
+		if (object ~= 0) then		-- Verifica monstros atacando o dono
+			MyState = CHASE_ST
+			MyEnemy = object
+			TraceAI ("REST_ST -> CHASE_ST : MYOWNER_ATTACKED_IN")
+			return
+		end
+		object = SelectEnemy(GetEnemyList(MyID,0))
+		if (object ~= 0) then
+			MyState = CHASE_ST
+			MyEnemy = object
+			TraceAI ("REST_ST -> CHASE_ST : ATTACKED_IN")
+			return
+		end
+	end
+
+	-- Se não houver ameaças, retorna ao ponto de descanso
+
+	local owner = GetV(V_OWNER,MyID)
+	local x,y=GetV(V_POSITION,MyID)
+	local ox,oy=GetV(V_POSITION,owner)
+	local xoff=x-ox
+	local yoff=y-oy
+	TraceAI(xoff.." "..ox.." "..x)
+	if (GetV(V_MOTION,owner)~=MOTION_SIT) then
+		MyState=IDLE_ST
+		TraceAI("REST_ST -> IDLE_ST: Dono levantou")
+	elseif (xoff~=RestXOff or yoff~=RestYOff) then
+		MyDestX=ox+RestXOff
+		MyDestY=oy+RestYOff
+		TraceAI("REST_ST -> REST_ST: movendo de "..formatpos(x,y).." para "..formatpos(MyDestX,MyDestY))
+		Move(MyID,MyDestX,MyDestY)
+	else
+		TraceAI("REST_ST -> REST_ST: No ponto de descanso")
+	end
+end
+
+-----------------------------
+--- Rotinas de animação de amizade ---
+-----------------------------
+function	OnFRIEND_CIRCLE_ST()
+	local x,y = GetV(V_POSITION,MyID)
+	local dist = GetDistance(x,y,NewFriendX,NewFriendY)
+	TraceAI("OnFRIEND_CIRCLE_ST"..x..","..y.." "..dist)
+	if FriendCircleIter == 0 then
+		if dist > 2 then
+			Move(MyID,NewFriendX,NewFriendY)
+			FriendCircleTimeout=FriendCircleTimeout+1
+			if FriendCircleTimeout > 16 then
+				MyState=IDLE_ST
+				TraceAI("Cancelando círculo de amizade: tempo esgotado")
+			end
+			return
+		else
+			FriendCircleIter=1
+		end
+	end
+	if FriendCircleIter ==1 then
+		if x==NewFriendX and y==NewFriendY-2 then
+			FriendCircleIter=2
+			FriendCircleTimeout=0
+		else
+			Move(MyID,NewFriendX,NewFriendY-2)
+			FriendCircleTimeout=FriendCircleTimeout+1
+			if FriendCircleTimeout>4 then
+				FriendCircleIter=2
+				FriendCircleTimeout=0
+				TraceAI("Desistindo do passo do círculo 1")
+			end
+			return
+		end
+	end
+	if FriendCircleIter ==2 then
+		if x==NewFriendX-2 and y==NewFriendY then
+			FriendCircleIter=3
+			FriendCircleTimeout=0
+		else
+			Move(MyID,NewFriendX-2,NewFriendY)
+			FriendCircleTimeout=FriendCircleTimeout+1
+			if FriendCircleTimeout>4 then
+				FriendCircleIter=3
+				FriendCircleTimeout=0
+				TraceAI("Desistindo do passo do círculo 2")
+			end
+			return
+		end
+	end
+	if FriendCircleIter ==3 then
+		if x==NewFriendX and y==NewFriendY+2 then
+			FriendCircleIter=4
+			FriendCircleTimeout=0
+		else
+			Move(MyID,NewFriendX,NewFriendY+2)
+			FriendCircleTimeout=FriendCircleTimeout+1
+			if FriendCircleTimeout>4 then
+				FriendCircleIter=4
+				FriendCircleTimeout=0
+				TraceAI("Desistindo do passo do círculo 3")
+			end
+			return
+		end
+	end
+	if FriendCircleIter ==4 then
+		if x==NewFriendX+2 and y==NewFriendY then
+			FriendCircleIter=5
+			FriendCircleTimeout=0
+		else
+			Move(MyID,NewFriendX+2,NewFriendY)
+			FriendCircleTimeout=FriendCircleTimeout+1
+			if FriendCircleTimeout>4 then
+				FriendCircleIter=5
+				FriendCircleTimeout=0
+				TraceAI("Desistindo do passo do círculo 4")
+			end
+			return
+		end
+	end
+	if FriendCircleIter == 5 then
+		if x==NewFriendX and y==NewFriendY-2 then
+			FriendCircleIter=0
+			FriendCircleTimeout=0
+			MyState=IDLE_ST
+			TraceAI("Animação de amizade concluída")
+			return
+		else
+			Move(MyID,NewFriendX,NewFriendY-2)
+			FriendCircleTimeout=FriendCircleTimeout+1
+			if FriendCircleTimeout>4 then
+				FriendCircleIter=0
+				FriendCircleTimeout=0
+				MyState=IDLE_ST
+				TraceAI("Desistindo do passo do círculo 5")
+			end
+			return
+		end
+	end
+end
+
+function	OnFRIEND_CROSS_ST()
+	local x,y = GetV(V_POSITION,MyID)
+	local dist = GetDistance(x,y,NewFriendX,NewFriendY)
+	TraceAI("OnFRIEND_CROSS_ST"..x..","..y.." "..dist)
+	if FriendCircleIter == 0 then
+		if dist > 2 then
+			Move(MyID,NewFriendX,NewFriendY)
+			FriendCircleTimeout=FriendCircleTimeout+1
+			if FriendCircleTimeout > 16 then
+				MyState=IDLE_ST
+				TraceAI("Cancelando cruz de amizade: tempo esgotado")
+			end
+			return
+		else
+			FriendCircleIter=1
+		end
+	end
+	if FriendCircleIter ==1 then
+		if x==NewFriendX-2 and y==NewFriendY then
+			FriendCircleIter=2
+			FriendCircleTimeout=0
+		else
+			Move(MyID,NewFriendX-2,NewFriendY)
+			FriendCircleTimeout=FriendCircleTimeout+1
+			if FriendCircleTimeout>4 then
+				FriendCircleIter=2
+				FriendCircleTimeout=0
+				TraceAI("Desistindo do passo da cruz 1")
+			end
+			return
+		end
+	end
+	if FriendCircleIter ==2 then
+		if x==NewFriendX+2 and y==NewFriendY then
+			FriendCircleIter=3
+			FriendCircleTimeout=0
+		else
+			Move(MyID,NewFriendX+2,NewFriendY)
+			FriendCircleTimeout=FriendCircleTimeout+1
+			if FriendCircleTimeout>4 then
+				FriendCircleIter=3
+				FriendCircleTimeout=0
+				TraceAI("Desistindo do passo da cruz 2")
+			end
+			return
+		end
+	end
+	if FriendCircleIter ==3 then
+		if x==NewFriendX-2 and y==NewFriendY then
+			FriendCircleIter=4
+			FriendCircleTimeout=0
+		else
+			Move(MyID,NewFriendX-2,NewFriendY)
+			FriendCircleTimeout=FriendCircleTimeout+1
+			if FriendCircleTimeout>4 then
+				FriendCircleIter=4
+				FriendCircleTimeout=0
+				TraceAI("Desistindo do passo da cruz 3")
+			end
+			return
+		end
+	end
+	if FriendCircleIter ==4 then
+		if x==NewFriendX+2 and y==NewFriendY then
+			FriendCircleIter=5
+			FriendCircleTimeout=0
+		else
+			Move(MyID,NewFriendX+2,NewFriendY)
+			FriendCircleTimeout=FriendCircleTimeout+1
+			if FriendCircleTimeout>4 then
+				FriendCircleIter=5
+				FriendCircleTimeout=0
+				TraceAI("Desistindo do passo da cruz 4")
+			end
+			return
+		end
+	end
+	if FriendCircleIter == 5 then
+		if x==NewFriendX-2 and y==NewFriendY then
+			FriendCircleIter=0
+			FriendCircleTimeout=0
+			MyState=IDLE_ST
+			TraceAI("Animação de amizade concluída")
+			return
+		else
+			Move(MyID,NewFriendX-2,NewFriendY)
+			FriendCircleTimeout=FriendCircleTimeout+1
+			if FriendCircleTimeout>4 then
+				FriendCircleIter=0
+				FriendCircleTimeout=0
+				MyState=IDLE_ST
+				TraceAI("Desistindo do passo da cruz 5")
+			end
+			return
+		end
+	end
+end
+
+-------------------
+-- Processamento dos estados de comando
+-------------------
+
+function	OnMOVE_CMD_ST ()
+
+	TraceAI ("OnMOVE_CMD_ST")
+	local owner = GetV(V_OWNER,MyID)
+	if GetDistanceAPR(owner,MyMoveX,MyMoveY) > 15 then
+		TraceAI("OnMOVE_CMD_ST -> IDLE_ST: Tentativa de mover para fora da tela")
+		logappend("AAI_ERROR","Em MOVE_CMD_ST tentando mover para "..formatpos(MyMoveX,MyMoveY).." enquanto o dono está em "..formatpos(GetV(V_POSITION,owner)))
+		MyState=IDLE_ST
+		return OnIDLE_ST()
+	end
+	local x, y = GetV (V_POSITION,MyID)
+	if (x == MyMoveX and y == MyMoveY) then
+		StickyX,StickyY=0,0
+		if (MoveSticky ~= 0) then
+			if (ReturnToMoveHold==0) then
+				ReturnToMoveHold = 1
+				StickyX,StickyY=x,y
+			else
+				ReturnToMoveHold = 0
+			end
+		end
+		TraceAI("OnMOVE_CMD_ST -> IDLE_ST: Chegou ao destino "..formatpos(x,y))
+		MyState=IDLE_ST
+		return OnIDLE_ST()
+	elseif GetV(V_MOTION,MyID) == MOTION_STAND or MyDestX~=MyMoveX or MyDestY~=MyMoveY then
+		MyDestX,MyDestY=MyMoveX,MyMoveY
+		Move(MyID,MyDestX,MyDestY)
+	end
+end
+
+function	OnMOVE_CMD_HOLD_ST ()
+
+	TraceAI ("OnMOVE_CMD_HOLD_ST")
+	MySkillUsedCount		= 0
+	ChaseGiveUpCount		= 0
+	AttackGiveUpCount		= 0
+	ChaseDebuffUsed			= 0
+	AttackDebuffUsed		= 0
+	BypassKSProtect			= 0
+	BerserkMode			= 0
+	if (DoIdleTasks()==nil) then
+		return
+	end
+	if (MoveStickyFight==1 and SuperPassive~=1 ) then
+		local	object = SelectEnemy(GetFriendTargets())
+		if (object ~= 0) then							-- Dono/amigo atacado
+			MyState = CHASE_ST
+			MyEnemy = object
+			TraceAI ("MOVE_CMD_HOLD_ST -> CHASE_ST : MYOWNER_ATTACKED_IN")
+			if (FastChangeCount < FastChangeLimit and FastChange_I2C ==1) then
+				OnCHASE_ST()
+			end
+			return
+		end
+		object = SelectEnemy(GetEnemyList(MyID,0))
+		if (object ~= 0) then							-- Inimigo detectado/atacando
+			MyState = CHASE_ST
+			MyEnemy = object
+			TraceAI ("MOVE_CMD_HOLD_ST -> CHASE_ST : ATTACKED_IN")
+			if (FastChangeCount < FastChangeLimit and FastChange_I2C ==1) then
+				OnCHASE_ST()
+			end
+			return
+		end
+		object = SelectEnemy(GetEnemyList(MyID,-1))
+		if (object ~= 0) then
+			MyState = TANKCHASE_ST
+			MyEnemy = object
+			TraceAI ("MOVE_CMD_HOLD_ST -> TANKCHASE_ST")
+			return
+		end
+	end
+end
+
+
+function OnSTOP_CMD_ST ()
+
+
+end
+
+
+
+
+function OnATTACK_OBJECT_CMD_ST ()
+
+
+
+end
+
+
+function OnATTACK_AREA_CMD_ST ()
+
+	TraceAI ("OnATTACK_AREA_CMD_ST")
+
+	local	object = SelectEnemy(GetFriendTargets())
+	if (object == 0) then
+		object = SelectEnemy(GetEnemyList(MyID,0))
+	end
+
+	if (object ~= 0) then							-- Dono/amigo atacado or ATTACKED_IN
+		MyState = CHASE_ST
+		MyEnemy = object
+		return
+	end
+
+	local x , y = GetV (V_POSITION,MyID)
+	if (x == MyDestX and y == MyDestY) then			-- Destino alcançado
+		MyState = IDLE_ST
+	end
+
+end
+
+
+
+
+function OnPATROL_CMD_ST ()
+
+	TraceAI ("OnPATROL_CMD_ST")
+
+	local	object = SelectEnemy(GetFriendTargets())
+	if (object == 0) then
+		object = SelectEnemy(GetEnemyList(MyID,0))
+	end
+
+	if (object ~= 0) then							-- Dono/amigo atacado or ATTACKED_IN
+		MyState = CHASE_ST
+		MyEnemy = object
+		TraceAI ("PATROL_CMD_ST -> CHASE_ST : ATTACKED_IN")
+		return
+	end
+
+	local x , y = GetV (V_POSITION,MyID)
+	if (x == MyDestX and y == MyDestY) then			-- Destino alcançado
+		MyDestX = MyPatrolX
+		MyDestY = MyPatrolY
+		MyPatrolX = x
+		MyPatrolY = y
+		Move (MyID,MyDestX,MyDestY)
+	end
+
+end
+
+
+-----------------------------------------------------------------------
+-- Estado legado HOLD_CMD do cliente RO (raramente enviado)
+-- Mantém posição e ataca apenas inimigos ao alcance direto
+----------------------------------------------------------------------
+
+function OnHOLD_CMD_ST ()
+
+	TraceAI ("OnHOLD_CMD_ST")
+	logappend("AAI_ERROR","Entrou em HOLD_CMD_ST inesperadamente")
+	if (MyEnemy ~= 0) then
+		local d = GetDistance2(MyEnemy,MyID)
+		if (d ~= -1 and d <= GetV(V_ATTACKRANGE,MyID)) then
+			Attack (MyID,MyEnemy)
+		else
+			MyEnemy = 0
+			ResetEnemyPos()
+		end
+		return
+	end
+
+	local	object = SelectEnemy(GetFriendTargets())
+	if (object == 0) then
+		object = SelectEnemy(GetEnemyList(MyID,0))
+		if (object == 0) then
+			return
+		end
+	end
+
+	MyEnemy = object
+
+end
+
+
+
+
+function OnSKILL_OBJECT_CMD_ST ()
+	if IsInAttackSight(MyID,MyEnemy,MySkill,MySkillLevel) then
+		DoSkill(MySkill,MySkillLevel,MyEnemy)
+		TraceAI("SKILL_OBJECT_CMD_ST -> IDLE_ST - habilidade utilizada")
+		MyState=IDLE_ST
+		MyDestX,MyDestY,MyEnemy,MySkill,MySkillLevel=0,0,0,0,0
+		return
+	elseif IsOutOfSight(MyID,MyEnemy) then
+		TraceAI("SKILL_OBJECT_CMD_ST -> IDLE_ST - alvo fora da tela")
+		MyState=IDLE_ST
+		MyDestX,MyDestY,MyEnemy,MySkill,MySkillLevel=0,0,0,0,0
+		return
+	elseif SkillObjectCMDTimeout>SkillObjectCMDLimit then
+		TraceAI("SKILL_OBJECT_CMD_ST -> IDLE_ST - Não alcançou o alvo para usar habilidade "..MySkill.." em "..MyEnemy)
+		MyState=IDLE_ST
+		MyDestX,MyDestY,MyEnemy,MySkill,MySkillLevel=0,0,0,0,0
+		return OnIDLE_ST()
+	else
+		local x,y= GetStandPoint(MyID,MyEnemy,MySkill,MySkillLevel,0)
+		if x == -1 or y == -1 then
+			TraceAI("SKILL_OBJECT_CMD_ST -> IDLE_ST - alvo cercado sem célula válida")
+			MyState=IDLE_ST
+			MyDestX,MyDestY,MyEnemy,MySkill,MySkillLevel=0,0,0,0,0
+			return OnIDLE_ST()
+		end
+		if x < 10 and y < 10 then
+			local owner = GetV(V_OWNER,MyID)
+			local ex,ey=GetV(V_POSITION,MyEnemy)
+			local hx,hy=GetV(V_POSITION,MyID)
+			local ox,oy=GetV(V_POSITION,owner)
+			logappend("AAI_ERROR","Movimento anômalo em progresso: h "..formatpos(hx,hy).." "..FormatMotion(GetV(V_MOTION,MyID)).." e "..formatpos(ex,ey).." "..FormatMotion(GetV(V_MOTION,MyEnemy)).." o "..formatpos(ox,oy).." "..FormatMotion(GetV(V_MOTION,owner)).." dest "..formatpos(x,y))
+		end
+		Move(MyID,x,y)
+		SkillObjectCMDTimeout=SkillObjectCMDTimeout+1
+		return
+	end
+end
+
+
+
+
+function OnSKILL_AREA_CMD_ST ()
+
+	TraceAI ("OnSKILL_AREA_CMD_ST")
+
+	local x , y = GetV (V_POSITION,MyID)
+	local range = AttackRange(MyID,MySkill,MySkillLevel)
+	if (GetDistance(x,y,MyDestX,MyDestY) <= range) then	-- Destino alcançado
+		DoSkill(MySkill,MySkillLevel,0,nil,MyDestX,MyDestY)
+		MyState = IDLE_ST
+		MySkill = 0
+	else
+		local targetx,targety=Closest(MyID,MyDestX,MyDestY,range)
+		TraceAI("Movendo para "..formatpos(targetx,targety).." de "..formatpos(x,y))
+		if GetDistanceAPR(GetV(V_OWNER,MyID),targetx,targety) > GetMoveBounds() then
+			MyState = IDLE_ST
+			MySkill = 0
+			TraceAI("OnSKILL_AREA_CMD_ST -> IDLE_ST: Destino fora do limite")
+		else
+			Move (MyID,targetx,targety)
+		end
+	end
+
+end
+
+
+
+
+
+
+
+function OnFOLLOW_CMD_ST ()
+	TraceAI ("OnFOLLOW_CMD_ST")
+	local owner = GetV(V_OWNER,MyID)
+	local d = GetDistanceA (owner,MyID)
+	if ( d > FollowStayBack) then
+		BetterMoveToOwner (MyID,FollowStayBack)
+		return
+	end
+	-- Inicia rotina de amizade em standby
+	if (StandbyFriending == 1 and GetV(V_MOTION,owner)==MOTION_SIT) then
+		local actors = GetActors() or {}
+		for i,v in ipairs(actors) do
+			if (IsMonster(v)~=1) then
+				TraceAI("Modificando lista de amigos")
+				if (IsToRight(owner,v)==1) then
+					if (MyFriends[v]==nil) then
+						MyFriends[v] = 1
+						UpdateFriends()
+						MyState=FRIEND_CIRCLE_ST
+						ReturnToState=FOLLOW_CMD_ST
+						NewFriendX,NewFriendY=GetV(V_POSITION,v)
+					end
+				elseif (IsToRight(v,owner)==1) then
+					if (MyFriends[v]~=nil) then
+						MyFriends[v] = nil
+						UpdateFriends()
+						MyState=FRIEND_CROSS_ST
+						ReturnToState=FOLLOW_CMD_ST
+						NewFriendX,NewFriendY=GetV(V_POSITION,v)
+					end
+				end
+			end
+		end
+	end
+	-- Rotina de amizade concluída.
+	if (DefendStandby == 1 and SuperPassive~=1) then
+		local	object = SelectEnemy(GetFriendTargets())
+		if (object ~= 0) then							-- Dono/amigo atacado
+			MyState = CHASE_ST
+			MyEnemy = object
+			TraceAI ("FOLLOW_CMD_ST -> CHASE_ST : MYOWNER_ATTACKED_IN")
+			if (FastChangeCount < FastChangeLimit and FastChange_I2C ==1) then
+				OnCHASE_ST()
+			end
+			return
+		end
+		object = SelectEnemy(GetEnemyList(MyID,0))
+		if (object ~= 0) then							-- Inimigo detectado/atacando
+			MyState = CHASE_ST
+			MyEnemy = object
+			TraceAI ("FOLLOW_CMD_ST -> CHASE_ST : ATTACKED_IN ")
+			if (FastChangeCount < FastChangeLimit and FastChange_I2C ==1) then
+				OnCHASE_ST()
+			end
+			return
+		end
+	end
+end
+
+
+--#####################################
+--### Rotinas de seleção de alvo ###
+--#####################################
+--[[
+targets[actorid]=
+
+MotionClass (Classe de animação)
+-1 = Morto
+0  = Parado
+1  = Movendo
+2  = Sofrendo dano
+3  = Atacando
+4  = Usando habilidade
+5  = Conjurando
+6  = Outro
+
+TargetClass (Classe do alvo)
+-2 = Jogador não-amigo
+-1 = Monstro
+0  = Nenhum
+1  = Próprio homúnculo/assistente
+2  = Amigo/Dono
+]]--]]
+
+function GetFriendTargets() -- retorna lista de alvos que amigos/dono estão atacando
+	local targets = {}
+	local actors = GetActors() or {}
+	for i,v in ipairs (actors) do
+		if (IsFriend(v) == 1) then
+			local motion=GetV(V_MOTION,v)
+			if FriendAttack[motion]==1 then
+				local target=GetV(V_TARGET,v)
+				if (IsMonster(target)==1) then
+					local tact=GetTact(TACT_BASIC,target)
+					if (tact > 0 and tact ~=9) then
+						targets[target]={MotionClassLU[GetV(V_MOTION,target)] or 3,GetTargetClass(target),tact,GetTact(TACT_CAST,target)}
+					end
+				end
+			end
+		end
+	end
+	return targets
+end
+-- Modos de aggro
+-- 2 = snipe
+-- 1 = agressivo
+-- 0 = defensivo (não-agressivo)
+-- -1 = tank
+-- -2 = resgate
+
+
+function	GetEnemyList (myid,aggro)
+	local owner  = GetV(V_OWNER,myid)
+	local enemys = {}
+	local sskill,slevel,oskill,olevel,mskill,mlevel = 0,0,0,0,0,0
+	if aggro==2 then
+		sskill,slevel=GetSAtkSkill(MyID)
+		oskill,olevel=GetAtkSkill(MyID)
+		mskill,mlevel=GetMinionSkill(MyID)
+	end
+	local moveBounds = GetMoveBounds()
+	local aggroDist = GetAggroDist()
+	local aggroCount = nil
+	local spPct = nil
+	TraceAI("GetEnemyList com modo aggro "..aggro)
+	for k,v in pairs(Targets) do
+		local tact = GetTact(TACT_BASIC,k)
+		local casttact=GetTact(TACT_CAST,k)
+		if tact==TACT_TANKMOB then
+			if aggroCount == nil then
+				aggroCount = GetAggroCount()
+			end
+			if aggroCount > AutoMobCount then
+				tact = TACT_ATTACK_M
+			else
+				tact = TACT_TANK
+			end
+		end
+		local attackLastOK = true
+		if tact == 14 and AttackLastFullSP ~= 0 then
+			if spPct == nil then
+				spPct = SPPercent(MyID)
+			end
+			attackLastOK = (spPct == 100)
+		end
+		if (0 < tact and (tact < 5 or tact >9) and aggro==1 and (DoNotAttackMoving ~=1 or v[1]~=1) and attackLastOK) or (tact > 9 and tact < 13 and aggro == 2 and k~=MyEnemy) or (v[2]>0 and tact>0 and (tact~=9 or v[2]==1) and (v[1]==3 or casttact >= CAST_REACT) and aggro~=2 and (aggro > -1 or (aggro==-2 and IsRescueTarget(k)==1))) or (tact == -1 and aggro==-1 and v[2]~=1) then
+			if (IsNotKS(myid,k)==1 and v[1] > -1) then
+				if aggro == 0 or (aggro~=2 and v[2]>0) then
+					if (moveBounds >= GetDistanceRect(owner,k)) then
+						enemys[k] = {v[1],v[2],tact,casttact}
+					end
+				elseif aggro~=2 then
+					if (aggroDist >= GetDistanceA(owner,k)) then
+						TraceAI("Adicionando à lista de alvos: "..k)
+						enemys[k] = {v[1],v[2],tact,casttact}
+					end
+				else -- Sniping: verifica alcance da habilidade em vez da distância de aggro
+					local dist = GetDistanceA(MyID,k)
+					local tact_skill_class=GetTact(TACT_SKILLCLASS,k)
+					if tact_skill_class==CLASS_MINION and mskill~=0 then
+						if dist <= GetSkillInfo(mskill,2,mlevel) then
+							enemys[k] = {v[1],v[2],tact,casttact}
+						end
+					elseif sskill~=0 and tact_skill_class~=CLASS_OLD then
+						if dist <= GetSkillInfo(sskill,2,slevel) then
+							enemys[k] = {v[1],v[2],tact,casttact}
+						end
+					elseif oskill~=0 and tact_skill_class~=CLASS_S then
+						if dist <= GetSkillInfo(oskill,2,olevel) then
+							enemys[k] = {v[1],v[2],tact,casttact}
+						end
+					end
+				end
+			end
+		end
+	end
+	return enemys
+end
+
+-- Formato de retorno
+-- enemys[n][1] = Classe de animação
+-- enemys[n][2] = Classe do alvo
+-- enemys[n][3] = Tática básica
+-- enemys[n][4] = Tática de cast
+
+function SelectEnemy(enemys,curenemy)
+	local min_priority=-1
+	local priority
+	local min_dis = 100
+	local dis
+	local result=0
+	local max_reachable=1
+	if curenemy~=nil then -- troca oportunista de alvo
+		local dist = GetDistanceA(MyID,curenemy)
+		local aggrotemp=0
+		if IsFriendOrSelf(GetV(V_TARGET,curenemy)) ==1 then
+			aggrotemp=1
+		end
+		min_priority=convpriority(GetTact(TACT_BASIC,curenemy),aggrotemp)
+		if dist < 3 then
+			return curenemy
+		else
+			min_dis = dist - 3
+		end
+	end
+	for k,v in pairs(enemys) do
+		local basepriority = v[3] -- tática básica
+		local aggro
+		if v[2]>0 and (v[1]==3 or v[4]>=CAST_REACT) then
+			aggro=1
+		else
+			aggro=0
+		end
+		priority=convpriority(basepriority,aggro)
+		dis = GetDistanceA (MyID,k)
+		local unreachable=Unreachable[k] or 0
+
+		if (unreachable <= max_reachable) then
+			if (priority > min_priority or (priority==min_priority and dis < min_dis)) then
+				result = k
+				min_dis = dis
+				min_priority=priority
+				max_reachable=unreachable
+			end
+		end
+	end
+	if max_reachable==1 then
+		AllTargetUnreachable=1
+	else
+		AllTargetUnreachable=0
+	end
+	return result
+end
+function convpriority(base,agr)
+	local priority
+	if base > 9 and base < 13 then -- Modos snipe são tratados como ataque
+		base = base-8
+	end
+	if base == 13 then
+		if agr == 1 then
+			base = 7
+		else
+			base = 2
+		end
+	end
+	if base == 14 then
+		base= 1
+	end
+	if base>6 and agr==1 then
+		priority=base
+	elseif base==4 or base==3 or base==15 then
+		priority=base+1
+		if agr==0 then
+			priority=priority-2
+		end
+	elseif (base==5 and agr==1) then
+		return 2
+	elseif base==2 then
+		return 1
+	else
+		return 0
+	end
+	return priority
+end
+
+--####################################################
+--### DoIdleTasks - tarefas executadas em estado ocioso ###
+--### como buffs automáticos e fila de comandos          ###
+--####################################################
+
+function DoIdleTasks()
+	local cmd = List.popleft(ResCmdList)
+	if (cmd ~= nil) then
+		ProcessCommand (cmd)	-- Processa comando reservado
+		return
+	end
+	if OnIdleTasks()==1 then
+		return
+	end
+	if UseAutoHeal==2 then
+		if DoHealingTasks(MyID)==1 then
+			return
+		end
+	end
+	if DoAutoBuffs(1) ~=1 then
+		return
+	end
+	local owner = GetV(V_OWNER,MyID)
+	if (UseSacrificeOwner == 1 and SacrificeTimeout ~=-1) then
+		local now = GetTick()
+		if (now > SacrificeTimeout) then
+			local skill,level= GetSacrificeSkill(MyID)
+			if (skill <= 0) then
+				SacrificeTimeout = -1
+			elseif (GetSkillInfo(skill,3,level) <= GetV(V_SP,MyID)) then
+				DoSkill(skill,level,owner,7)
+				SacrificeTimeout = now + GetSkillInfo(skill,8,level) -- Reaplica antes de expirar pois a contagem começa no início do cast.
+				return
+			end
+		end
+	end
+	if (GetV(V_MOTION,owner)==MOTION_SIT and MyState~=REST_ST and DoNotUseRest~=1) then
+		MyState=REST_ST
+		TraceAI("DoIdleTasks - Dono sentado, MyState -> REST_ST")
+		return
+	end
+	return 1
+end
+
+function DoAutoBuffs(buffmode)
+	local now = GetTick()
+	if now < AutoSkillTimeout then
+		return 1
+	end
+	if buffmode==2 then -- Buffs exclusivos do modo Berserk
+		if BerserkMode~=1 then
+			return 1
+		end
+	end
+	TraceAI("DoAutoBuffs"..buffmode)
+	local owner = GetV(V_OWNER,MyID)
+	local curSP = GetV(V_SP,MyID)
+	if (UseProvokeOwner == buffmode and ProvokeOwnerTimeout ~=-1) then
+		if (now > ProvokeOwnerTimeout) then
+			local skill,level= GetProvokeSkill(MyID)
+			if (skill <= 0) then
+				ProvokeOwnerTimeout = -1
+			elseif (GetSkillInfo(skill,3,level) <= curSP) then
+				MyBuffSPCosts["ProvokeOwner"]=GetSkillInfo(skill,3,level)
+				if MyASAPBuffs[3]==skill and buffmode==3 then
+					ProvokeOwnerTimeout = now+20000 -- Evita loop infinito de buff ASAP
+					logappend("AAI_ERROR","Buff ASAP cancelado para evitar loop; adiando por 20 segundos: "..FormatSkill(skill,level))
+				else
+					MyPState = MyState
+					MyState = PROVOKE_ST
+					MyPEnemy = owner
+					MyPSkill = skill
+					MyPSkillLevel = level
+					MyPMode = 9
+					TraceAI(MyPState.." -> PROVOKE_ST para usar "..FormatSkill(skill,level))
+					return OnPROVOKE_ST()
+				end
+			end
+		end
+	end
+	if OffensiveOwnerTimeout ~=-1 then
+		TraceAI("Buff ofensivo de dono ativo")
+		if (now > OffensiveOwnerTimeout) then
+			local skill,level,opt = GetOffensiveOwnerSkill(MyID)
+			TraceAI("Timeout OK "..tostring(opt).." "..FormatSkill(skill,level).." "..buffmode)
+			if (skill <= 0) then
+				OffensiveOwnerTimeout = -1
+			elseif level==0 or opt~=buffmode then
+				-- habilidade em recarga
+			elseif (GetSkillInfo(skill,3,level) <= curSP) then
+				MyBuffSPCosts["OffensiveOwner"]=GetSkillInfo(skill,3,level)
+				if MyASAPBuffs[3]==skill and buffmode==3 then
+					OffensiveOwnerTimeout = now+20000 -- Evita loop infinito de buff ASAP
+					logappend("AAI_ERROR","Buff ASAP cancelado para evitar loop; adiando por 20 segundos: "..FormatSkill(skill,level))
+				else
+					MyPState = MyState
+					MyState = PROVOKE_ST
+					MyPEnemy = owner
+					MyPSkill = skill
+					MyPSkillLevel = level
+					MyPMode = 11
+					TraceAI(MyPState.." -> PROVOKE_ST para usar "..FormatSkill(skill,level))
+					return OnPROVOKE_ST()
+				end
+			end
+		end
+	end
+	if DefensiveOwnerTimeout ~=-1 then
+		TraceAI("Buff defensivo de dono ativo")
+		if (now > DefensiveOwnerTimeout) and (DefensiveBuffOwnerMobbed==0 or (DefensiveBuffOwnerMobbed <= GetAggroCount(owner) and (DefensiveBuffOwnerHP==0 or HPPercent(owner) < DefensiveBuffOwnerHP))) then
+			local skill,level,opt = GetDefensiveOwnerSkill(MyID)
+			TraceAI("Timeout OK "..tostring(opt).." "..FormatSkill(skill,level).." "..buffmode)
+			if (skill <= 0) then
+				DefensiveOwnerTimeout = -1
+			elseif level==0 or opt~=buffmode then
+				-- habilidade em recarga
+			elseif (GetSkillInfo(skill,3,level) <= curSP) then
+				MyBuffSPCosts["DefensiveOwner"]=GetSkillInfo(skill,3,level)
+				if MyASAPBuffs[3]==skill and buffmode==3 then
+					DefensiveOwnerTimeout = now+20000 -- Evita loop infinito de buff ASAP
+					logappend("AAI_ERROR","Buff ASAP cancelado para evitar loop; adiando por 20 segundos: "..FormatSkill(skill,level))
+				else
+					MyPState = MyState
+					MyState = PROVOKE_ST
+					MyPEnemy = owner
+					MyPSkill = skill
+					MyPSkillLevel = level
+					MyPMode = 12
+					TraceAI(MyPState.." -> PROVOKE_ST para usar "..FormatSkill(skill,level))
+					return OnPROVOKE_ST()
+				end
+			end
+		end
+	end
+	if OtherOwnerTimeout ~=-1 then
+		TraceAI("Outro buff de dono ativo "..now.." "..OtherOwnerTimeout)
+		if (now > OtherOwnerTimeout) then
+			local skill,level,opt = GetOtherOwnerSkill(MyID)
+			TraceAI("Timeout OK "..tostring(opt).." "..FormatSkill(skill,level).." "..buffmode)
+			if (skill <= 0) then
+				OtherOwnerTimeout = -1
+			elseif level==0 or opt~=buffmode then
+				-- habilidade em recarga
+			elseif (GetSkillInfo(skill,3,level) <= curSP) then
+				MyBuffSPCosts["OtherOwner"]=GetSkillInfo(skill,3,level)
+				if MyASAPBuffs[3]==skill and buffmode==3 then
+					OtherOwnerTimeout = now+20000 -- Evita loop infinito de buff ASAP
+					logappend("AAI_ERROR","Buff ASAP cancelado para evitar loop; adiando por 20 segundos: "..FormatSkill(skill,level))
+				else
+					MyPState = MyState
+					MyState = PROVOKE_ST
+					MyPEnemy = owner
+					MyPSkill = skill
+					MyPSkillLevel = level
+					MyPMode = 13
+					TraceAI(MyPState.." -> PROVOKE_ST para usar "..FormatSkill(skill,level))
+					return OnPROVOKE_ST()
+				end
+			end
+		end
+	end
+
+	if (UseProvokeSelf == buffmode and ProvokeSelfTimeout ~=-1) then
+		if (now > ProvokeSelfTimeout) then
+			local skill,level = GetProvokeSkill(MyID)
+			if (skill <= 0) then
+				ProvokeSelfTimeout = -1
+			elseif (GetSkillInfo(skill,3,level) <= curSP) then
+				DoSkill(skill,level,MyID)
+				ProvokeSelfTimeout = now+GetSkillInfo(skill,8,level)
+				return
+			end
+		end
+	end
+	if (UseOffensiveBuff == buffmode and QuickenTimeout ~=-1) then
+		if (now > QuickenTimeout) then
+			local skill,level = GetQuickenSkill(MyID)
+			if (skill<=0) then
+				QuickenTimeout = -1
+			elseif level==0 then
+				-- habilidade em recarga
+			else
+				if (GetSkillInfo(skill,3,level) <= curSP) then
+					DoSkill(skill,level,MyID,2)
+					QuickenTimeout = AutoSkillCastTimeout + GetSkillInfo(skill,8,level)
+					UpdateTimeoutFile()
+					return
+				end
+			end
+		end
+	end
+
+	if (UseDefensiveBuff == buffmode and GuardTimeout ~=-1) then
+		if (now > GuardTimeout) then
+			local skill,level = GetGuardSkill(MyID)
+			if (skill <= 0) then
+				GuardTimeout = -1
+			elseif level==0 then
+				-- habilidade em recarga
+			elseif skill==HAMI_DEFENCE and UseSmartBulwark ==1 then
+				local spreq=MyBuffSPCost+GetSkillInfo(skill,3,level)
+				if UseOffensiveBuff ~=0 and QuickenTimeout~=-1 then
+					spreq=spreq+120
+				end
+				if spreq <= curSP then
+					DoSkill(skill,level,MyID,1)
+					GuardTimeout = AutoSkillCastTimeout + GetSkillInfo(skill,8,level)
+					UpdateTimeoutFile()
+					return
+				end
+			elseif (GetSkillInfo(skill,3,level) <= curSP) then
+				DoSkill(skill,level,MyID,1)
+				GuardTimeout = AutoSkillCastTimeout + GetSkillInfo(skill,8,level)
+				UpdateTimeoutFile()
+				return
+			end
+		end
+	end
+	if SOffensiveTimeout ~=-1 then
+		if (now > SOffensiveTimeout) then
+			local skill,level,opt = GetSOffensiveSkill(MyID)
+			if (skill <= 0) then
+				SOffensiveTimeout = -1
+			elseif level==0 or opt~=buffmode then
+				-- habilidade em recarga
+			elseif (GetSkillInfo(skill,3,level) <= curSP) then
+				MyBuffSPCosts["SOffensive"]=GetSkillInfo(skill,3,level)
+				DoSkill(skill,level,MyID,4)
+				SOffensiveTimeout = AutoSkillCastTimeout + GetSkillInfo(skill,8,level)
+				UpdateTimeoutFile()
+				return
+			end
+		end
+	end
+	if SDefensiveTimeout ~=-1 then
+		TraceAI("Buff defensivo S ativo")
+		if (now > SDefensiveTimeout) then
+			local skill,level,opt = GetSDefensiveSkill(MyID)
+			TraceAI("Timeout OK "..tostring(opt).." "..FormatSkill(skill,level).." "..buffmode)
+			if (skill <= 0) then
+				SDefensiveTimeout = -1
+			elseif level==0 or opt~=buffmode then
+				-- habilidade em recarga
+			elseif (GetSkillInfo(skill,3,level) <= curSP) then
+				MyBuffSPCosts["SDefensive"]=GetSkillInfo(skill,3,level)
+				DoSkill(skill,level,MyID,5)
+				SDefensiveTimeout = AutoSkillCastTimeout + GetSkillInfo(skill,8,level)
+				UpdateTimeoutFile()
+				return
+			end
+		end
+	end
+	if SOwnerBuffTimeout ~=-1 then
+		if (now > SOwnerBuffTimeout) then
+			local skill,level,opt = GetSOwnerBuffSkill(MyID)
+			if (skill <= 0) then
+				SOwnerBuffTimeout = -1
+			elseif level==0 or opt ~=buffmode then
+				-- habilidade em recarga
+			elseif (GetSkillInfo(skill,3,level) <= curSP) then
+				MyBuffSPCosts["SOwnerBuff"]=GetSkillInfo(skill,3,level)
+				DoSkill(skill,level,MyID,6)
+				SOwnerBuffTimeout = AutoSkillCastTimeout + GetSkillInfo(skill,8,level)
+				UpdateTimeoutFile()
+				return
+			end
+		end
+	end
+	if UseBayeriSteinWand == buffmode and SteinWandTimeout~=-1 then
+		if now > SteinWandTimeout then
+			if GetV(V_HOMUNTYPE,MyID)~=BAYERI then
+				SteinWandTimeout=-1
+			elseif GetSkillInfo(MH_STEINWAND,3,BayeriSteinWandLevel) <= curSP then
+				if (GetAggroCount(MyID) >= UseSteinWandSelfMob and UseSteinWandSelfMob~=0) or (GetAggroCount(owner) >= UseSteinWandOwnerMob and UseSteinWandOwnerMob~=0) then
+					DoSkill(MH_STEINWAND,BayeriSteinWandLevel,MyID,10)
+					SteinWandTimeout=AutoSkillCastTimeout+GetSkillInfo(MH_STEINWAND,8,BayeriSteinWandLevel)
+					return
+				end
+			end
+		end
+	end
+	if (UseAutoMag == buffmode and MagTimeout ~=-1) then
+		if (now > MagTimeout) then
+			if (GetV(V_MERTYPE,MyID)~=4) then
+				MagTimeout = -1
+			elseif (40 <= curSP) then
+				DoSkill(MER_MAGNIFICAT,1,MyID,3)
+				MagTimeout = now + 34000
+				UpdateTimeoutFile()
+				return
+			end
+		end
+	end
+	if SightTimeout ~=-1 then
+		TraceAI("tick:"..now.."SightTimeout"..SightTimeout)
+		if (now > SightTimeout) then
+			local skill,level,opt = GetSightOrAoE(MyID)
+			if (skill <= 0) then
+				SightTimeout = -1
+			elseif level==0 or opt~=buffmode then
+				-- habilidade em recarga
+			elseif (GetSkillInfo(skill,3,level) <= curSP) then
+				MyBuffSPCosts["SightOrAoE"]=GetSkillInfo(skill,3,level)
+				if IsHomun(MyID)==1 then
+					if MyASAPBuffs[3]==skill and buffmode==3 then
+						SightTimeout = now+20000 -- Evita loop infinito de buff ASAP
+						logappend("AAI_ERROR","Buff ASAP cancelado para evitar loop; adiando por 20 segundos: "..FormatSkill(skill,level))
+					else
+						MyPState = MyState
+						MyState = PROVOKE_ST
+						MyPEnemy = owner
+						MyPSkill = skill
+						MyPSkillLevel = level
+						MyPMode = 7
+						TraceAI(MyPState.." -> PROVOKE_ST: Usando habilidade AoE como buff "..MyPState.." "..MyState.." "..MyPEnemy.." "..MyPSkill.." "..MyPSkillLevel)
+						return OnPROVOKE_ST()
+					end
+				else
+					DoSkill(skill,level,MyID,7)
+					SightTimeout = AutoSkillCastTimeout + GetSkillInfo(skill,8,level)
+					return
+				end
+			end
+		end
+	end
+	if PainkillerFriends ~=0 then
+		local skill,level,opt = GetDefensiveOwnerSkill(MyID)
+		opt = PainkillerFriends
+		if skill <=0 then
+			PainkillerFriends=0
+		elseif level==0 or opt~=buffmode then
+			-- habilidade em recarga
+		elseif (GetSkillInfo(skill,3,level) > curSP) then
+			-- SP insuficiente
+		else
+			TraceAI("Verificando Analgésico em amigos")
+			for k,v in pairs(Players) do
+				if MyFriends[k]==FRIEND or MyFriends[k]==PKFRIEND then
+					if PKFriendsTimeout[k]==nil or PKFriendsTimeout[k] < now then
+						MyPState = MyState
+						MyState = PROVOKE_ST
+						MyPEnemy = k
+						MyPSkill = skill
+						MyPSkillLevel = level
+						MyPMode = k
+						TraceAI(MyPState.." -> PROVOKE_ST para usar "..FormatSkill(skill,level).." no amigo "..k)
+						return OnPROVOKE_ST()
+					end
+				end
+			end
+		end
+	end
+	return OnAutoBuffs(buffmode)
+end
+
+function DoHealingTasks (myid)
+	local owner = GetV(V_OWNER,myid)
+	local rhp=HPPercent(myid)
+	local ohp=HPPercent(owner)
+	local skill,level=GetHealingSkill(myid)
+	if skill<=0 then
+		UseAutoHeal=0
+		return
+	elseif level==0 or GetTick() < AutoSkillTimeout then
+		return -- habilidade em recarga
+	end
+	local curSP = GetV(V_SP,myid)
+	if rhp < HealSelfHP then
+		if skill==HVAN_CHAOTIC then
+			if curSP >= GetSkillInfo(skill,3,level) then
+				TraceAI("Usando autocura: "..FormatSkill(skill,level))
+				if ohp < HealOwnerHP and MyState==IDLE_ST then
+					DoSkill(skill,5,myid)
+				else
+					DoSkill(skill,4,myid)
+				end
+				return 1
+			else
+				TraceAI("Sem SP para autocura")
+			end
+		end
+	end
+	if ohp < HealOwnerHP then
+		if curSP >= GetSkillInfo(skill,3,level) then
+			TraceAI("Usando habilidade de cura: "..FormatSkill(skill,level))
+			DoSkill(skill,level,owner)
+			return 1
+		else
+			TraceAI("Sem SP para cura")
+			return
+		end
+	end
+end
+
+function UpdateTimeoutFile()
+	local ShouldStandbyx
+	if StickyStandby==2 then
+		ShouldStandbyx=ShouldStandby
+	else
+		ShouldStandbyx=0
+	end
+	local owner = GetV(V_OWNER,MyID)
+	local OutFile
+	if IsHomun(MyID)==1 then
+		OutFile=io_open(ConfigPath.."data/H_"..owner.."Timeouts.lua","w")
+	else
+		OutFile=io_open(ConfigPath.."data/M_"..owner.."Timeouts.lua","w")
+	end
+	if OutFile~=nil then
+		OutFile:write("MagTimeout="..TimeoutConv(MagTimeout).."\nSOffensiveTimeout="..TimeoutConv(SOffensiveTimeout).."\nSDefensiveTimeout="..TimeoutConv(SDefensiveTimeout).."\nSOwnerBuffTimeout="..TimeoutConv(SOwnerBuffTimeout).."\nGuardTimeout="..TimeoutConv(GuardTimeout).."\nQuickenTimeout="..TimeoutConv(QuickenTimeout).."\nOffensiveOwnerTimeout="..TimeoutConv(OffensiveOwnerTimeout).."\nDefensiveOwnerTimeout="..TimeoutConv(DefensiveOwnerTimeout).."\nOtherOwnerTimeout="..TimeoutConv(OtherOwnerTimeout).."\nShouldStandby="..ShouldStandbyx.."\nRegenTick[1]="..RegenTick[1].."\nMySpheres="..MySpheres.."\nEleanorMode="..EleanorMode)
+		OutFile:close()
+	else
+		TraceAI("Falha ao atualizar arquivo de timeouts")
+		logappend("AAI_ERROR","Falha ao atualizar arquivo de timeouts do dono "..owner)
+	end
+	return
+end
+
+function TimeoutConv(a)
+	if a==-1 then
+		return 0
+	else
+		return a
+	end
+end
+
+function OnPROVOKE_ST()
+	-- Processamento do estado PROVOKE_ST (buffs/AoE no dono ou amigos)
+	if MyPSkillLevel==nil then
+		logappend("AAI_ERROR","MyPSkillLevel está nulo no início de OnPROVOKE_ST")
+	end
+	if MyPosX[1]==MyPosX[2] and MyPosY[1]==MyPosY[2] then
+		SkillObjectCMDTimeout=SkillObjectCMDTimeout+1
+	end
+	local now = GetTick()
+	local tx,ty=GetV(V_POSITION,MyPEnemy)
+	if IsInAttackSight(MyID,MyPEnemy,MyPSkill,MyPSkillLevel) then
+		if MyPMode == 7 then
+			SightTimeout = now+GetSkillInfo(MyPSkill,8,MyPSkillLevel)
+		elseif MyPMode == 9 then
+			ProvokeOwnerTimeout = now+GetSkillInfo(MyPSkill,8,MyPSkillLevel)
+		elseif MyPMode == 11 then
+			OffensiveOwnerTimeout = now+GetSkillInfo(MyPSkill,8,MyPSkillLevel)
+		elseif MyPMode == 12 then
+			DefensiveOwnerTimeout = now+GetSkillInfo(MyPSkill,8,MyPSkillLevel)
+		elseif MyPMode == 13 then
+			OtherOwnerTimeout = now+GetSkillInfo(MyPSkill,8,MyPSkillLevel)
+		elseif IsPlayer(MyPMode) == 1 then -- Detecta amigos de Analgésico (MyPMode contém o ID do amigo)
+			PKFriendsTimeout[MyPMode]=now+GetSkillInfo(MyPSkill,8,MyPSkillLevel)
+		end
+		UpdateTimeoutFile()
+		DoSkill(MyPSkill,MyPSkillLevel,MyPEnemy,MyPMode)
+		MyState=MyPState
+		TraceAI("PROVOKE_ST -> IDLE_ST - Buff/AoE aplicado, retornando ao estado "..MyState)
+		MyDestX,MyDestY,MyPEnemy,MyPSkill,MyPState,MyPSkillLevel,MyPMode=0,0,0,0,0,0,0
+		return
+	elseif SkillObjectCMDTimeout>SkillObjectCMDLimit then
+		TraceAI("PROVOKE_ST -> IDLE_ST - Não alcançou o alvo para aplicar buff/AoE")
+		if (MyPMode==12) then
+			DefensiveOwnerTimeout=now+20000
+		elseif (MyPMode==7) then
+			SightTimeout=now+10000
+		elseif (MyPMode==9) then
+			ProvokeOwnerTimeout=now+10000
+		end
+		if MyPState~=PROVOKE_ST then
+			MyState=MyPState
+		else
+			MyState=0
+		end
+		SkillObjectCMDTimeout=0
+		MyDestX,MyDestY,MyPEnemy,MyPSkill,MyPState,MyPSkillLevel,MyPMode=0,0,0,0,0,0,0
+		return
+	elseif SkillObjectCMDTimeout>(SkillObjectCMDLimit/2) then -- Dificuldade para alcançar célula ideal: tenta ir direto ao alvo
+		local range = AttackRange(MyID,MyPSkill,MyPSkillLevel)
+		if range > 2 and MyPEnemy==GetV(V_OWNER,MyID) then
+			TraceAI("PROVOKE_ST -> PROVOKE_ST - Movendo para owner de "..formatpos(MyPosX[1],MyPosY[1]).." visando "..MyPEnemy.." em "..formatpos(tx,ty))
+			MoveToOwner(MyID)
+		else
+			local x,y=GetStandPoint(MyID,MyPEnemy,MyPSkill,MyPSkillLevel,1)
+			if x==-1 then
+				TraceAI("PROVOKE_ST -> IDLE_ST - Alvo cercado sem células disponíveis!")
+				if MyPState~=PROVOKE_ST then
+					MyState=MyPState
+				else
+					MyState=0
+				end
+				SkillObjectCMDTimeout=0
+				MyDestX,MyDestY,MyPEnemy,MyPSkill,MyPState,MyPSkillLevel,MyPMode=0,0,0,0,0,0,0
+			else
+				TraceAI("PROVOKE_ST -> PROVOKE_ST - Movendo (alt=1) para "..formatpos(x,y).." de "..formatpos(MyPosX[1],MyPosY[1]).." visando "..MyPEnemy.." em "..formatpos(tx,ty))
+				Move(MyID,x,y)
+			end
+		end
+		return
+	else
+		local x,y=GetStandPoint(MyID,MyPEnemy,MyPSkill,MyPSkillLevel,0)
+		if x==-1 then
+			TraceAI("PROVOKE_ST -> IDLE_ST - Alvo cercado sem células disponíveis!")
+			if MyPState~=PROVOKE_ST then
+				MyState=MyPState
+			else
+				MyState=0
+			end
+			SkillObjectCMDTimeout=0
+			MyDestX,MyDestY,MyPEnemy,MyPSkill,MyPState,MyPSkillLevel,MyPMode=0,0,0,0,0,0,0
+		else
+			TraceAI("PROVOKE_ST -> PROVOKE_ST - Movendo para "..formatpos(x,y).." de "..formatpos(MyPosX[1],MyPosY[1]).." visando "..MyPEnemy.." em "..formatpos(tx,ty))
+			Move(MyID,x,y)
+		end
+		return
+	end
+end
+
+function	OnIDLEWALK_ST ()
+	TraceAI ("OnIDLEWALK_ST")
+	ResetCounters()
+	MyEnemy					= 0
+	if SPPercent(MyID) < IdleWalkSP then
+		MyState=IDLE_ST
+		TraceAI ("IDLEWALK_ST -> IDLE_ST : SP abaixo de IdleWalkSP - aguardando regeneração")
+		return OnIDLE_ST()
+	end
+	if (DoIdleTasks()==nil) then
+		return
+	end
+	-- Seleção de alvo
+	if SuperPassive~=1 then
+		local	object = SelectEnemy(GetFriendTargets())
+		if (object ~= 0) then							-- Dono/amigo atacado
+			MyState = CHASE_ST
+			MyEnemy = object
+			TraceAI ("IDLEWALK_ST -> CHASE_ST : MYOWNER_ATTACKED_IN")
+			if (FastChangeCount < FastChangeLimit and FastChange_I2C ==1) then
+				OnCHASE_ST()
+			end
+			return
+		end
+		local aggro
+		if (HPPercent(MyID) > AggroHP and (SPPercent(MyID) > AggroSP or AggroSP==0) and (ShouldStandby == 0 or StickyStandby ==0)) then
+			aggro=1
+		else
+			aggro=0
+		end
+		object=SelectEnemy(GetEnemyList(MyID,aggro))
+		if object~=0 then
+			MyState = CHASE_ST
+			MyEnemy = object
+			TraceAI ("IDLEWALK_ST -> CHASE_ST : ATTACKED_IN")
+			if (FastChangeCount < FastChangeLimit and FastChange_I2C ==1) then
+				return OnCHASE_ST()
+			end
+			return
+		end
+		if (aggro==1 and TankMonsterCount < TankMonsterLimit) then
+			object = SelectEnemy(GetEnemyList(MyID,-1))
+			if (object ~= 0) then
+				MyState = TANKCHASE_ST
+				MyEnemy = object
+				TraceAI ("IDLEWALK_ST -> TANKCHASE_ST")
+				return
+			end
+		end
+	end
+	-- Seguindo o dono
+	local owner = GetV(V_OWNER,MyID)
+	local distance = GetDistanceAR(MyID,owner)
+	if ( distance > GetMoveBounds()) then		-- Dono fora de alcance
+		MyState = FOLLOW_ST
+		TraceAI ("IDLEWALK_ST -> FOLLOW_ST: Muito distante do dono: "..distance)
+		return
+	end
+	if UseAutoHeal==3 then
+		if DoHealingTasks(MyID) == 1 then
+			return
+		end
+	end
+	DoAutoBuffs(-2)
+	-- Fim das tarefas ociosas padrão: executa movimentação ociosa (IdleWalk)
+	local x,y=GetV(V_POSITION,MyID)
+	local ox,oy=GetV(V_POSITION,owner)
+	local motion=GetV(V_MOTION,MyID)
+	if (GetDistanceAPR(MyID,MyDestX,MyDestY)<=1) then -- Chegou ao ponto de destino
+		if OldHomunType==AMISTR and UseCastleRoute==1 and (UseIdleWalk==5 or UseIdleWalk==6) and RelativeRoute==0 and GetDistanceP(x,y,ox,oy) > 2 then
+			if GetTick() > AutoSkillTimeout then
+				DoSkill(HAMI_CASTLE,5,MyID)
+				TraceAI("Rota Castling: conjurando Troca de Lugar")
+			else
+				TraceAI("Rota Castling: aguardando cooldown de skill")
+			end
+			return
+		elseif UseCastleRoute==1 and OldHomunType==AMISTR and RelativeRoute==0 then
+			TraceAI("Rota Castling configurada, mas indisponível: UseIdleWalk="..UseIdleWalk.." distância: "..GetDistanceP(x,y,ox,oy))
+		end
+		MyDestX,MyDestY=GetIdleWalkDest(MyID)
+	elseif (GetDistanceAPR(MyID,MyDestX,MyDestY)>=1) and (IdleWalkTries > 6 or GetDistanceAPR(owner,MyDestX,MyDestY) > GetMoveBounds()) then
+		MyDestX,MyDestY=GetIdleWalkDest(MyID)
+		if MyDestX==ox and MyDestY==oy then
+			MyDestX,MyDestY=Closest(MyID,MyDestX,MyDestY,1,1)
+		end
+		IdleWalkTries=0
+		TraceAI("IDLEWALK_ST: Novo destino: "..MyDestX..","..MyDestY)
+		return Move(MyID,MyDestX,MyDestY)
+	elseif motion == MOTION_STAND then
+		if IdleWalkTries == 4 then
+			MyDestX,MyDestY=Closest(MyID,MyDestX,MyDestY,1,1)
+			TraceAI("IDLEWALK_ST: Obstáculo encontrado - ajustando destino para: "..MyDestX..","..MyDestY)
+		end
+		TraceAI("IDLEWALK_ST: Sem movimento após "..IdleWalkTries.." tentando novamente: "..MyDestX..","..MyDestY)
+		IdleWalkTries=IdleWalkTries+1
+		return Move(MyID,MyDestX,MyDestY)
+	else
+		-- Em deslocamento
+		return
+	end
+end
+
+function GetIdleWalkDest(MyID)
+	local mx,my=GetV(V_POSITION,MyID)
+	local ox,oy=GetV(V_POSITION,GetV(V_OWNER,MyID))
+	local xoff,yoff=mx-ox,my-oy
+	TraceAI("Idlewalk"..xoff..","..yoff)
+	if UseIdleWalk==1 then -- Órbita
+		local stepsize = 30
+		if IdleWalkDistance > 4 then
+			stepsize=30
+		else
+			stepsize=45
+		end
+		local temp=math_deg(math_atan2(xoff,yoff))+stepsize/2
+		if temp < 0 then
+			temp=temp+360
+		end
+		local step = math_floor(temp/stepsize) + 1
+		local angle=math_rad(step*stepsize)
+		local destx=math_ceil(math_sin(angle)*IdleWalkDistance)+ox
+		local desty=math_ceil(math_cos(angle)*IdleWalkDistance)+oy
+		TraceAI("Destino Órbita: "..destx..","..desty.." dono: "..ox..","..oy.." minha pos: "..mx..","..my)
+		return destx,desty
+	elseif UseIdleWalk==2 then -- Cruz
+		local temp=math_deg(math_atan2(xoff,yoff))+45
+		if temp < 0 then
+			temp=temp+360
+		end
+		local step = math_floor(temp/90)
+		TraceAI("Passo Cruz "..step)
+		if step == 0 then -- Norte -> Sul
+			return ox,oy-IdleWalkDistance
+		elseif step == 1 then -- Leste -> Norte
+			return ox,oy+IdleWalkDistance
+		elseif step == 2 then -- Sul -> Oeste
+			return ox-IdleWalkDistance,oy
+		else  -- Oeste -> Leste
+			return ox+IdleWalkDistance,oy
+		end
+	elseif UseIdleWalk==3 then -- Retângulo
+		local temp=math_deg(math_atan2(xoff,yoff))+22.5
+		local tempt=temp
+		if temp < 0 then
+			temp=temp+360
+		end
+		local step = math_floor(temp/45) + 1
+		local destx,desty = ox,oy
+		if step > 0 and step < 4 then
+			destx = ox + IdleWalkDistance
+		elseif step >4 and step < 8 then
+			destx = ox - IdleWalkDistance
+		end
+		if step ==8 or step == 1 or step == 7 then
+			desty= oy + IdleWalkDistance
+		elseif step > 2 and step < 6 then
+			desty=oy-IdleWalkDistance
+		end
+		TraceAI("Destino Retângulo: "..destx..","..desty.." dono: "..ox..","..oy.." minha pos: "..mx..","..my.." temp: "..temp.." "..tempt.." step: "..step)
+		return destx,desty
+	elseif UseIdleWalk==4 then -- Aleatório
+		local step = math_random(0,359)
+		local angle=math_rad(step)
+		local destx=absceil(math_sin(angle)*IdleWalkDistance)+ox
+		local desty=absceil(math_cos(angle)*IdleWalkDistance)+oy
+		TraceAI("Destino Aleatório: "..destx..","..desty.." dono: "..ox..","..oy.." minha pos: "..mx..","..my)
+		return destx,desty
+	elseif UseIdleWalk==5 or UseIdleWalk==6 then -- Caminhada por rota
+		if MyRoute == nil then
+			logappend("AAI_ERROR","MyRoute está nulo em GetIdleWalkDest()")
+			UseIdleWalk=0
+			return mx,my
+		end
+		local routelen=0
+		local step = nil
+		local dist = 999
+		local posx,posy
+		if RelativeRoute==1 then
+			posx,posy=xoff,yoff
+			TraceAI("Rota relativa "..xoff..","..yoff)
+		else
+			TraceAI("Rota absoluta "..mx..","..my)
+			posx,posy=mx,my
+		end
+
+		for k,v in ipairs(MyRoute) do
+			routelen=k
+			if v[1]==posx and v[2]==posy then
+				step=k
+				dist=0
+				TraceAI("Análise de rota: em route cell "..posx..","..posy.." passo da rota: "..k.." "..v[1]..","..v[2].." passo atual "..step.."/"..dist)
+			else
+				local distance=math_sqrt((v[1]-posx)^2+(v[2]-posy)^2)
+				if distance < dist then
+					dist=distance
+					step=k
+					TraceAI("Análise de rota: "..posx..","..posy.." passo da rota: "..k.." "..v[1]..","..v[2].." distance "..distance.." passo atual "..step.."/"..dist)
+				end
+			end
+		end
+		if step == nil or routelen < 2 then
+			logappend("AAI_ERROR","MyRoute possui menos de 2 pontos em GetIdleWalkDest()")
+			UseIdleWalk=0
+			return mx,my
+		end
+		-- Posição atual na rota: 'step'
+		local nextstep
+		if RouteWalkDirection==1 and step==routelen then
+			if UseIdleWalk==5 then
+				RouteWalkDirection=-1
+				nextstep=step-1
+			else
+				nextstep=1
+			end
+		elseif RouteWalkDirection==-1 and step==1 then
+			if UseIdleWalk==5 then
+				RouteWalkDirection=1
+				nextstep=2
+			else
+				nextstep=routelen
+			end
+		else
+			nextstep=step+1*RouteWalkDirection
+		end
+		TraceAI("Caminhada por rota - próximo passo "..nextstep.." de "..step)
+		local destx,desty
+		if RelativeRoute==1 then
+			destx,desty = ox+MyRoute[nextstep][1],oy+MyRoute[nextstep][2]
+		else
+			destx,desty = MyRoute[nextstep][1],MyRoute[nextstep][2]
+		end
+
+		TraceAI("Destino da rota: "..destx..","..desty.." dono: "..ox..","..oy.." minha pos: "..mx..","..my.." pos: "..posx..","..posy.." routelen: "..routelen.." "..dist.." step: "..step.." nextstep= "..nextstep)
+		return destx,desty
+	else
+		logappend("AAI_ERROR","Valor inválido de UseIdleWalk em GetIdleWalkDest()")
+		UseIdleWalk=0
+		return mx,my
+	end
+end
+--######################
+--### Empurrão Automático (DoAutoPushback) ###
+--######################
+
+function DoAutoPushback(myid)
+	local actors = GetActors() or {}
+	for i,v in ipairs(actors) do
+		if (IsMonster(v)==1) then
+			local tact= GetTact(TACT_PUSHBACK,v)
+			local target =GetV(V_TARGET,v)
+			if (tact==2 or (tact==1 and IsFriendOrSelf(target)==1))then
+				local dist = GetDistanceA(target,v)
+				TraceAI("Pushback: "..dist)
+				if (dist <= AutoPushbackThreshold and dist~=-1) then
+					TraceAI("Inimigos próximos: usando habilidade de empurrão")
+					local skill,level=GetPushbackSkill(MyID)
+					if (skill<=0) then
+						UseAutoPushback=0
+					elseif (GetV(V_SP,myid) >= GetSkillInfo(skill,3,level) and GetV(V_SKILLATTACKRANGE,MyID,skill) >= GetDistanceA(myid,v)) then
+						DoSkill(skill,level,v)
+						return
+					end
+					break
+				end
+			end
+		elseif (IsFriendOrSelf(v)==0 and PVPmode ~=0) then
+			local tact= GetPVPTact(TACT_PUSHBACK,v)
+			local target =GetV(V_TARGET,v)
+			if (tact==2 or (tact==1 and IsFriendOrSelf(target)==1))then
+				local dist = GetDistanceA(target,v)
+				if (dist <= AutoPushbackThreshold and dist~=-1) then
+					TraceAI("Inimigos próximos: usando habilidade de empurrão")
+					local skill,level=GetPushbackSkill(MyID)
+					if (skill<=0) then
+						UseAutoPushback=0
+					elseif (GetV(V_SP,myid) >= GetSkillInfo(skill,3,level) and GetV(V_SKILLATTACKRANGE,MyID,skill) >= GetDistanceA(myid,v)) then
+						DoSkill(skill,level,v)
+						return
+					end
+					break
+				end
+			end
+		end
+	end
+	return 1
+end
+
+
+--####################
+--### Ajuste de Kiting (DoKiteAdjust) ###
+--####################
+
+function DoKiteAdjust(myid,enemy)
+	local step
+	local target=GetV(V_TARGET,enemy)
+	if (IsFriend(target)==1 or target==MyID) then
+		step=KiteStep
+	else
+		step=KiteParanoidStep
+	end
+	local x,y=GetV(V_POSITION,myid)
+	local ox,oy=GetV(V_POSITION,GetV(V_OWNER,myid))
+	local ex,ey=GetV(V_POSITION,enemy)
+	local xoptions ={[2]=1,[0]=1,[1]=1}
+	local yoptions ={[2]=1,[0]=1,[1]=1}
+	local xdirection,ydirection=0,0
+	if (x > ex) then
+		xoptions[2]=0
+	elseif (x < ex) then
+		xoptions[1]=0
+	else
+		yoptions[0]=0
+	end
+	if (y > ey) then
+		yoptions[2]=0
+	elseif (y < ey) then
+		yoptions[1]=0
+	else
+		xoptions[0]=0
+	end
+	if (ox > x) then
+		if (xoptions[1]==1) then
+			xdirection=1
+		elseif (xoptions[0]==1) then
+			xdirection=0
+		elseif (xoptions[2]==1 and (ox-x+step) <= KiteBounds) then
+			xdirection=-1
+		elseif	(ey < y) then
+			xdirection=0
+		else
+			xdirection=1
+		end
+	else
+		if (xoptions[2]==1) then
+			xdirection=-1
+		elseif (xoptions[0]==1) then
+			xdirection=0
+		elseif (xoptions[1]==1 and (x-ox+step) <= KiteBounds) then
+			xdirection=1
+		elseif	(ey > y) then
+			xdirection=0
+		else
+			xdirection=-1
+		end
+	end
+	if (oy > y) then
+		if (yoptions[1]==1) then
+			ydirection=1
+		elseif (yoptions[0]==1 and xdirection~=0) then
+			ydirection=0
+		elseif (yoptions[2]==1 and (oy-y+step) <= KiteBounds) then
+			ydirection=-1
+		elseif	(ex > x and xdirection~=0) then
+			ydirection=0
+		else
+			ydirection=1
+		end
+	else
+		if (yoptions[2]==1) then
+			ydirection=-1
+		elseif (yoptions[0]==1 and xdirection~=0) then
+			ydirection=0
+		elseif (yoptions[1]==1 and (y-oy+step) <= KiteBounds) then
+			ydirection=1
+		elseif	(ex < x and xdirection~=0) then
+			ydirection=0
+		else
+			ydirection=-1
+		end
+	end
+	TraceAI("Kiting na direção "..xdirection..","..ydirection.."")
+	MyDestX=x+step*xdirection
+	MyDestY=y+step*ydirection
+	Move(myid,MyDestX,MyDestY)
+end
+
+function FailSkillUse(mode)
+	local modex=mode
+	local isPlayerMode = (mode~=nil and IsPlayer(mode)==1)
+	if isPlayerMode then
+		mode=13
+	end
+	if mode~=nil then
+		if SkillFailCount[mode]==nil then
+			SkillFailCount[mode]=0
+		end
+		local retryLimit = SkillRetryLimit[mode] or 0
+		if SkillFailCount[mode] < retryLimit then
+			if isPlayerMode then
+				PKFriendsTimeout[modex]=1
+			elseif mode == -1 then -- estado de ataque
+				MySkillUsedCount=math_max(0,MySkillUsedCount-1)
+			elseif mode==1 then
+				GuardTimeout=1
+			elseif mode==2 then
+				QuickenTimeout=1
+			elseif mode==3 then
+				MagTimeout=1
+			elseif mode==4 then
+				SOffensiveTimeout=1
+			elseif mode==5 then
+				SDefensiveTimeout=1
+			elseif mode==6 then
+				SOwnerBuffTimeout=1
+			elseif mode==7 then
+				SightTimeout=1
+			elseif mode==9 then
+				ProvokeOwnerTimeout=1
+			elseif mode==10 then
+				SteinWandTimeout = 1
+			elseif mode==11 then
+				OffensiveOwnerTimeout = 1
+			elseif mode==12 then
+				DefensiveOwnerTimeout = 1
+			elseif mode==13 then
+				OtherOwnerTimeout = 1
+			else
+				OnFailUnknownMode(mode)
+			end
+			TraceAI("Falha na conjuração detectada: Modo "..mode.." tentativas falhas "..SkillFailCount[mode].." - tentando novamente")
+			if LogEnable["AAI_SKILLFAIL"]==1 then
+				logappend("AAI_SKILLFAIL","Falha na conjuração detectada: Modo "..mode.." tentativas falhas "..SkillFailCount[mode].." - tentando novamente")
+			end
+			SkillFailCount[mode]=SkillFailCount[mode]+1
+		elseif mode~=0 then
+			TraceAI("Falha na conjuração atingiu limite de tentativas: Modo "..mode.." tentativas falhas "..SkillFailCount[mode])
+			if LogEnable["AAI_SKILLFAIL"]==1 then
+				logappend("AAI_SKILLFAIL","Falha na conjuração atingiu limite de tentativas: Modo "..mode.." tentativas falhas "..SkillFailCount[mode])
+			end
+			SkillFailCount[mode]=0
+		end
+	end
+	AutoSkillTimeout = 1
+	AutoSkillCastTimeout = 1
+	if AutoSkillCooldown[CastSkill]~=nil then
+		AutoSkillCooldown[CastSkill]=1
+	end
+	CastSkill=0
+	CastSkillLevel=0
+	CastSkillMode=0
+	CastSkillTime=0
+	CastSkillState=0
+end
+
+--########################
+--### Função Principal da IA ###
+--########################
+
+function AI(myid)
+	MyID = myid
+	local now = GetTick()
+	if LastAITime==now then -- Evita executar a IA duas vezes no mesmo tick.
+		TraceAI("Chamada duplicada de AI() no mesmo tick bloqueada")
+		return
+	else
+		if now < LastAITime then
+			-- Trata reinício (wraparound 32-bit) de GetTick()
+			ResetEnemyPos()
+			LastAIDelay = 0
+		else
+			if LastAITime + 400 < now and LastAITime > 10 then
+				TraceAI("Ticks de IA perdidos. Última chamada há "..(LastAITime-now).." ms")
+				if LogEnable["AAI_SKILLFAIL"]==1 then
+					logappend("AAI_SKILLFAIL", "Ticks de IA perdidos. Última chamada há "..(LastAITime-now).." ms")
+				end
+				ResetEnemyPos() -- Limpa histórico de posição quando há atraso entre ticks
+			end
+			LastAIDelay=now-LastAITime
+		end
+		LastAITime=now
+	end
+	if DoneInit == 0 then
+		doInit(myid)
+	end
+	local owner = GetV(V_OWNER,myid)
+	local isHomun = IsHomun(myid)
+	local myHomunType = 0
+	if isHomun == 1 then
+		myHomunType = GetV(V_HOMUNTYPE,myid)
+	end
+	if AggressiveRelogTracking==1 then
+		local OutFile
+		if isHomun==1 then
+			OutFile=io_open(AggressiveRelogPath.."H_"..owner.."Time.lua","w")
+		else
+			OutFile=io_open(AggressiveRelogPath.."M_"..owner.."Time.lua","w")
+		end
+		if OutFile~=nil then
+			OutFile:write("LastAITime_ART="..LastAITime)
+			OutFile:close()
+		else
+			TraceAI("Falha ao atualizar arquivo de tempo do AggressiveRelogTracking")
+			logappend("AAI_ERROR","Falha ao atualizar arquivo de rastreamento de relog para dono "..owner)
+		end
+	end
+	OnAIstart()
+	-- ### AMIZADE AUTOMÁTICA ###
+	-- Salva o ID em arquivo para que o homúnculo/assistente parceiro o reconheça
+	-- Executado aqui pois o cliente só informa o MyID ao chamar AI()
+	-- Executa apenas uma vez por sessão
+	if (NeedToDoAutoFriend==1 and NewAutoFriend==1) then
+		TraceAI("Now it's time para do the autofriend")
+		local OutFile
+		if (isHomun==1) then
+			OutFile=io_open(ConfigPath.."data/H_"..owner..".txt","w")
+		else
+			OutFile=io_open(ConfigPath.."data/M_"..owner..".txt","w")
+		end
+		if OutFile~=nil then
+			OutFile:write (myid)
+			OutFile:close()
+		else
+			TraceAI("Falha ao criar arquivo de amizade automática.")
+			logappend("AAI_ERROR","Falha ao criar arquivo de amizade automática para dono "..owner)
+		end
+		NeedToDoAutoFriend=0
+	end
+
+	--### MANUTENÇÃO E VALIDAÇÕES ###
+
+	-- Proteção contra timeouts corrompidos muito distantes no futuro (valores anômalos de GetTick()).
+	if GuardTimeout-now > 350000 then
+		logappend("AAI_ERROR","GuardTimeout anômalo: "..GuardTimeout.." tempo atual: "..now)
+		GuardTimeout=1
+	end
+	if MagTimeout-now > 350000 then
+		logappend("AAI_ERROR","MagTimeout anômalo: "..MagTimeout.." tempo atual: "..now)
+		MagTimeout=1
+	end
+	if QuickenTimeout-now > 1205000 then
+		logappend("AAI_ERROR","QuickenTimeout anômalo: "..QuickenTimeout.." tempo atual: "..now)
+		QuickenTimeout=1
+	end
+	if SOffensiveTimeout-now > 350000 then
+		logappend("AAI_ERROR","SOffensiveTimeout anômalo: "..SOffensiveTimeout.." tempo atual: "..now)
+		SOffensiveTimeout=1
+	end
+	if SDefensiveTimeout-now > 350000 then
+		logappend("AAI_ERROR","SDefensiveTimeout anômalo: "..SDefensiveTimeout.." tempo atual: "..now)
+		SDefensiveTimeout=1
+	end
+	if SOwnerBuffTimeout-now > 6000000 then
+		logappend("AAI_ERROR","SOwnerBuffTimeout anômalo: "..SOwnerBuffTimeout.." tempo atual: "..now)
+		SOwnerBuffTimeout=1
+	end
+	if OffensiveOwnerTimeout-now > 6000000 then
+		logappend("AAI_ERROR","OffensiveOwnerTimeout anômalo: "..OffensiveOwnerTimeout.." tempo atual: "..now)
+		OffensiveOwnerTimeout=1
+	end
+	if DefensiveOwnerTimeout-now > 6000000 then
+		logappend("AAI_ERROR","DefensiveOwnerTimeout anômalo: "..DefensiveOwnerTimeout.." tempo atual: "..now)
+		DefensiveOwnerTimeout=1
+	end
+	if OtherOwnerTimeout-now > 6000000 then
+		logappend("AAI_ERROR","OtherOwnerTimeout anômalo: "..OtherOwnerTimeout.." tempo atual: "..now)
+		OtherOwnerTimeout=1
+	end
+	local curMaxSP = GetV(V_MAXSP,MyID)
+	if MyMaxSP~=curMaxSP then
+		AdjustCapriceLevel()
+		MyMaxSP=curMaxSP
+	end
+	if AIInitTick==0 or AIInitTick==1 or AIInitTick==nil then
+		AIInitTick=now
+	end
+	FastChangeCount = 0
+	--### Cálculo de SP para UseSmartBulwark:
+	if UseSmartBulwark==1 then
+		MyBuffSPCost=0
+		for k,v in pairs(MyBuffSPCosts) do
+			MyBuffSPCost=MyBuffSPCost+v
+		end
+	end
+
+	--### COLETA DE DADOS DO MAPA ###
+	for k,v in pairs(Unreachable) do
+		local kmotion = GetV(V_MOTION,k)
+		if (IsOutOfSight(myid,k)==true or kmotion==MOTION_DEAD or (IsFriendOrSelf(GetV(V_TARGET,k))==1 and kmotion~=MOTION_STAND)) then
+			Unreachable[k]=nil
+			TraceAI("Marcando alvo como alcançável: "..k)
+		end
+	end
+
+	-- Leitura e histórico de posições
+	local x,y=GetV(V_POSITION,MyID)
+	local ox,oy=GetV(V_POSITION,owner)
+	local ex,ey=0,0
+	if MyEnemy ~= 0 then
+		ex,ey=GetV(V_POSITION,MyEnemy)
+	end
+	local myMotion = GetV(V_MOTION,MyID)
+	for v=10,2,-1 do
+		MyASAPBuffs[v],MyPosX[v],MyPosY[v],OwnerPosX[v],OwnerPosY[v],EnemyPosX[v],EnemyPosY[v],MyMotions[v],MyStates[v],MyEnemies[v]=MyASAPBuffs[v-1],MyPosX[v-1],MyPosY[v-1],OwnerPosX[v-1],OwnerPosY[v-1],EnemyPosX[v-1],EnemyPosY[v-1],MyMotions[v-1],MyStates[v-1],MyEnemies[v-1]
+	end
+	MyPosX[1],MyPosY[1],OwnerPosX[1],OwnerPosY[1],EnemyPosX[1],EnemyPosY[1],MyMotions[1],MyStates[1],MyEnemies[1]=x,y,ox,oy,ex,ey,myMotion,MyState,MyEnemy
+	if MyState==PROVOKE_ST then
+		MyASAPBuffs[1]=MyASAPBuffs[2]
+	else
+		MyASAPBuffs[1]=0
+	end
+	if x~=MyPosX[2] or y~=MyPosY[2] then
+		LastMovedTime=now
+	end
+	-- Pré-processamento da lista de atores
+	local actors=GetActors() or {}
+	Actors={}
+	OldPlayers=Players
+	Players={}
+	Monsters={}
+	Summons={}
+	Retainers={}
+	Targets={}
+	TakenCells={} -- Detecção de células ocupadas
+	local tMobID=""
+	TankMonsterCount=0
+	local seralegionCount=0
+	SeraLegionList=""
+	local seralegionActive=0
+	local seralegionBugged=0
+	local logActors = (LogEnable["AAI_ACTORS"]==1)
+	local isSera = (myHomunType==SERA)
+	for i,v in ipairs(actors) do
+		local vx,vy = GetV(V_POSITION,v)
+		TakenCells[vx.."_"..vy]=1
+		local isMon = IsMonster(v)
+		if AAIActors[v]~=1 then
+			if logActors then
+				if isHomun==1 then
+					logappend("AAI_ACTORS","Actor "..v.." type "..GetV(V_HOMUNTYPE,v).." em "..vx..","..vy.." Is M="..isMon)
+				else
+					logappend("AAI_ACTORS","Actor "..v.." mertype "..GetV(V_MERTYPE,v).." em "..vx..","..vy.." Is M="..isMon)
+				end
+			end
+			AAIActors[v]=1
+		end
+		local vmotion = GetV(V_MOTION,v)
+		local vtype = nil
+		if isHomun==1 then
+			vtype = GetV(V_HOMUNTYPE,v)
+		end
+		if vtype==1102 and vx==174 and vy==33 and vmotion==MOTION_STAND then
+			-- Ignora a Bathory NPC do Grupo do Éden
+		else
+			-- Verificação inline de alcance de visão reutilizando posições já consultadas
+			local inSight = (x ~= -1 and vx ~= -1 and myid ~= -1 and v ~= -1 and math_abs(x - vx) <= 20 and math_abs(y - vy) <= 20)
+			if inSight then
+				Actors[v]=1
+				if isSera and vtype~=nil and vtype > 2157 and vtype < 2161 then
+					seralegionCount=seralegionCount+1
+					SeraLegionList=SeraLegionList..v.." "
+					if vmotion==MOTION_STAND and math_max(math_abs(x - vx), math_abs(y - vy)) > 3 then
+						seralegionBugged=seralegionBugged+1
+					else
+						seralegionActive=seralegionActive+1
+					end
+				end
+				if (v > MagicNumber2) then
+					Players[v]=1
+					if MyFriends[v]==FRIEND and owner~=v then -- Recém-apareceu na tela
+						if OldPlayers[v]~=1 or AggressiveAutofriend==1 then
+							local newfriendhidfile=io_open(ConfigPath.."data/H_"..v..".txt","r")
+							local newfriendmidfile=io_open(ConfigPath.."data/M_"..v..".txt","r")
+							TraceAI("Novo amigo na tela, verificando H_ID "..v)
+							if newfriendhidfile~=nil then
+								TraceAI("H_ID encontrado "..v)
+								local newfriendhid=tonumber(newfriendhidfile:read("*line"))
+								if newfriendhid~=nil then
+									TraceAI("h_id: "..newfriendhid)
+									MyFriends[newfriendhid]=RETAINER
+								end
+								newfriendhidfile:close()
+							end
+							if newfriendmidfile~=nil then
+								TraceAI("Novo amigo na tela, verificando M_ID "..v)
+								local newfriendmid=tonumber(newfriendmidfile:read("*line"))
+								TraceAI("M_ID encontrado "..v)
+								if newfriendmid~=nil then
+									TraceAI("m_id: "..newfriendmid)
+									MyFriends[newfriendmid]=RETAINER
+								end
+								newfriendmidfile:close()
+							end
+						end
+					end
+				elseif isMon==1 then
+					if LiveMobID == 1 and isHomun==1 then
+						tMobID=tMobID.."MobID["..v.."]="..(vtype or GetV(V_HOMUNTYPE,v)).."\n"
+					end
+					Monsters[v]=1
+					if (v < MagicNumber) then
+						Summons[v]=1
+					end
+					if (AutoDetectPlant==1 and IsActive[v]~=1 and isHomun~=1) then
+						if (vmotion==MOTION_STAND or vmotion==MOTION_DAMAGE or vmotion==MOTION_DEAD) then
+							IsActive[v]=0
+						else
+							IsActive[v]=1
+						end
+					end
+					local vtarg = GetV(V_TARGET,v)
+					if (GetTact(TACT_BASIC,v)==TACT_TANK and vtarg==MyID) then
+						TankMonsterCount=TankMonsterCount+1
+					end
+					local motionclass=MotionClassLU[vmotion]
+					if motionclass==nil then
+						motionclass=3
+					end
+					if (motionclass~=-1 and (IsActive[v]==1 or AutoDetectPlant~=1 or isHomun==1)) then
+						Targets[v]={motionclass,GetTargetClass(vtarg)}
+					end
+				elseif (v < MagicNumber) then
+					Retainers[v]=1
+				end
+			end
+		end
+	end
+	if LiveMobID == 1 and isHomun==1 and tMobID ~="" and tMobID ~= LastMobIDStr then
+		local midoutfile=io_open(AggressiveRelogPath.."MobID.lua","w")
+		if midoutfile~=nil then
+			midoutfile:write(tMobID)
+			midoutfile:close()
+			LastMobIDStr = tMobID
+		else
+			TraceAI("Falha ao atualizar MobID - verifique permissões ou AggressiveRelogPath.")
+			logappend("AAI_ERROR","Falha ao atualizar arquivo MobID do dono "..owner)
+		end
+	end
+	if LiveMobID == 1 and isHomun==0 then
+		MobID={}
+		if not pcall(function () dofile(AggressiveRelogPath.."MobID.lua") end) then
+			logappend("AAI_ERROR", "Falha ao carregar MobID de "..AggressiveRelogPath.."MobID.lua")
+		end
+	end
+	if isSera then
+		for t=5,2,-1 do
+			SeraLegionTotalHist[t]=SeraLegionTotalHist[t-1]
+			SeraLegionBugHist[t]=SeraLegionBugHist[t-1]
+		end
+		SeraLegionTotalHist[1]=seralegionCount
+		SeraLegionBugHist[1]=seralegionBugged
+		SeraLegionCount=math_max(SeraLegionTotalHist[1],SeraLegionTotalHist[2],SeraLegionTotalHist[3],SeraLegionTotalHist[4],SeraLegionTotalHist[5])
+		SeraLegionBugged=math_min(SeraLegionBugHist[1],SeraLegionBugHist[2],SeraLegionBugHist[3],SeraLegionBugHist[4],SeraLegionBugHist[5])
+		SeraLegionActive=SeraLegionCount-SeraLegionBugged
+		if SeraLegionCount==0 and now > AutoSkillTimeout and now < AutoSkillCooldown[MH_SUMMON_LEGION] then
+			-- Sem insetos vivos durante cooldown: cast falhou ou foram mortos
+			AutoSkillCooldown[MH_SUMMON_LEGION]=1
+			TraceAI("Legião da Sera: cooldown cancelado (nenhum inseto presente)")
+		elseif SeraLegionBugged > 2 then
+			AutoSkillCooldown[MH_SUMMON_LEGION]=1
+			TraceAI("Legião da Sera: cooldown cancelado (insetos travados)")
+		end
+	end
+	if PVPmode==1 then
+		for k,v in pairs(Players) do
+			local pmotion = GetV(V_MOTION,k)
+			local pisMon = IsMonster(k)
+			if isHomun==1 then
+				TraceAI("PVP: Jogador "..k.." ("..GetV(V_HOMUNTYPE,k)..") Animação: "..FormatMotion(pmotion).." É hostil? "..pisMon)
+			else
+				TraceAI("PVP: Jogador "..k.."  Animação: "..FormatMotion(pmotion).." É hostil? "..pisMon)
+			end
+			if pisMon==1 then
+				Targets[k] = {MotionClassLU[pmotion] or 3,GetTargetClass(GetV(V_TARGET,k))}
+			end
+		end
+	end
+
+	-- Nova rotina de amizade automática entre homúnculo e assistente
+	if (NewAutoFriend==1 and AssumeHomun==1) then
+		local friendedOK=0
+		local retainercount=0
+		for k,v in pairs(Retainers) do
+			if (k~=MyID) then
+				retainercount=retainercount+1
+				if (MyFriends[k]==2) then
+					friendedOK=1
+				end
+			end
+		end
+		if (retainercount > 0 and friendedOK==0 and now >= LastAutoFriendCheck + 2000) then
+			LastAutoFriendCheck = now
+			local InFile
+			if (isHomun==1) then
+				InFile=io_open(ConfigPath.."data/M_"..owner..".txt","r")
+			else
+				InFile=io_open(ConfigPath.."data/H_"..owner..".txt","r")
+			end
+			if InFile~=nil then
+				local retainerid=tonumber(InFile:read("*a"))
+				InFile:close()
+				if (retainerid ~= nil) then
+					MyFriends[retainerid]=2
+				end
+			end
+		end
+	end
+	-- Monitor de SP e falhas de conjuração
+	local clearcastskill=0  -- 1 = conjuração confirmada, 2 = falha detectada
+	local sp = GetV(V_SP,MyID)
+	local logSkillFail = (LogEnable["AAI_SKILLFAIL"]==1)
+	if CastSkill~=0 then
+		local castskillold = CastSkill
+		local castskilloldlvl = CastSkillLevel -- Guarda skill/nível para o monitor de SP abaixo
+		local fixedCast = GetSkillInfo(CastSkill,4,CastSkillLevel)
+		local varCast = GetSkillInfo(CastSkill,5,CastSkillLevel)
+		local skillcastingtime = fixedCast + varCast*CastTimeRatio
+		if logSkillFail then
+			logappend("AAI_SKILLFAIL", "Monitor de conjuração ativo: "..FormatSkill(CastSkill,CastSkillLevel).."mode"..CastSkillMode.."delay "..LastAIDelay.." motion "..myMotion)
+		end
+		if fixedCast + varCast == 0 then
+			if LastAIDelay > 500 then
+				-- Conjuração bem-sucedida
+				TraceAI("Monitor de delay: conjuração confirmada - modo "..CastSkillMode.." skill "..FormatSkill(CastSkill,CastSkillLevel).." LastAIDelay "..LastAIDelay)
+				if logSkillFail then
+					logappend("AAI_SKILLFAIL","Conjuração confirmada - modo "..CastSkillMode.." skill "..FormatSkill(CastSkill,CastSkillLevel).." LastAIDelay "..LastAIDelay)
+				end
+				clearcastskill=1
+				LastASAPTargBuffTime	=0
+				LastASAPTargBuffTarg	=0
+				LastASAPTargBuffMode	=0
+			elseif now - CastSkillTime > 1000 then
+				-- Sem sinal de cast instantâneo após 1s: considera falha
+				TraceAI("Monitor de delay: sem sinal de cast instantâneo após 1s (falha) - modo "..CastSkillMode.." skill "..FormatSkill(CastSkill,CastSkillLevel))
+				if logSkillFail then
+					logappend("AAI_SKILLFAIL", "Sem sinal de cast instantâneo após 1s (falha) - modo "..CastSkillMode.." skill "..FormatSkill(CastSkill,CastSkillLevel))
+				end
+				clearcastskill=2
+			end
+		else
+			if myMotion==MOTION_CASTING then
+				CastSkillState=1
+			elseif CastSkillState>0 then
+				if LastAIDelay > 220 then
+					-- Conjuração bem-sucedida
+					if CastSkillMode==8 then
+						if EleanorMode==1 then
+							EleanorMode=0
+						else
+							EleanorMode=1
+						end
+						UpdateTimeoutFile()
+					end
+					TraceAI("Monitor de delay: conjuração confirmada via delay - modo "..CastSkillMode.." skill "..FormatSkill(CastSkill,CastSkillLevel).." LastAIDelay "..LastAIDelay)
+					if logSkillFail then
+						logappend("AAI_SKILLFAIL","Conjuração confirmada via delay - modo "..CastSkillMode.." skill "..FormatSkill(CastSkill,CastSkillLevel).." LastAIDelay "..LastAIDelay)
+					end
+					clearcastskill=1
+				else
+					CastSkillState=CastSkillState+1
+					if CastSkillState > 2 then
+						local flinch=0
+						for v=1,10,1 do
+							if MyMotions[v]==MOTION_DAMAGE then
+								flinch=1
+								break
+							end
+						end
+						-- Habilidades de solo não são interrompíveis por dano
+						if (flinch==1 and GetSkillInfo(CastSkill,7,CastSkillLevel)~=2) then
+							TraceAI("Monitor de delay: conjuração interrompida - modo "..CastSkillMode.." skill "..FormatSkill(CastSkill,CastSkillLevel).." flinch: "..flinch.." conclusão prevista: "..(skillcastingtime + CastSkillTime))
+							if logSkillFail then
+								logappend("AAI_SKILLFAIL", "Conjuração interrompida - modo "..CastSkillMode.." skill "..FormatSkill(CastSkill,CastSkillLevel).." flinch: "..flinch.." conclusão prevista: "..(skillcastingtime + CastSkillTime))
+							end
+							clearcastskill=2
+						else
+							TraceAI("Monitor de delay: conjuração concluída sem interrupção - modo "..CastSkillMode.." skill "..FormatSkill(CastSkill,CastSkillLevel).." LastAIDelay "..LastAIDelay)
+							if logSkillFail then
+								logappend("AAI_SKILLFAIL","Conjuração concluída sem interrupção - modo "..CastSkillMode.." skill "..FormatSkill(CastSkill,CastSkillLevel).." LastAIDelay "..LastAIDelay)
+							end
+							clearcastskill=1
+						end
+					end
+				end
+			else -- CastSkillState == 0: ainda não iniciou cast, verifica se passou direto
+				if LastAIDelay > 220 then
+					-- Conjuração bem-sucedida
+					if CastSkillMode==8 then
+						if EleanorMode==1 then
+							EleanorMode=0
+						else
+							EleanorMode=1
+						end
+						UpdateTimeoutFile()
+					end
+					TraceAI("Monitor de delay: conjuração confirmada - modo "..CastSkillMode.." skill "..FormatSkill(CastSkill,CastSkillLevel).." LastAIDelay "..LastAIDelay)
+					if logSkillFail then
+						logappend("AAI_SKILLFAIL","Conjuração confirmada - modo "..CastSkillMode.." skill "..FormatSkill(CastSkill,CastSkillLevel).." LastAIDelay "..LastAIDelay)
+					end
+					clearcastskill=1
+				elseif now - CastSkillTime > 1000 then
+					TraceAI("Monitor de delay: sem sinal de conjuração após 1s (falha) - modo "..CastSkillMode.." skill "..FormatSkill(CastSkill,CastSkillLevel))
+					if logSkillFail then
+						logappend("AAI_SKILLFAIL", "Sem sinal de conjuração após 1s (falha) - modo "..CastSkillMode.." skill "..FormatSkill(CastSkill,CastSkillLevel))
+					end
+					clearcastskill=2
+				end
+			end
+		end
+		-- Monitor de consumo e regeneração de SP
+		local skillCost = GetSkillInfo(castskillold,3,castskilloldlvl)
+		if sp-MyLastSP == RegenTick[1] - skillCost or MyLastSP - sp == skillCost then
+			TraceAI("Monitor de SP: conjuração confirmada - modo "..CastSkillMode.." skill "..FormatSkill(CastSkill,CastSkillLevel).." LastAIDelay "..LastAIDelay)
+			if logSkillFail then
+				logappend("AAI_SKILLFAIL","Conjuração confirmada por consumo de SP - modo "..CastSkillMode.." skill "..FormatSkill(CastSkill,CastSkillLevel).." LastAIDelay "..LastAIDelay)
+			end
+			clearcastskill=1
+			if sp-MyLastSP == RegenTick[1] - skillCost then
+				LastSPTime=now
+			end
+		elseif MyLastSP<= sp then
+			if sp-MyLastSP==RegenTick[1] and RegenTick[1]~=0 then
+				LastSPTime=now
+			end
+		end
+	else
+		local spDelta = sp - MyLastSP
+		if spDelta == RegenTick[1] and RegenTick[1]~=0 then
+			LastSPTime=now
+		elseif spDelta > 100 then
+			-- Ignora salto alto de SP (poção/suporte do dono)
+		elseif spDelta > 0 and spDelta ~= RegenTick[1] then
+			LastSPTime=now
+			if spDelta > math_floor(curMaxSP/100)+3 then -- Possível tick natural de regeneração de SP
+				RegenTick[2][3]=RegenTick[2][2]
+				RegenTick[2][2]=RegenTick[2][1]
+				RegenTick[2][1]=spDelta
+				if RegenTick[2][1]==spDelta and RegenTick[2][2]==spDelta and RegenTick[2][3]==spDelta then
+					RegenTick[1]=spDelta
+					TraceAI("Monitor de SP: novo tick de regeneração detectado: "..RegenTick[1])
+					if logSkillFail then
+						logappend("AAI_SKILLFAIL","Novo tick de regeneração de SP definido: "..RegenTick[1])
+					end
+					UpdateTimeoutFile()
+				end
+			end
+		end
+	end
+	if clearcastskill==1 then
+		if (CastSkill==MH_CBC or CastSkill==MH_EQC or CastSkill==MH_TINDER_BREAKER) then
+			EleanorMode=0 -- modo agarrão (grappler)
+			UpdateTimeoutFile()
+		elseif (CastSkill==MH_SONIC_CLAW or CastSkill==MH_SILVERVEIN_RUSH or CastSkill==MH_MIDNIGHT_FRENZY) then
+			EleanorMode=1
+			UpdateTimeoutFile()
+		end
+		SkillFailCount[CastSkillMode]=0
+		-- Modo contínuo de Lava Slide
+		if (LavaSlideMode==4 and CastSkill==MH_LAVA_SLIDE) then
+			SightTimeout=now+500
+		end
+		CastSkill=0
+		CastSkillLevel=0
+		CastSkillMode=0
+		CastSkillTime=0
+		CastSkillState=0
+	elseif clearcastskill==2 then
+		FailSkillUse(CastSkillMode)
+	end
+	MyLastSP=sp
+	--### PROCESSAMENTO DE COMANDOS ###
+	local msg	= GetMsg (myid)			-- comando imediato
+	local rmsg	= GetResMsg (myid)		-- comando reservado
+
+	if msg~=nil and msg[1] == NONE_CMD then
+		if rmsg~=nil and rmsg[1] ~= NONE_CMD then
+			if List.size(ResCmdList) < 10 then
+				List.pushright (ResCmdList,rmsg)
+			end
+		end
+	elseif msg~=nil then
+		List.clear (ResCmdList)	-- Novo comando recebido: limpa fila de comandos reservados
+		ProcessCommand (msg)	-- Processa comando imediato
+	end
+
+
+	OnAImiddle()
+
+	--### TRATAMENTO DE EMERGÊNCIAS ###
+
+	-- Rotina de fuga automática (H_Avoid.lua)
+	if (isHomun==1 and UseAvoid==1 and (now-AIInitTick) > 5000) then
+		for i,v in ipairs(actors) do
+			if MyAvoid[GetV(V_HOMUNTYPE,v)]==1 then
+				os_exit()
+			end
+		end
+	end
+	if UseAutoHeal==1 then
+		if DoHealingTasks(MyID) == 1 then
+			return
+		end
+	end
+
+	-- Evita que o homúnculo/assistente fique para trás
+	-- Ativado apenas em situações críticas (fora de MoveBounds)
+	-- Nos demais casos, IDLE_ST gerencia o retorno
+
+	local dist2owner=GetDistanceRect(MyID,owner)
+	if (MyState ~=FOLLOW_ST and dist2owner > GetMoveBounds()) then
+		MyState=FOLLOW_ST
+	end
+	-- Aguarda tempo de invulnerabilidade após invocar/trocar de mapa
+	if (now < (MyStart + SpawnDelay)) then
+		return
+	end
+	if OldHomunType==AMISTR and UseCastleDefend ==1 then
+		if now > AutoSkillTimeout then
+			local mytargetweight =0
+			local ownertargetweight =0
+			for k,v in pairs(Targets) do
+				if v[2]==1 then
+					mytargetweight=mytargetweight+GetTact(TACT_WEIGHT,k)
+				elseif v[2]==2 then
+					if GetV(V_TARGET,k)==owner then
+						ownertargetweight=ownertargetweight+GetTact(TACT_WEIGHT,k)
+					end
+				end
+			end
+			if CastleDefendThreshold <= ownertargetweight and ownertargetweight > mytargetweight then
+				DoSkill(HAMI_CASTLE,5,MyID)
+			end
+		end
+	end
+	local object = SelectEnemy(GetEnemyList(MyID,-2))
+	if (object~=0 and object ~= MyEnemy and MyState~=FOLLOW_ST) then
+		MyEnemy=object
+		MyState=CHASE_ST
+		TraceAI("RESGATE ATIVADO - Alvo: "..object)
+	end
+	-- Táticas especializadas de reação a conjuração inimiga (CAST_REACT)
+	for k,v in pairs(Targets) do
+		if v[1]==5 and (v[2]==1 or v[2]==2) then
+			local tactcast = GetTact(TACT_CAST,k)
+			if tactcast > CAST_REACT then
+				local skill,level=0,0
+				local targetedSkills = GetTargetedSkills(MyID)
+				if tactcast > 1000 then
+					for ii,vv in ipairs(targetedSkills) do
+						if vv[2]==tactcast and vv[3]~=0 and vv[3]~=nil then
+							skill=vv[2]
+							level=vv[3]
+							break
+						end
+					end
+				else -- Resposta genérica por classe de habilidade
+					for ii,vv in ipairs(targetedSkills) do
+						if vv[2]~=0 and vv[3]~=0 and vv[3]~=nil then
+							if tactcast==CAST_REACT_ANY
+								or (tactcast==CAST_REACT_MAIN and vv[1]==MAIN_ATK)
+								or (tactcast==CAST_REACT_S and vv[1]==S_ATK)
+								or (tactcast==CAST_REACT_MOB and vv[1]==MOB_ATK)
+								or (tactcast==CAST_REACT_DEBUFF and vv[1]==DEBUFF_ATK)
+								or (tactcast==CAST_REACT_MINION and vv[1]==MINION_ATK) then
+								skill=vv[2]
+								level=vv[3]
+								break
+							end
+						end
+					end
+				end
+				if skill~=0 then
+					MySkill=skill
+					MySkillLevel=level
+					MyEnemy=k
+					MyState=SKILL_OBJECT_CMD_ST
+					TraceAI("CAST_REACT ativado contra alvo "..k.." com tática "..tactcast.." usando "..FormatSkill(skill,level))
+					break
+				end
+			elseif CAST_REACT_STIEN~=nil and tactcast == CAST_REACT_STIEN then
+				if myHomunType==BAYERI then
+					if AutoSkillTimeout < now and GetSkillInfo(MH_STEINWAND,3,5) <= GetV(V_SP,MyID) then
+						DoSkill(MH_STEINWAND,5,MyID)
+						TraceAI("CAST_REACT_STIEN ativado contra alvo "..k.." com tática "..tactcast)
+						return
+					end
+				end
+			elseif CAST_REACT_CASTLE~=nil and tactcast == CAST_REACT_CASTLE then
+				if (modulo(myHomunType,4)==AMISTR or OldHomunType==AMISTR) and v[2]==2 then
+					if AutoSkillTimeout < now and GetSkillInfo(HAMI_CASTLE,3,5) <= GetV(V_SP,MyID) then
+						DoSkill(HAMI_CASTLE,5,MyID)
+						TraceAI("CAST_REACT_CASTLE ativado contra alvo "..k.." com tática "..tactcast)
+						return
+					end
+				end
+			end
+		end
+	end
+
+	if MyState~=PROVOKE_ST then
+		if DoAutoBuffs(3) ~= 1 then
+			if LogEnable["AAI_ASAP"]==1 then
+				logappend("AAI_ASAP","ASAP BUFF "..MyState)
+			end
+			if MyState==PROVOKE_ST then -- Registra skill ASAP direcionada (Névoa Venenosa, Analgésico ou Errupção de Magma)
+				MyASAPBuffs[1]=MyPSkill
+			end
+			return
+		end
+	end
+	-- Verifica se deve ativar rotina de kiting
+	if ((KiteMonsters==1 and (KiteOK(MyID)==1 or ForceKite == 1)) or HPPercent(MyID) < FleeHP) then
+		if ((x==KiteDestX and y==KiteDestY) or (KiteDestX==0 and KiteDestY==0)) then
+			local kitecalled=0
+			for i,v in ipairs(actors) do
+				if (Monsters[v]==1 and GetV(V_MOTION,v) ~= MOTION_DEAD) then
+					local target=GetV(V_TARGET,v)
+					local tact = GetTact(TACT_KITE,v)
+					if ((IsFriendOrSelf(target)==1 and tact==1) or tact==2) then
+						local threshold
+						if (IsFriend(target)==1 or target==MyID) then
+							threshold=KiteThreshold
+						else
+							threshold=KiteParanoidThreshold
+						end
+						if (GetDistanceA(MyID,v) <= threshold) then
+							TraceAI("Inimigos próximos: iniciando rotina de kiting.")
+							DoKiteAdjust(MyID,v)
+							kitecalled=1
+							break
+						end
+					end
+				end
+			end
+			if (kitecalled == 0) then
+				KiteDestX,KiteDestY=0,0
+			end
+		else
+			Move(myid,KiteDestX,KiteDestY)
+		end
+	end
+	-- Conjuração automática de Steinwand ao teleportar
+	if now < SteinWandPauseTime then
+		return
+	end
+	if UseSteinWandTele == 1 and myHomunType==BAYERI then
+		if SteinWandPauseTime == 0 then
+			if GetSkillInfo(MH_STEINWAND,3,BayeriSteinWandLevel) <= GetV(V_SP,MyID) then
+				DoSkill(MH_STEINWAND,BayeriSteinWandLevel,MyID)
+				SteinWandTimeout=AutoSkillCastTimeout+GetSkillInfo(MH_STEINWAND,8,BayeriSteinWandLevel)
+				SteinWandPauseTime=SteinWandTelePause+now
+				return
+			end
+		end
+	end
+	--### EXECUÇÃO DO ESTADO ATUAL ###
+	-- Rastreamento de SP e atraso
+	if (LagReduction and LagReduction ~= 0) then
+		if LagReductionCD > 0 then
+			LagReductionCD=LagReductionCD-1
+		end
+	end
+	if LagReductionCD > 0 then
+		TraceAI("Pulando execução de estado devido à redução de lag (LagReduction)")
+	elseif (MyState == IDLE_ST) then
+		OnIDLE_ST ()
+	elseif (MyState == CHASE_ST) then
+		OnCHASE_ST ()
+	elseif (MyState == ATTACK_ST) then
+		OnATTACK_ST ()
+	elseif (MyState == FOLLOW_ST) then
+		OnFOLLOW_ST ()
+	elseif (MyState == MOVE_CMD_ST) then
+		OnMOVE_CMD_ST ()
+	elseif (MyState == STOP_CMD_ST) then
+		OnSTOP_CMD_ST ()
+	elseif (MyState == ATTACK_OBJECT_CMD_ST) then
+		OnATTACK_OBJECT_CMD_ST ()
+	elseif (MyState == ATTACK_AREA_CMD_ST) then
+		OnATTACK_AREA_CMD_ST ()
+	elseif (MyState == PATROL_CMD_ST) then
+		OnPATROL_CMD_ST ()
+	elseif (MyState == HOLD_CMD_ST) then
+		OnHOLD_CMD_ST ()
+	elseif (MyState == SKILL_OBJECT_CMD_ST) then
+		OnSKILL_OBJECT_CMD_ST ()
+	elseif (MyState == SKILL_AREA_CMD_ST) then
+		OnSKILL_AREA_CMD_ST ()
+	elseif (MyState == FOLLOW_CMD_ST) then
+		OnFOLLOW_CMD_ST ()
+	elseif (MyState == IDLEWALK_ST) then
+		OnIDLEWALK_ST ()
+	elseif (MyState == ORBITWALK_ST) then
+		MyState = IDLEWALK_ST
+		OnIDLEWALK_ST ()
+	elseif (MyState == REST_ST) then
+		OnREST_ST()
+	elseif (MyState == TANKCHASE_ST) then
+		OnTANKCHASE_ST()
+	elseif (MyState == TANK_ST) then
+		OnTANK_ST()
+	elseif (MyState == PROVOKE_ST) then
+		OnPROVOKE_ST()
+	elseif (MyState == MOVE_CMD_HOLD_ST) then
+		OnMOVE_CMD_HOLD_ST()
+	elseif (MyState == FRIEND_CROSS_ST) then
+		OnFRIEND_CROSS_ST()
+	elseif (MyState == FRIEND_CIRCLE_ST) then
+		OnFRIEND_CIRCLE_ST()
+	else
+		if NewState(MyState)==-1 then
+			TraceAI("Estado inválido: "..tostring(MyState).." -> IDLE_ST")
+			logappend("AAI_ERROR","MyState set para invalid state: "..tostring(MyState))
+			MyState=IDLE_ST
+		end
+	end
+	if (LagReduction and LagReduction ~= 0) then
+		modtwroSend()
+	end
+	OnAIEnd()
+end

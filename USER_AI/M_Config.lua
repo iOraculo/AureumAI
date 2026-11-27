@@ -1,0 +1,134 @@
+---------------------------------------------------------------------
+-- AureumAI - Configuração do Assistente / Mercenário (M_Config.lua)
+-- Baseado no AzzyAI 1.56
+---------------------------------------------------------------------
+
+-- ==================================================================
+-- Opções Gerais de Combate
+-- ==================================================================
+AggroHP                  = 60    -- HP mínimo (%) para atacar proativamente
+AggroSP                  = 0     -- SP mínimo (%) para atacar proativamente
+OldHomunType             = 3     -- Reservado pelo configurador
+UseSkillOnly             = -1    -- -1 = usa skills durante perseguição e combate
+UseAttackSkill           = 1     -- 1 = ativa habilidades ofensivas
+OpportunisticTargeting   = 0     -- 1 = troca de alvo por inimigo mais próximo
+DoNotChase               = 0     -- 1 = não persegue inimigos
+UseDanceAttack           = 0     -- 1 = ativa dance attack
+SuperPassive             = 0     -- 1 = modo totalmente passivo
+AttackLastHPSP           = 80    -- HP/SP mínimo para alvos TACT_ATTACK_LAST
+UseIdleWalk              = 0     -- Modo de caminhada ociosa (0 = desativado)
+IdleWalkSP               = 80    -- SP mínimo (%) para caminhada ociosa
+IdleWalkDistance         = 4     -- Distância da caminhada ociosa
+RelativeRoute            = 1     -- 1 = rota relativa ao dono
+FleeHP                   = 0     -- HP (%) abaixo do qual foge/faz kiting
+
+-- Controle de KS (Kill Steal)
+-- 0 = Desativado (respeita proteção contra KS)
+-- 1 = Ativado no padrão (KS_ALWAYS em MyTact[0])
+-- 2 = Ativado globalmente (ignora proteção contra KS em todos os monstros)
+AllowKS                  = 0
+
+-- ==================================================================
+-- Opções de Habilidades Ofensivas e AoE
+-- ==================================================================
+AttackSkillReserveSP     = 0     -- SP reservado antes de usar skills ofensivas
+AutoMobMode              = 2     -- 0 = off, 1 = só mobs agressivos, 2 = todos os mobs
+AutoMobCount             = 2     -- Qtd. mínima de monstros para disparar skill em área
+AutoComboMode            = 1
+AutoComboSkill           = 0
+AutoComboSpheres         = 10
+UseAutoPushback          = 0     -- 1 = empurra monstros próximos (Flecha Repulsora / Armadilha)
+AutoPushbackThreshold    = 2     -- Distância (células) para ativar empurrão
+UseHomunSSkillChase      = 1
+UseHomunSSkillAttack     = 1
+AutoSkillDelay           = 400   -- Atraso mínimo (ms) entre conjurações
+AutoSkillLimit           = 100   -- Limite padrão de skills por alvo
+AoEMaximizeTargets       = 1     -- 1 = escolhe o melhor alvo/célula para habilidades em área
+AoEReserveSP             = 0
+AoEFixedLevel            = 0
+CastTimeRatio            = .80   -- Proporção do tempo de conjuração variável
+ReapplyAttackDebuff      = 1     -- 1 = reaplica debuffs em lutas longas
+AttackDebuffReapplyDelay = 0     -- 0 = usa a duração padrão da skill
+
+-- ==================================================================
+-- Opções de Buffs Automáticos (0=off, 1=ocioso, 2=berserk, 3=ASAP)
+-- ==================================================================
+UseDefensiveBuff         = 1     -- Bloqueio / Aparar Golpe / Escudo Refletor
+UseOffensiveBuff         = 1     -- Rapidez com Lança / Espada / Arco
+UseProvokeOwner          = 1     -- Provocar no dono
+UseProvokeSelf           = 0     -- Provocar em si mesmo
+UseSacrificeOwner        = 0     -- Redenção no dono
+UseAutoMag               = 0     -- Magnificat automático (Arqueiro Nv. 4)
+UseAutoSight             = 1     -- Chama Reveladora automática
+DefensiveBuffOwnerHP     = 0     -- HP (%) do dono para buff defensivo (0 = ignora limite de HP)
+DefensiveBuffOwnerMobbed = 0     -- Qtd. mínima de mobs no dono para buff defensivo
+ProvokeOwnerMobbed       = 0
+UseBlessingOwner         = 1     -- Bênção no dono
+UseBlessingSelf          = 0     -- Bênção em si mesmo
+UseIncAgiSelf            = 0     -- Aumentar Agilidade em si mesmo
+UseIncAgiOwner           = 1     -- Aumentar Agilidade no dono
+UseKyrieSelf             = 0     -- Kyrie Eleison em si mesmo
+UseKyrieOwner            = 0     -- Kyrie Eleison no dono
+
+-- ==================================================================
+-- Movimentação e Posicionamento
+-- ==================================================================
+FollowStayBack           = 2
+StationaryAggroDist      = 12
+MobileAggroDist          = 7
+StationaryMoveBounds     = 14
+MobileMoveBounds         = 9
+DoNotUseRest             = 0
+RestXOff                 = -2
+RestYOff                 = 0
+MoveSticky               = 0
+MoveStickyFight          = 0
+DoNotAttackMoving        = 0
+
+-- ==================================================================
+-- Opções de Kiting
+-- ==================================================================
+KiteMonsters             = 0
+KiteBounds               = 10
+KiteStep                 = 5
+KiteParanoidStep         = 2
+KiteThreshold            = 3
+KiteParanoidThreshold    = 2
+KiteParanoid             = 0
+ForceKite                = 0
+
+-- ==================================================================
+-- Comportamento em Standby (Ctrl+T)
+-- ==================================================================
+DefendStandby            = 0
+StickyStandby            = 1
+
+-- ==================================================================
+-- Temporizadores e Modo Berserk
+-- ==================================================================
+SpawnDelay               = 1000
+AttackTimeLimit          = 10000
+ChaseSPPause             = 0
+ChaseSPPauseSP           = 0
+ChaseSPPauseTime         = 0
+UseBerserkMobbed         = 0
+UseBerserkSkill          = 0
+UseBerserkAttack         = 0
+Berserk_SkillAlways      = 0
+Berserk_Dance            = 0
+Berserk_IgnoreMinSP      = 0
+
+-- ==================================================================
+-- Opções Diversas
+-- ==================================================================
+StandbyFriending         = 1
+MirAIFriending           = 1
+TankMonsterLimit         = 4
+AssumeHomun              = 1     -- 1 = reconhece automaticamente o homúnculo do mesmo dono como amigo
+AutoDetectPlant          = 1     -- 1 = detecta automaticamente plantas/monstros imóveis
+RescueOwnerLowHP         = 0
+AttackLastFullSP         = 0
+PVPmode                  = 0
+LagReduction             = 0
+LiveMobID                = 0
+LastSavedDate            = "27/11/2026 00:00:00"

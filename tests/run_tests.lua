@@ -1,0 +1,544 @@
+---------------------------------------------------------------------
+-- AureumAI - Suíte de Testes Automatizados (tests/run_tests.lua)
+-- Execução: lua5.1 tests/run_tests.lua (a partir da raiz do projeto)
+---------------------------------------------------------------------
+
+local passed = 0
+local failed = 0
+
+local function verificar(nome, condicao, detalhe)
+	if condicao then
+		passed = passed + 1
+		print("  [OK] " .. nome)
+	else
+		failed = failed + 1
+		print("  [FALHA] " .. nome .. (detalhe and (" -> " .. tostring(detalhe)) or ""))
+	end
+end
+
+-- ==================================================================
+-- 1. Verificação de compatibilidade com Lua 5.0 (sem #, %, gmatch, ...)
+-- ==================================================================
+print("\n=== 1. Compatibilidade Lua 5.0 e Sintaxe ===")
+local arquivosLua = {
+	"USER_AI/AI_main.lua",
+	"USER_AI/H_Config.lua",
+	"USER_AI/H_Tactics.lua",
+	"USER_AI/H_Extra.lua",
+	"USER_AI/M_Config.lua",
+	"USER_AI/M_Tactics.lua",
+	"USER_AI/M_Extra.lua",
+	"presets/Dieter_MVP_Config.lua",
+	"presets/Sera_Suporte_Config.lua",
+	"presets/Eira_Ofensivo_Config.lua",
+	"presets/Bayeri_Tank_Config.lua",
+	"presets/Eleanor_Combo_Config.lua",
+}
+
+local function removerComentariosEStrings(conteudo)
+	conteudo = string.gsub(conteudo, "%-%-%[%[.-%]%]", "")
+	conteudo = string.gsub(conteudo, "%-%-[^\n]*", "")
+	conteudo = string.gsub(conteudo, '"[^"\\\n]*"', '""')
+	return conteudo
+end
+
+for _, caminho in ipairs(arquivosLua) do
+	local fn, err = loadfile(caminho)
+	verificar("Sintaxe válida: " .. caminho, fn ~= nil, err)
+	local f = io.open(caminho, "r")
+	if f then
+		local texto = f:read("*a")
+		f:close()
+		local limpo = removerComentariosEStrings(texto)
+		local temHash = string.find(limpo, "#[%w_]") ~= nil
+		local temMod = string.find(limpo, "%%") ~= nil
+		local temGmatch = string.find(limpo, "string%.gmatch") ~= nil
+		verificar("Compatível com Lua 5.0: " .. caminho, (not temHash) and (not temMod) and (not temGmatch))
+	end
+end
+
+-- ==================================================================
+-- 2. Ambiente simulado do cliente Ragnarok Online + base AzzyAI 1.56
+-- ==================================================================
+print("\n=== 2. Testes Funcionais e de Regressão ===")
+
+local tick = 10000
+local actions = {}
+local actors_db = {}
+local skill_ranges = {}
+local modtwro_calls = 0
+
+function TraceAI(s) end
+function GetTick() return tick end
+function MoveToOwner(id) table.insert(actions, {"MoveToOwner", id}) end
+function Move(id, x, y) table.insert(actions, {"Move", id, x, y}) end
+function Attack(id, target) table.insert(actions, {"Attack", id, target}) end
+function SkillObject(id, lvl, skill, target) table.insert(actions, {"SkillObject", id, lvl, skill, target}) end
+function SkillGround(id, lvl, skill, x, y) table.insert(actions, {"SkillGround", id, lvl, skill, x, y}) end
+function GetMsg(id) return {0} end
+function GetResMsg(id) return {0} end
+function GetActors()
+	local list = {}
+	for id, _ in pairs(actors_db) do
+		table.insert(list, id)
+	end
+	return list
+end
+function IsMonster(id)
+	local a = actors_db[id]
+	return (a and a.isMonster) or 0
+end
+
+-- Constantes essenciais do AzzyAI (Const_.lua / H_SkillList.lua)
+V_OWNER, V_POSITION, V_TYPE, V_MOTION, V_ATTACKRANGE = 0, 1, 2, 3, 4
+V_TARGET, V_SKILLATTACKRANGE, V_HOMUNTYPE, V_HP, V_SP = 5, 6, 7, 8, 9
+V_MAXHP, V_MAXSP, V_MERTYPE = 10, 11, 12
+V_POSITION_APPLY_SKILLATTACKRANGE, V_SKILLATTACKRANGE_LEVEL = 13, 14
+
+LIF, AMISTR, FILIR, VANILMIRTH = 1, 2, 3, 4
+EIRA, BAYERI, SERA, DIETER, ELEANOR = 48, 49, 50, 51, 52
+
+MOTION_STAND, MOTION_MOVE, MOTION_ATTACK, MOTION_DEAD = 0, 1, 2, 3
+MOTION_DAMAGE, MOTION_SIT, MOTION_SKILL, MOTION_CASTING, MOTION_ATTACK2 = 4, 6, 7, 8, 9
+MotionClassLU = {[0]=0,[1]=1,[2]=3,[3]=-1,[4]=2,[6]=0,[7]=4,[8]=5,[9]=3}
+FriendAttack = {[MOTION_ATTACK]=1,[MOTION_ATTACK2]=1,[MOTION_SKILL]=1,[MOTION_CASTING]=1}
+
+NONE_CMD, MOVE_CMD, STOP_CMD, ATTACK_OBJECT_CMD, ATTACK_AREA_CMD = 0, 1, 2, 3, 4
+PATROL_CMD, HOLD_CMD, SKILL_OBJECT_CMD, SKILL_AREA_CMD, FOLLOW_CMD = 5, 6, 7, 8, 9
+
+MAIN_ATK, S_ATK, DEBUFF_ATK, MOB_ATK, COMBO_ATK, MINION_ATK, GRAPPLE_ATK = 0, 1, 2, 3, 4, 5, 6
+
+TACT_BASIC, TACT_SKILL, TACT_KITE, TACT_CAST, TACT_PUSHBACK = 1, 2, 3, 4, 5
+TACT_DEBUFF, TACT_SKILLCLASS, TACT_RESCUE, TACT_SP, TACT_SNIPE = 6, 7, 8, 9, 10
+TACT_KS, TACT_WEIGHT, TACT_CHASE = 11, 12, 13
+
+TACT_TANKMOB, TACT_TANK, TACT_IGNORE = -2, -1, 0
+TACT_ATTACK_L, TACT_ATTACK_M, TACT_ATTACK_H = 2, 3, 4
+TACT_REACT_L, TACT_REACT_M, TACT_REACT_H, TACT_REACT_SELF = 5, 7, 8, 9
+TACT_SNIPE_L, TACT_SNIPE_M, TACT_SNIPE_H = 10, 11, 12
+TACT_ATK_L_REACT_M, TACT_ATTACK_LAST, TACT_ATTACK_TOP = 13, 14, 15
+
+SKILL_NEVER, SKILL_ALWAYS = 0, 100
+KITE_NEVER, KITE_REACT, KITE_ALWAYS = 0, 1, 2
+CAST_PASSIVE, CAST_REACT, CAST_REACT_ANY = 0, 1, 9
+CAST_REACT_MAIN, CAST_REACT_S, CAST_REACT_MOB, CAST_REACT_DEBUFF, CAST_REACT_MINION = 10, 11, 12, 13, 15
+PUSH_NEVER, PUSH_SELF, PUSH_FRIEND = 0, 1, 2
+DEBUFF_NEVER, DEBUFF_ANY_C, DEBUFF_ANY_A, DEBUFF_ASH_A = 0, -1, 1, 8043
+CLASS_BOTH, CLASS_OLD, CLASS_S, CLASS_MOB, CLASS_COMBO_1, CLASS_COMBO_2 = -1, 0, 1, 2, 3, 4
+CLASS_MINION, CLASS_GRAPPLE, CLASS_GRAPPLE_1, CLASS_GRAPPLE_2, CLASS_MIN_OLD, CLASS_MIN_S = 5, 6, 7, 8, 9, 10
+RESCUE_NEVER, RESCUE_FRIEND, RESCUE_RETAINER, RESCUE_SELF, RESCUE_OWNER, RESCUE_ALL = 0, 1, 2, 3, 4, 5
+KS_POLITE, KS_NEVER, KS_ALWAYS = -1, 0, 1
+SNIPE_DISABLE, SNIPE_OK = 0, 1
+CHASE_NORMAL, CHASE_ALWAYS, CHASE_NEVER, CHASE_CLEVER = -1, 0, 1, 2
+FRIEND, RETAINER, PKFRIEND = 1, 2, 3
+
+IDLE_ST, FOLLOW_ST, CHASE_ST, ATTACK_ST, MOVE_CMD_ST = 0, 1, 2, 3, 4
+STOP_CMD_ST, ATTACK_OBJECT_CMD_ST, ATTACK_AREA_CMD_ST, PATROL_CMD_ST, HOLD_CMD_ST = 5, 6, 7, 8, 9
+SKILL_OBJECT_CMD_ST, SKILL_AREA_CMD_ST, FOLLOW_CMD_ST = 10, 11, 12
+IDLEWALK_ST, ORBITWALK_ST, REST_ST, TANKCHASE_ST, TANK_ST = 100, 101, 102, 103, 104
+PROVOKE_ST, FRIEND_CROSS_ST, FRIEND_CIRCLE_ST, MOVE_CMD_HOLD_ST = 105, 106, 107, 108
+
+HLIF_HEAL, HLIF_AVOID, HAMI_CASTLE, HAMI_DEFENCE, HFLI_MOON, HVAN_CAPRICE, HVAN_CHAOTIC = 8001, 8002, 8005, 8006, 8009, 8013, 8014
+MH_SUMMON_LEGION, MH_NEEDLE_OF_PARALYZE, MH_POISON_MIST, MH_PAIN_KILLER = 8018, 8019, 8020, 8021
+MH_ERASER_CUTTER, MH_XENO_SLASHER, MH_STYLE_CHANGE = 8024, 8025, 8027
+MH_SONIC_CRAW, MH_SONIC_CLAW, MH_SILVERVEIN_RUSH, MH_MIDNIGHT_FRENZY = 8028, 8028, 8029, 8030
+MH_STAHL_HORN, MH_STEINWAND, MH_HEILIGE_STANGE = 8031, 8033, 8034
+MH_TINDER_BREAKER, MH_CBC, MH_EQC = 8036, 8037, 8038
+MH_LAVA_SLIDE, MH_PYROCLASTIC, MH_VOLCANIC_ASH = 8041, 8042, 8043
+ML_BRANDISH, MA_SHOWER, MA_SHARPSHOOTING, MS_BOWLINGBASH, MER_MAGNIFICAT = 8217, 8208, 8215, 8203, 8222
+
+SkillInfo = {}
+SkillInfo[HAMI_DEFENCE] = {"Fortaleza",{0,0,0,0,0},{20,25,30,35,40},{0,0,0,0,0},{0,0,0,0,0},{1000,1000,1000,1000,1000},0,{38000,33000,30000,30000,30000}}
+SkillInfo[MH_LAVA_SLIDE] = {"Lava Slide",{7,7,7,7,7,7,7,7,7,7},{40,45,50,55,60,65,70,75,80,85},{1000,1000,1000,1000,1000,1000,1000,1000,1000,1000},{5000,5000,5000,4500,4500,4500,4000,4000,4000,3500},{1000,1000,1000,1000,1000,1000,1000,1000,1000,1000},2,{8000,10000,12000,14000,16000,18000,20000,22000,24000,26000},{5000,5000,5000,5000,5000,5000,5000,5000,5000,5000}}
+SkillInfo[MH_VOLCANIC_ASH] = {"Volcanic Ash",{7,7,7,7,7},{60,65,70,75,80},{1000,1000,1000,1000,1000},{4000,3500,3000,2500,2000},{1000,1000,1000,1000,1000},2,{12000,14000,16000,18000,20000}} -- propositalmente sem [9] como no upstream!
+SkillInfo[MH_HEILIGE_STANGE] = {"Heilige Stange",{9,9,9,9,9},{60,68,76,84,100},{1800,1600,1400,1200,1000},{200,400,600,800,1000},{5000,5000,5000,5000,5000},1,{0,0,0,0,0},{0,0,0,0,0}}
+SkillInfo[MH_PAIN_KILLER] = {"Painkiller",{1,1,1,1,1},{48,52,56,60,64},{1200,1000,800,600,400},{1000,1200,1400,1600,1800},{1000,1000,1000,1000,1000},1,{59000,59000,59000,59000,59000}}
+
+SkillAOEInfo = {}
+SkillAOEInfo[MH_LAVA_SLIDE] = {{7,7,7,7,7,7,7,7,7,7},0}
+SkillAOEInfo[MH_VOLCANIC_ASH] = {{3,3,3,3,3},0}
+SkillAOEInfo[MH_HEILIGE_STANGE] = {{3,3,3,3,5},0}
+
+-- Globais do AzzyAI
+LastAITime, MyState, MyPState, MyEnemy, MyPEnemy = 0, IDLE_ST, 0, 0, 0
+MyDestX, MyDestY, MyMoveX, MyMoveY, MyPatrolX, MyPatrolY = 0, 0, 0, 0, 0, 0
+MyID, MySkill, MySkillLevel, MyPSkill, MyPSkillLevel, MyPMode = 0, 0, 0, 0, 0, 0
+MySpheres, LastAIDelay, MyMaxSP, MyLastSP, ReserveSP = 0, 0, 0, 0, 0
+MyASAPBuffs = {0,0,0,0,0,0,0,0,0,0}
+MyPosX, MyPosY = {0,0,0,0,0,0,0,0,0,0}, {0,0,0,0,0,0,0,0,0,0}
+OwnerPosX, OwnerPosY = {0,0,0,0,0,0,0,0,0,0}, {0,0,0,0,0,0,0,0,0,0}
+EnemyPosX, EnemyPosY = {0,0,0,0,0,0,0,0,0,0}, {0,0,0,0,0,0,0,0,0,0}
+MyMotions = {0,0,0,0,0,0,0,0,0,0}
+MyStates = {-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1}
+MyEnemies = {-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1}
+SeraLegionBugHist, SeraLegionTotalHist = {0,0,0,0,0}, {0,0,0,0,0}
+SkillFailCount = {0,0,0,0,0,0,0,0,0,0,0,0,0}; SkillFailCount[-1] = 0
+SkillRetryLimit = {4,4,4,3,3,3,3,0,2,2,3,3,3}; SkillRetryLimit[-1] = 2
+PKFriendsTimeout = {}; AshTimeout = {0,0,0}; RegenTick = {0,{0,0,0}}
+QuickenTimeout, GuardTimeout, MagTimeout, SightTimeout = 0, 0, 0, 0
+SOffensiveTimeout, SDefensiveTimeout, SOwnerBuffTimeout = 0, 0, 0
+ProvokeOwnerTimeout, ProvokeSelfTimeout, SacrificeTimeout = 0, 0, 0
+OffensiveOwnerTimeout, DefensiveOwnerTimeout, OtherOwnerTimeout = 0, 0, 0
+SteinWandTimeout, AutoSkillTimeout, AttackTimeout, AutoSkillCastTimeout = 0, 0, 0, 0
+TankHitTimeout, SkillObjectCMDTimeout, AIInitTick = 0, 0, 0
+IdleWalkTries, RouteWalkDirection, KiteDestX, KiteDestY = 0, 1, 0, 0
+MyStart, MySkillUsedCount, ChaseGiveUpCount, AttackGiveUpCount = 0, 0, 0, 0
+ChaseDebuffUsed, AttackDebuffUsed, FollowTryCount, FastChangeCount = 0, 0, 0, 0
+MyAttackStanceX, MyAttackStanceY, NeedToDoAutoFriend, ShouldStandby = 0, 0, 0, 0
+BypassKSProtect, MercType, ReturnToMoveHold, TankMonsterCount = 0, 0, 0, 0
+ReturnToState, NewFriendX, NewFriendY, FriendMotionTime = 0, 0, 0, 0
+FriendCircleIter, FriendCircleTimeout, DoneInit, AtkPosbugFixTimeout = 0, 0, 0, 0
+EleanorMode, LastAITime_ART, StickyX, StickyY = 0, 0, 0, 0
+CastSkill, CastSkillLevel, CastSkillMode, CastSkillTime, CastSkillState = 0, 0, 0, 0, 0
+LastSPTime, LastMovedTime, SteinWandPauseTime = 0, 0, 0
+MyBuffSPCosts, MyBuffSPCost, LagReductionCD, AllTargetUnreachable = {}, 0, 0, 0
+Actors, Players, Monsters, Targets, Summons, Retainers = {}, {}, {}, {}, {}, {}
+IsActive, AAIActors, MobID, TakenCells, Unreachable = {}, {}, {}, {}, {}
+MyFriends, MyAvoid, MyRoute, MyPVPTact, BasicDebuffs = {}, {}, {}, {[0]={0,0,0,0,0,0,0,0,0,0,0,0,0}}, {}
+LogEnable = {["AAI_ERROR"]=0,["AAI_SKILLFAIL"]=0}
+MagicNumber, MagicNumber2 = 42000, 100000
+ChaseGiveUp, AttackGiveUp, FollowTryPanic, SphereTrackFactor, SkillObjectCMDLimit = 6, 10, 3, 3, 12
+FastChange_C2I, FastChange_C2A, FastChange_A2C, FastChange_A2I, FastChange_I2C, FastChange_F2I, FastChangeLimit = 1, 1, 1, 0, 0, 0, 1
+AttackDebuffLimit, NewAutoFriend, KSMercHomun, AggressiveRelogTracking = 1, 1, 0, 0
+ConfigPath, AggressiveRelogPath, TypeString = "/tmp/aureumai_test/", "/tmp/aureumai_test/", "H"
+
+-- Stubs auxiliares mínimos do AzzyUtil.lua / Stubs.lua
+List = {}
+function List.new() return {first=0, last=-1} end
+function List.pushright(l, v) l.last=l.last+1; l[l.last]=v end
+function List.popleft(l) if l.first > l.last then return nil end local v=l[l.first]; l[l.first]=nil; l.first=l.first+1; return v end
+function List.clear(l) l.first=0; l.last=-1 end
+function List.size(l) return l.last - l.first + 1 end
+
+function OnInit() end
+function OnAIstart() end
+function OnAImiddle() end
+function OnAIEnd() end
+function OnIdleTasks() return 0 end
+function OnAttackStart() return 0 end
+function OnChaseStart() return 0 end
+function OnAutoBuffs() return 1 end
+function OnFailUnknownMode() end
+function logappend() end
+function modulo(a,b) return a - math.floor(a/b)*b end
+function absceil(x) if x>0 then return math.ceil(x) else return math.floor(x) end end
+function formatpos(x,y) return tostring(x)..","..tostring(y) end
+function FormatSkill(s,l) return tostring(s).."("..tostring(l)..")" end
+function FormatMotion(m) return tostring(m) end
+function modtwroSend() modtwro_calls = modtwro_calls + 1 end
+function UpdateFriends() end
+function KiteOK() return 0 end
+function DiagonalDist(d) return d end
+
+function GetV(what, id, skill, level)
+	local a = actors_db[id]
+	if what == V_OWNER then return a and a.owner or 0
+	elseif what == V_POSITION then if not a then return -1,-1 end return a.x, a.y
+	elseif what == V_MOTION then return a and a.motion or 0
+	elseif what == V_ATTACKRANGE then return a and a.range or 1
+	elseif what == V_TARGET then return a and a.target or 0
+	elseif what == V_SKILLATTACKRANGE or what == V_SKILLATTACKRANGE_LEVEL then return skill_ranges[skill] or 1
+	elseif what == V_HOMUNTYPE then return a and a.homunType or 0
+	elseif what == V_HP then return a and a.hp or 1000
+	elseif what == V_SP then return a and a.sp or 1000
+	elseif what == V_MAXHP then return a and a.maxhp or 1000
+	elseif what == V_MAXSP then return a and a.maxsp or 1000
+	elseif what == V_MERTYPE then return a and a.merType or nil
+	end
+	return 0
+end
+
+function IsHomun(id) return (GetV(V_MERTYPE,id) == nil) and 1 or 0 end
+function GetMerType() return 0 end
+function IsPlayer(id) return (id ~= nil and id > MagicNumber2) and 1 or 0 end
+function IsFriend(id) return (id == GetV(V_OWNER,MyID) or MyFriends[id] == FRIEND or MyFriends[id] == RETAINER) and 1 or 0 end
+function IsFriendOrSelf(id) return (id == MyID or IsFriend(id) == 1) and 1 or 0 end
+function GetTargetClass(id) if id==MyID then return 1 elseif IsFriend(id)==1 then return 2 elseif id==0 then return 0 else return -2 end end
+function HPPercent(id) return math.floor(100 * GetV(V_HP,id) / math.max(1,GetV(V_MAXHP,id))) end
+function SPPercent(id) return math.floor(100 * GetV(V_SP,id) / math.max(1,GetV(V_MAXSP,id))) end
+function GetDistance(x1,y1,x2,y2) return math.floor(math.sqrt((x1-x2)^2+(y1-y2)^2)) end
+function GetDistanceP(x1,y1,x2,y2) return GetDistance(x1,y1,x2,y2) end
+function GetDistance2(id1,id2) local x1,y1=GetV(V_POSITION,id1); local x2,y2=GetV(V_POSITION,id2); if x1==-1 or x2==-1 then return -1 end return GetDistance(x1,y1,x2,y2) end
+function GetDistanceA(id1,id2) local x1,y1=GetV(V_POSITION,id1); local x2,y2=GetV(V_POSITION,id2); if x1==-1 or x2==-1 then return 999 end return GetDistance(x1,y1,x2,y2) end
+function GetDistance3(id1,id2) local x1,y1=GetV(V_POSITION,id1); local x2,y2=GetV(V_POSITION,id2); if x1==-1 or x2==-1 then return -1 end return math.sqrt((x1-x2)^2+(y1-y2)^2) end
+function GetDistanceAP(id1,x2,y2) local x1,y1=GetV(V_POSITION,id1); if x1==-1 or x2==-1 then return 999 end return GetDistance(x1,y1,x2,y2) end
+function GetDistanceAR(id1,id2) local x1,y1=GetV(V_POSITION,id1); local x2,y2=GetV(V_POSITION,id2); if x1==-1 or x2==-1 then return 999 end return math.max(math.abs(x1-x2),math.abs(y1-y2)) end
+function GetDistanceAPR(id1,x2,y2) local x1,y1=GetV(V_POSITION,id1); if x1==-1 or x2==-1 then return 999 end return math.max(math.abs(x1-x2),math.abs(y1-y2)) end
+function GetDistanceRect(id1,id2) return GetDistanceAR(id1,id2) end
+function GetDistanceFromOwner(id) return GetDistance2(GetV(V_OWNER,id),id) end
+function GetMoveBounds() return StationaryMoveBounds end
+function GetAggroDist() return StationaryAggroDist end
+function IsOutOfSight(id1,id2) local x1,y1=GetV(V_POSITION,id1); local x2,y2=GetV(V_POSITION,id2); return (x1==-1 or x2==-1 or math.max(math.abs(x1-x2),math.abs(y1-y2)) > 20) end
+function GetSkillInfo(skill,info,level)
+	if SkillInfo[skill] and SkillInfo[skill][info] then
+		local t = SkillInfo[skill][info]
+		if type(t) == "table" then return t[level] or 0 else return t end
+	end
+	return 0
+end
+function AttackRange(myid,skill,level)
+	if skill == nil or skill == 0 then return GetV(V_ATTACKRANGE,myid) end
+	return GetSkillInfo(skill,2,level)
+end
+function IsInAttackSight(myid,target,skill,level)
+	if skill == nil then skill, level = MySkill, MySkillLevel end
+	return GetDistanceA(myid,target) <= AttackRange(myid,skill,level)
+end
+function AdjustOpp(x,y,ox,oy) return x + 2*(ox-x), y + 2*(oy-y) end
+function Closest(myid,ox,oy,range) return ox,oy end
+function AdjustStandPoint(x,y) return x,y end
+function GetStandPoint(myid,target,skill,level,alt) local tx,ty=GetV(V_POSITION,target); return tx-1, ty end
+function BetterMoveToOwner(myid,r) MoveToOwner(myid) end
+function BetterMoveToOwnerXY(myid,r) local ox,oy=GetV(V_POSITION,GetV(V_OWNER,myid)); return ox+1,oy end
+function BetterMoveToLoc(myid,r,x,y) Move(myid,x,y) end
+function BetterMoveToLocXY(myid,r,x,y) return x,y end
+function IsToRight() return 0 end
+function GetDanceCell(x,y) return x+1,y end
+function GetAggroCount() local c=0; for k,v in pairs(Targets) do if v[2]>0 then c=c+1 end end return c end
+function GetTact(t,m)
+	local e = GetV(V_HOMUNTYPE,m)
+	local entry = MyTact[e] or MyTact[0]
+	local v = entry[t]
+	if t == TACT_SP and v == -1 then return AttackSkillReserveSP end
+	if t == TACT_CHASE then
+		if v == CHASE_ALWAYS then return 0 elseif v == CHASE_NEVER then return 1 else return DoNotChase end
+	end
+	return v
+end
+function GetPVPTact() return 0 end
+function IsRescueTarget() return 0 end
+function GetGuardSkill(id) return (OldHomunType == AMISTR) and HAMI_DEFENCE or 0, AmiBulwarkLevel end
+function GetQuickenSkill() return 0,0 end
+function GetProvokeSkill() return 0,0 end
+function GetSacrificeSkill() return 0,0 end
+function GetOffensiveOwnerSkill() return 0,0,0 end
+function GetDefensiveOwnerSkill() return 0,0,0 end
+function GetOtherOwnerSkill() return 0,0,0 end
+function GetSOffensiveSkill() return 0,0,0 end
+function GetSDefensiveSkill() return 0,0,0 end
+function GetSOwnerBuffSkill() return 0,0,0 end
+function GetHealingSkill() return 0,0 end
+function GetPushbackSkill() return 0,0 end
+function GetAtkSkill() return 0,0 end
+function GetSAtkSkill() return 0,0 end
+function GetComboSkill() return 0,0 end
+function GetGrappleSkill() return 0,0 end
+function GetMinionSkill() return 0,0 end
+function GetMobSkill(id)
+	if GetV(V_HOMUNTYPE,id)==DIETER and UseDieterLavaSlide==1 and LavaSlideMode==0 then
+		return MH_LAVA_SLIDE, DieterLavaSlideLevel
+	end
+	return 0,0
+end
+function GetSightOrAoE(id)
+	if GetV(V_HOMUNTYPE,id)==DIETER and UseDieterLavaSlide==1 and LavaSlideMode~=0 then
+		return MH_LAVA_SLIDE, DieterLavaSlideLevel, LavaSlideMode
+	end
+	return 0,0,0
+end
+function GetDebuffSkill(id)
+	if GetV(V_HOMUNTYPE,id)==DIETER and UseDieterVolcanicAsh==1 then
+		return MH_VOLCANIC_ASH, 5
+	end
+	return 0,0
+end
+function GetTargetedSkills(id)
+	local ms,ml = GetMobSkill(id)
+	local ds,dl = GetDebuffSkill(id)
+	return {{MAIN_ATK,0,0},{S_ATK,0,0},{COMBO_ATK,0,0},{GRAPPLE_ATK,0,0},{MOB_ATK,ms,ml},{DEBUFF_ATK,ds,dl},{MINION_ATK,0,0}}
+end
+function DoSkill(skill,level,target,mode,targx,targy)
+	local tmode = GetSkillInfo(skill,7)
+	if tmode == 0 then
+		SkillObject(MyID,level,skill,MyID)
+	elseif tmode == 1 then
+		SkillObject(MyID,level,skill,target)
+	elseif tmode == 2 then
+		local x,y = targx, targy
+		if x == nil then x,y = GetV(V_POSITION,target) end
+		SkillGround(MyID,level,skill,x,y)
+	end
+	AutoSkillCastTimeout = tick + AutoSkillDelay
+	AutoSkillTimeout = tick + AutoSkillDelay + 500
+end
+
+-- Carrega os arquivos do AureumAI (USER_AI/)
+dofile("USER_AI/H_Config.lua")
+dofile("USER_AI/H_Tactics.lua")
+dofile("USER_AI/AI_main.lua")
+dofile("USER_AI/H_Extra.lua")
+
+-- Verificações de versão e integridade das táticas
+verificar("MainVersion compatível com AzzyAI 1.56", string.gfind(MainVersion, "%d.%d%d")() == "1.56")
+
+local hCount, hValid = 0, true
+for k, v in pairs(MyTact) do
+	hCount = hCount + 1
+	for i = 1, 13 do
+		if v[i] == nil then hValid = false end
+	end
+end
+verificar("H_Tactics.lua possui 75 entradas válidas (13 campos cada)", hCount == 75 and hValid)
+
+-- Setup de atores: Dono, Outro Jogador, Dieter e MVP Lorde Seyren (1646)
+local OWNER, OTHER_PLAYER, DIETER_ID, MVP_ID = 200001, 200002, 10001, 50001
+actors_db[OWNER] = {x=100, y=100, motion=MOTION_STAND, hp=10000, maxhp=10000, sp=1000, maxsp=1000, isMonster=0}
+actors_db[OTHER_PLAYER] = {x=108, y=100, motion=MOTION_ATTACK, target=MVP_ID, isMonster=0}
+actors_db[DIETER_ID] = {owner=OWNER, x=101, y=100, motion=MOTION_STAND, range=1, hp=10000, maxhp=10000, sp=900, maxsp=1000, homunType=DIETER, isMonster=0}
+actors_db[MVP_ID] = {x=102, y=100, motion=MOTION_STAND, hp=50000, maxhp=50000, homunType=1646, target=OTHER_PLAYER, isMonster=1}
+skill_ranges[MH_LAVA_SLIDE] = 1 -- simula cliente clássico que retorna alcance 1
+skill_ranges[MH_VOLCANIC_ASH] = 7
+
+-- Teste 1: doInit, Lava Slide workaround, Volcanic Ash [9] patch, UseSmartBulwark e LagReduction=0
+AI(DIETER_ID)
+verificar("doInit concluído com sucesso", DoneInit == 1)
+verificar("Workaround Dieter Lava Slide preservado quando alcance == 1", UseDieterLavaSlide == 1)
+verificar("SkillInfo[MH_VOLCANIC_ASH][9] corrigido automaticamente", SkillInfo[MH_VOLCANIC_ASH][9] ~= nil)
+verificar("LagReduction=0 não chama modtwroSend()", modtwro_calls == 0)
+
+local usouBulwark = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == HAMI_DEFENCE then usouBulwark = true end
+end
+verificar("UseSmartBulwark conjura HAMI_DEFENCE no Amistr/Dieter", usouBulwark)
+
+-- Teste 2: AllowKS (0 = desativado, 1 = padrão, 2 = global inclusive MVP)
+AllowKS = 0; DoneInit = 0; doInit(DIETER_ID)
+verificar("AllowKS=0 aplica KS_NEVER na tática padrão", MyTact[0][TACT_KS] == KS_NEVER)
+verificar("AllowKS=0 bloqueia KS em MVP alvejado por outro jogador", IsNotKS(DIETER_ID, MVP_ID) == 0)
+
+AllowKS = 1; DoneInit = 0; doInit(DIETER_ID)
+verificar("AllowKS=1 aplica KS_ALWAYS na tática padrão", MyTact[0][TACT_KS] == KS_ALWAYS)
+verificar("AllowKS=1 respeita KS_NEVER em MVP", IsNotKS(DIETER_ID, MVP_ID) == 0)
+
+AllowKS = 2; DoneInit = 0; doInit(DIETER_ID)
+verificar("AllowKS=2 libera KS globalmente (inclusive MVPs)", MyTact[1646][TACT_KS] == KS_ALWAYS and IsNotKS(DIETER_ID, MVP_ID) == 1)
+
+-- Teste 3: Dieter em MVP -> Volcanic Ash + Lava Slide + Reaplicação periódica de Volcanic Ash
+actors_db[MVP_ID].target = OWNER
+GuardTimeout = tick + 60000
+AutoSkillTimeout = 0
+actions = {}
+tick = 15000
+AI(DIETER_ID) -- seleciona MVP e inicia combate
+tick = 15200
+AutoSkillTimeout = 0
+AI(DIETER_ID) -- primeiro ataque: Cinzas Vulcânicas
+local usouAsh1 = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillGround" and a[4] == MH_VOLCANIC_ASH then usouAsh1 = true end
+end
+verificar("Dieter conjura Cinzas Vulcânicas (Volcanic Ash) no MVP", usouAsh1)
+
+actions = {}
+tick = 20000 -- 4.8s depois (dentro da duração de 20s): deve usar Lava Slide
+AutoSkillTimeout = 0
+AI(DIETER_ID)
+local usouLava = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillGround" and a[4] == MH_LAVA_SLIDE then usouLava = true end
+end
+verificar("Dieter conjura Errupção de Magma (Lava Slide) após debuff", usouLava)
+
+actions = {}
+tick = 36000 -- >20s depois da 1ª Cinzas Vulcânicas em combate ativo: deve reaplicar automaticamente!
+AttackTimeout = tick + 20000
+AutoSkillTimeout = 0
+AI(DIETER_ID)
+local reaplicouAsh = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillGround" and a[4] == MH_VOLCANIC_ASH then reaplicouAsh = true end
+end
+verificar("ReapplyAttackDebuff reaplica Cinzas Vulcânicas em MVP longo", reaplicouAsh)
+
+-- Teste 4: GetBestAoECoord (Soma de Prefixos 2D em H_Extra.lua)
+actors_db[50002] = {x=105, y=104, motion=MOTION_STAND, homunType=1005, target=OWNER, isMonster=1}
+actors_db[50003] = {x=106, y=104, motion=MOTION_STAND, homunType=1005, target=OWNER, isMonster=1}
+actors_db[50004] = {x=105, y=105, motion=MOTION_STAND, homunType=1005, target=OWNER, isMonster=1}
+Targets[50002] = {0, 2}; Targets[50003] = {0, 2}; Targets[50004] = {0, 2}
+local bx, by = GetBestAoECoord(DIETER_ID, MH_LAVA_SLIDE, 10)
+verificar("GetBestAoECoord (2D prefix sum) retorna coordenada válida ao alcance", bx ~= -1 and GetDistance(101, 100, bx, by) <= 7)
+
+-- Teste 5: GetBestBrandishTarget retorna ID numérico (não tabela!)
+local bTarget = GetBestBrandishTarget(DIETER_ID)
+verificar("GetBestBrandishTarget retorna ID numérico válido do monstro", type(bTarget) == "number" and bTarget == MVP_ID)
+
+-- Teste 6: convpriority TACT_REACT_L
+verificar("convpriority(TACT_REACT_L, 1) retorna 2", convpriority(TACT_REACT_L, 1) == 2)
+
+-- Teste 7: Modo 7 (LavaSlide/Sight) vs Modo 9 (ProvokeOwner) em OnPROVOKE_ST
+SightTimeout, ProvokeOwnerTimeout = 0, 0
+MyState, MyPState, MyPEnemy, MyPSkill, MyPSkillLevel, MyPMode = PROVOKE_ST, IDLE_ST, OWNER, MH_LAVA_SLIDE, 10, 7
+tick = 40000
+OnPROVOKE_ST()
+verificar("OnPROVOKE_ST modo 7 atualiza SightTimeout sem alterar ProvokeOwnerTimeout", SightTimeout > tick and ProvokeOwnerTimeout == 0)
+
+-- Teste 8: FailSkillUse com PainkillerFriends e nil
+PKFriendsTimeout[200099] = 999999
+OtherOwnerTimeout = 999999
+SkillFailCount[13] = 0
+FailSkillUse(200099)
+verificar("FailSkillUse(ID jogador) reseta PKFriendsTimeout sem alterar OtherOwnerTimeout", PKFriendsTimeout[200099] == 1 and OtherOwnerTimeout == 999999)
+FailSkillUse(nil)
+verificar("FailSkillUse(nil) executa sem erro", true)
+
+-- Teste 9: CAST_REACT define constante numérica SKILL_OBJECT_CMD_ST
+MyTact[1646][TACT_CAST] = CAST_REACT_MOB
+actors_db[MVP_ID].motion = MOTION_CASTING
+MyState = IDLE_ST; MyEnemy = 0
+tick = 50000; AutoSkillTimeout = 0
+AI(DIETER_ID)
+verificar("CAST_REACT mantém MyState numérico (não função)", type(MyState) == "number")
+
+-- Teste 10: OnATTACK_ST AdjustOpp move para célula oposta
+actions = {}
+MyState = ATTACK_ST; MyEnemy = MVP_ID; MyStates[1] = ATTACK_ST
+actors_db[DIETER_ID].x, actors_db[DIETER_ID].y, actors_db[DIETER_ID].target = 101, 100, 0
+actors_db[MVP_ID].x, actors_db[MVP_ID].y, actors_db[MVP_ID].motion = 102, 100, MOTION_STAND
+AttackGiveUpCount = 7; AttackTimeout = tick + 20000
+OnATTACK_ST()
+local moveuOposto = false
+for _, a in ipairs(actions) do
+	if a[1] == "Move" and a[3] == 103 and a[4] == 100 then moveuOposto = true end
+end
+verificar("OnATTACK_ST AdjustOpp move para célula oposta (103,100)", moveuOposto)
+
+-- Teste 11: GetIdleWalkDest com rota e rota nula
+MyRoute = {{0,2},{2,2},{2,0}}; UseIdleWalk = 5; RelativeRoute = 1; RouteWalkDirection = 1
+actors_db[DIETER_ID].x, actors_db[DIETER_ID].y = 100, 102
+local rx, ry = GetIdleWalkDest(DIETER_ID)
+verificar("GetIdleWalkDest avança corretamente na rota (ipairs)", rx == 102 and ry == 102)
+MyRoute = nil
+local sx, sy = GetIdleWalkDest(DIETER_ID)
+verificar("GetIdleWalkDest trata MyRoute == nil sem crash", sx == 100 and sy == 102 and UseIdleWalk == 0)
+
+-- Teste 12: Presets e arquivos de Assistente (M_Config / M_Tactics)
+print("\n=== 3. Validação de Presets e Assistente ===")
+local presets = {
+	"presets/Dieter_MVP_Config.lua",
+	"presets/Sera_Suporte_Config.lua",
+	"presets/Eira_Ofensivo_Config.lua",
+	"presets/Bayeri_Tank_Config.lua",
+	"presets/Eleanor_Combo_Config.lua",
+}
+for _, pr in ipairs(presets) do
+	AllowKS = nil; ReapplyAttackDebuff = nil
+	dofile(pr)
+	verificar("Preset carregado com AllowKS e ReapplyAttackDebuff: " .. pr, AllowKS ~= nil and ReapplyAttackDebuff ~= nil)
+end
+
+dofile("USER_AI/M_Config.lua")
+dofile("USER_AI/M_Tactics.lua")
+local mCount = 0
+for _ in pairs(MyTact) do mCount = mCount + 1 end
+verificar("M_Config.lua e M_Tactics.lua carregados corretamente", mCount == 3 and AutoDetectPlant == 1 and AllowKS ~= nil)
+
+-- Limpa eventuais logs gerados em /tmp ou raiz
+os.remove("AAIStartH.txt")
+os.remove("AAIStartM.txt")
+os.remove("AAI_ERROR.log")
+
+print(string.format("\nResumo: %d passaram, %d falharam.", passed, failed))
+if failed > 0 then
+	os.exit(1)
+end
