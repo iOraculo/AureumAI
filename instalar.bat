@@ -6,7 +6,7 @@ echo ====================================================================
 echo   AureumAI - Instalador Automatico para Ragnarok Online (PT-BR)
 echo ====================================================================
 echo.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0instalar.ps1"
+powershell -NoProfile -STA -ExecutionPolicy Bypass -File "%~dp0instalar.ps1"
 if %ERRORLEVEL% NEQ 0 (
     echo.
     echo [ERRO] O instalador terminou com codigo %ERRORLEVEL%.

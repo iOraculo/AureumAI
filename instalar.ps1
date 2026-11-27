@@ -1,17 +1,21 @@
-# =====================================================================
+﻿# =====================================================================
 # AureumAI - Instalador Interativo para Windows (PT-BR)
 # Faz backup automático da pasta AI\USER_AI, copia os arquivos do
 # AureumAI e aplica preset de Homúnculo S, política de KS e pacotes
 # modulares de táticas.
+# Compatível com Windows PowerShell 5.1 e PowerShell 7+.
 # =====================================================================
 
 $ErrorActionPreference = "Stop"
-[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+try {
+    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+    [Console]::InputEncoding  = [System.Text.Encoding]::UTF8
+} catch {}
 
-$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$SourceUserAI = Join-Path $ScriptDir "USER_AI"
-$PresetsDir   = Join-Path $ScriptDir "presets"
-$TaticsDir    = Join-Path $PresetsDir "taticas"
+$ScriptDir    = Split-Path -Parent $MyInvocation.MyCommand.Path
+$SourceUserAI = [System.IO.Path]::Combine($ScriptDir, "USER_AI")
+$PresetsDir   = [System.IO.Path]::Combine($ScriptDir, "presets")
+$TaticsDir    = [System.IO.Path]::Combine($PresetsDir, "taticas")
 
 function Write-Header($title) {
     Write-Host ""
@@ -20,61 +24,108 @@ function Write-Header($title) {
     Write-Host "--------------------------------------------------------------------" -ForegroundColor DarkYellow
 }
 
-if (-not (Test-Path $SourceUserAI)) {
+function Select-FolderDialog {
+    try {
+        Add-Type -AssemblyName System.Windows.Forms -ErrorAction Stop
+        $dialog = New-Object System.Windows.Forms.FolderBrowserDialog
+        $dialog.Description = "Selecione a pasta principal do seu Ragnarok Online"
+        $dialog.ShowNewFolderButton = $false
+        if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+            return $dialog.SelectedPath
+        }
+    } catch {}
+    return $null
+}
+
+if (-not [System.IO.Directory]::Exists($SourceUserAI)) {
     Write-Host "[ERRO] Pasta USER_AI não encontrada em: $ScriptDir" -ForegroundColor Red
     exit 1
 }
 
 Write-Header "1. Selecionar Pasta do Ragnarok Online"
 
-$Candidatos = @(
-    "C:\Gravity\Ragnarok",
-    "C:\Program Files (x86)\Gravity\Ragnarok",
-    "C:\Program Files\Gravity\Ragnarok",
-    "C:\Ragnarok",
-    "D:\Ragnarok",
-    "D:\Games\Ragnarok"
-) | Where-Object { Test-Path (Join-Path $_ "AI") }
+# Detecta pastas comuns do RO em todas as unidades existentes (sem erro em unidades ausentes)
+$SubPastasComuns = @(
+    "Gravity\Ragnarok",
+    "Program Files (x86)\Gravity\Ragnarok",
+    "Program Files\Gravity\Ragnarok",
+    "Ragnarok",
+    "Games\Ragnarok",
+    "Jogos\Ragnarok"
+)
 
+$Candidatos = @()
+$Drives = @(Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue | Where-Object { $_.Root -and [System.IO.Directory]::Exists($_.Root) })
+foreach ($drv in $Drives) {
+    foreach ($sub in $SubPastasComuns) {
+        $cand = [System.IO.Path]::Combine($drv.Root, $sub)
+        if ([System.IO.Directory]::Exists([System.IO.Path]::Combine($cand, "AI"))) {
+            $Candidatos += $cand
+        }
+    }
+}
+
+$RoPath = ""
 if ($Candidatos.Count -gt 0) {
     Write-Host "Pastas detectadas automaticamente:" -ForegroundColor Cyan
     for ($i = 0; $i -lt $Candidatos.Count; $i++) {
         Write-Host ("  [{0}] {1}" -f ($i + 1), $Candidatos[$i])
     }
-    Write-Host "  [0] Informar outro caminho manualmente"
+    Write-Host "  [0] Escolher outra pasta (janela ou digitar caminho)"
     $escolhaDir = Read-Host "Escolha uma opção (padrão: 1)"
     if ([string]::IsNullOrWhiteSpace($escolhaDir)) { $escolhaDir = "1" }
     if ($escolhaDir -match '^\d+$' -and [int]$escolhaDir -ge 1 -and [int]$escolhaDir -le $Candidatos.Count) {
         $RoPath = $Candidatos[[int]$escolhaDir - 1]
-    } else {
-        $RoPath = Read-Host "Digite o caminho completo da pasta do Ragnarok Online"
     }
-} else {
-    Write-Host "Digite o caminho completo da pasta do seu Ragnarok Online" -ForegroundColor Cyan
-    Write-Host "Exemplo: C:\Games\MeuServidorRO" -ForegroundColor DarkGray
-    $RoPath = Read-Host "Caminho"
 }
 
-$RoPath = $RoPath.Trim().Trim('"')
-if (-not (Test-Path $RoPath)) {
+if ([string]::IsNullOrWhiteSpace($RoPath)) {
+    Write-Host "Digite o caminho da pasta do Ragnarok Online ou pressione ENTER para abrir a janela de seleção:" -ForegroundColor Cyan
+    Write-Host "Exemplo: C:\Games\MeuServidorRO" -ForegroundColor DarkGray
+    $entrada = Read-Host "Caminho (ou ENTER para procurar)"
+    if ([string]::IsNullOrWhiteSpace($entrada)) {
+        $RoPath = Select-FolderDialog
+    } else {
+        $RoPath = $entrada
+    }
+}
+
+if ([string]::IsNullOrWhiteSpace($RoPath)) {
+    Write-Host "[ERRO] Nenhuma pasta selecionada." -ForegroundColor Red
+    exit 1
+}
+
+$RoPath = $RoPath.Trim().Trim('"').TrimEnd('\')
+if (-not [System.IO.Directory]::Exists($RoPath)) {
     Write-Host "[ERRO] Caminho não encontrado: $RoPath" -ForegroundColor Red
     exit 1
 }
 
-$AiRoot = Join-Path $RoPath "AI"
-if (-not (Test-Path $AiRoot)) {
-    New-Item -ItemType Directory -Path $AiRoot | Out-Null
+# Normaliza caso o usuário tenha selecionado diretamente a pasta AI ou AI\USER_AI
+$leafName = [System.IO.Path]::GetFileName($RoPath)
+if ($leafName -ieq "USER_AI") {
+    $parentAI = Split-Path -Parent $RoPath
+    if ([System.IO.Path]::GetFileName($parentAI) -ieq "AI") {
+        $RoPath = Split-Path -Parent $parentAI
+    }
+} elseif ($leafName -ieq "AI") {
+    $RoPath = Split-Path -Parent $RoPath
 }
-$DestUserAI = Join-Path $AiRoot "USER_AI"
+
+$AiRoot = [System.IO.Path]::Combine($RoPath, "AI")
+if (-not [System.IO.Directory]::Exists($AiRoot)) {
+    [System.IO.Directory]::CreateDirectory($AiRoot) | Out-Null
+}
+$DestUserAI = [System.IO.Path]::Combine($AiRoot, "USER_AI")
 
 # Backup automático se USER_AI já existir
-if (Test-Path $DestUserAI) {
+if ([System.IO.Directory]::Exists($DestUserAI)) {
     $Timestamp = Get-Date -Format "yyyyMMdd_HHmmss"
-    $BackupPath = Join-Path $AiRoot ("USER_AI_backup_" + $Timestamp)
+    $BackupPath = [System.IO.Path]::Combine($AiRoot, "USER_AI_backup_" + $Timestamp)
     Write-Host "[OK] Criando backup automático em: $BackupPath" -ForegroundColor Green
-    Copy-Item -Path $DestUserAI -Destination $BackupPath -Recurse -Force
+    Copy-Item -LiteralPath $DestUserAI -Destination $BackupPath -Recurse -Force
 } else {
-    New-Item -ItemType Directory -Path $DestUserAI | Out-Null
+    [System.IO.Directory]::CreateDirectory($DestUserAI) | Out-Null
 }
 
 Write-Header "2. Escolher Preset de Homúnculo S"
@@ -124,60 +175,63 @@ switch ($tactOpt) {
 
 Write-Header "5. Instalando Arquivos do AureumAI"
 
-# Copia arquivos principais de USER_AI
-Copy-Item -Path (Join-Path $SourceUserAI "*") -Destination $DestUserAI -Recurse -Force
+# Copia arquivos principais de USER_AI (seguro mesmo com caracteres especiais no caminho)
+Get-ChildItem -LiteralPath $SourceUserAI | ForEach-Object {
+    Copy-Item -LiteralPath $_.FullName -Destination ([System.IO.Path]::Combine($DestUserAI, $_.Name)) -Recurse -Force
+}
 Write-Host "[OK] Arquivos principais copiados para $DestUserAI" -ForegroundColor Green
 
 # Garante pasta data\ para telemetria e amizade automática
-$DataDir = Join-Path $DestUserAI "data"
-if (-not (Test-Path $DataDir)) {
-    New-Item -ItemType Directory -Path $DataDir | Out-Null
+$DataDir = [System.IO.Path]::Combine($DestUserAI, "data")
+if (-not [System.IO.Directory]::Exists($DataDir)) {
+    [System.IO.Directory]::CreateDirectory($DataDir) | Out-Null
 }
 
 # Aplica preset escolhido
-$HConfigPath = Join-Path $DestUserAI "H_Config.lua"
+$HConfigPath = [System.IO.Path]::Combine($DestUserAI, "H_Config.lua")
 if ($PresetMap.ContainsKey($presetOpt)) {
-    $PresetSrc = Join-Path $PresetsDir $PresetMap[$presetOpt]
-    if (Test-Path $PresetSrc) {
-        Copy-Item -Path $PresetSrc -Destination $HConfigPath -Force
+    $PresetSrc = [System.IO.Path]::Combine($PresetsDir, $PresetMap[$presetOpt])
+    if ([System.IO.File]::Exists($PresetSrc)) {
+        Copy-Item -LiteralPath $PresetSrc -Destination $HConfigPath -Force
         Write-Host "[OK] Preset aplicado: $($PresetMap[$presetOpt])" -ForegroundColor Green
     }
 }
 
 # Aplica política AllowKS em H_Config.lua e M_Config.lua
+$Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 foreach ($cfgName in @("H_Config.lua", "M_Config.lua")) {
-    $cfgPath = Join-Path $DestUserAI $cfgName
-    if (Test-Path $cfgPath) {
-        $content = Get-Content -Path $cfgPath -Raw -Encoding UTF8
+    $cfgPath = [System.IO.Path]::Combine($DestUserAI, $cfgName)
+    if ([System.IO.File]::Exists($cfgPath)) {
+        $content = [System.IO.File]::ReadAllText($cfgPath, $Utf8NoBom)
         if ($content -match '(?m)^AllowKS\s*=\s*-?\d+') {
             $content = [regex]::Replace($content, '(?m)^AllowKS\s*=\s*-?\d+', "AllowKS                  = $ksOpt")
         } else {
             $content = "AllowKS                  = $ksOpt`r`n" + $content
         }
-        [System.IO.File]::WriteAllText($cfgPath, $content, (New-Object System.Text.UTF8Encoding($false)))
+        [System.IO.File]::WriteAllText($cfgPath, $content, $Utf8NoBom)
     }
 }
 Write-Host "[OK] Política AllowKS = $ksOpt aplicada em H_Config.lua e M_Config.lua" -ForegroundColor Green
 
 # Instala e vincula pacotes de táticas selecionados
-if ($SelectedPacks.Count -gt 0 -and (Test-Path $TaticsDir)) {
-    $DestTatics = Join-Path $DestUserAI "taticas"
-    if (-not (Test-Path $DestTatics)) {
-        New-Item -ItemType Directory -Path $DestTatics | Out-Null
+if ($SelectedPacks.Count -gt 0 -and [System.IO.Directory]::Exists($TaticsDir)) {
+    $DestTatics = [System.IO.Path]::Combine($DestUserAI, "taticas")
+    if (-not [System.IO.Directory]::Exists($DestTatics)) {
+        [System.IO.Directory]::CreateDirectory($DestTatics) | Out-Null
     }
-    $HTacticsPath = Join-Path $DestUserAI "H_Tactics.lua"
-    $tactContent = Get-Content -Path $HTacticsPath -Raw -Encoding UTF8
+    $HTacticsPath = [System.IO.Path]::Combine($DestUserAI, "H_Tactics.lua")
+    $tactContent = [System.IO.File]::ReadAllText($HTacticsPath, $Utf8NoBom)
     $dofileBlock = "`r`n-- Pacotes modulares instalados pelo AureumAI`r`n"
     foreach ($pack in $SelectedPacks) {
-        $packSrc = Join-Path $TaticsDir $pack
-        if (Test-Path $packSrc) {
-            Copy-Item -Path $packSrc -Destination (Join-Path $DestTatics $pack) -Force
+        $packSrc = [System.IO.Path]::Combine($TaticsDir, $pack)
+        if ([System.IO.File]::Exists($packSrc)) {
+            Copy-Item -LiteralPath $packSrc -Destination ([System.IO.Path]::Combine($DestTatics, $pack)) -Force
             $dofileBlock += "dofile(`"./AI/USER_AI/taticas/$pack`")`r`n"
             Write-Host "[OK] Pacote de táticas instalado: $pack" -ForegroundColor Green
         }
     }
     $tactContent = $tactContent.TrimEnd() + "`r`n" + $dofileBlock
-    [System.IO.File]::WriteAllText($HTacticsPath, $tactContent, (New-Object System.Text.UTF8Encoding($false)))
+    [System.IO.File]::WriteAllText($HTacticsPath, $tactContent, $Utf8NoBom)
 }
 
 # Verifica arquivos base do AzzyAI 1.56
@@ -185,7 +239,7 @@ Write-Header "6. Verificação da Base AzzyAI 1.56"
 $BaseFiles = @("AI.lua", "Const_.lua", "AzzyUtil.lua", "Defaults.lua", "H_SkillList.lua")
 $Missing = @()
 foreach ($f in $BaseFiles) {
-    if (-not (Test-Path (Join-Path $DestUserAI $f))) {
+    if (-not [System.IO.File]::Exists([System.IO.Path]::Combine($DestUserAI, $f))) {
         $Missing += $f
     }
 }
