@@ -142,6 +142,13 @@ function doInit(myid)
 	if AssistOwnerMode == nil then AssistOwnerMode = 0 end
 	if EnableTelemetry == nil then EnableTelemetry = 0 end
 	if TelemetryInterval == nil then TelemetryInterval = 60000 end
+	if SpawnDelay == nil then SpawnDelay = 0 end
+	-- Garante transição instantânea de estados (IDLE -> CHASE -> ATTACK no mesmo tick ao telar)
+	if FastChange_I2C == nil or FastChange_I2C == 0 then FastChange_I2C = 1 end
+	if FastChange_C2A == nil or FastChange_C2A == 0 then FastChange_C2A = 1 end
+	if FastChange_F2I == nil or FastChange_F2I == 0 then FastChange_F2I = 1 end
+	if FastChange_A2C == nil or FastChange_A2C == 0 then FastChange_A2C = 1 end
+	if FastChangeLimit == nil or FastChangeLimit < 3 then FastChangeLimit = 3 end
 
 	-- Aplica a política de KS configurada em H_Config.lua / M_Config.lua
 	if MyTact ~= nil then
@@ -1012,10 +1019,14 @@ function	OnCHASE_ST ()
 			end
 			slvl = ScaleSkillLevelBySP(skilltouse[2], slvl, skilltouse[1])
 			DoSkill(skilltouse[2],slvl,MyEnemy)
+			if UseSkillOnly ~= 1 then
+				Attack(MyID,MyEnemy)
+			end
 			if skilltouse[1] == DEBUFF_ATK then
 				ChaseDebuffUsed=1
 			end
 			MySkillUsedCount=MySkillUsedCount+1
+			return
 		end
 	else
 		TraceAI("Fora de alcance e sem habilidade de perseguição disponível")

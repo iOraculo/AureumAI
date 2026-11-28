@@ -210,10 +210,27 @@ Get-ChildItem -LiteralPath $SourceUserAI | ForEach-Object {
 Write-Host "[OK] Arquivos principais copiados para $DestUserAI" -ForegroundColor Green
 
 # Copia o Configurador Visual diretamente para dentro de AI\USER_AI\AureumAIConfig.html
-$WebConfigSrc = [System.IO.Path]::Combine([System.IO.Path]::Combine($ScriptDir, "docs"), "index.html")
+# e injeta o caminho da instalação + servidor local de salvamento direto
+$Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+$DocsDir = [System.IO.Path]::Combine($ScriptDir, "docs")
+$WebConfigSrc = [System.IO.Path]::Combine($DocsDir, "index.html")
+$WebConfigDest = [System.IO.Path]::Combine($DestUserAI, "AureumAIConfig.html")
 if ([System.IO.File]::Exists($WebConfigSrc)) {
-    Copy-Item -LiteralPath $WebConfigSrc -Destination ([System.IO.Path]::Combine($DestUserAI, "AureumAIConfig.html")) -Force
-    Write-Host "[OK] Configurador Visual instalado em: $([System.IO.Path]::Combine($DestUserAI, 'AureumAIConfig.html'))" -ForegroundColor Green
+    $htmlContent = [System.IO.File]::ReadAllText($WebConfigSrc, $Utf8NoBom)
+    $escapedDir = ($DestUserAI | ConvertTo-Json)
+    $htmlContent = $htmlContent.Replace('/*__AUREUMAI_INSTALL_DIR__*/""', $escapedDir)
+    [System.IO.File]::WriteAllText($WebConfigDest, $htmlContent, $Utf8NoBom)
+    Write-Host "[OK] Configurador Visual instalado em: $WebConfigDest" -ForegroundColor Green
+}
+
+$ServerSrc = [System.IO.Path]::Combine($DocsDir, "AureumAIConfigServer.ps1")
+$ServerDest = [System.IO.Path]::Combine($DestUserAI, "AureumAIConfigServer.ps1")
+$LauncherBat = [System.IO.Path]::Combine($DestUserAI, "Abrir_Configurador.bat")
+if ([System.IO.File]::Exists($ServerSrc)) {
+    Copy-Item -LiteralPath $ServerSrc -Destination $ServerDest -Force
+    $batContent = "@echo off`r`nchcp 65001 >nul`r`ntitle AureumAI - Configurador Visual (Salvamento Direto)`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0AureumAIConfigServer.ps1`" -TargetDir `"%~dp0.`"`r`n"
+    [System.IO.File]::WriteAllText($LauncherBat, $batContent, $Utf8NoBom)
+    Write-Host "[OK] Atalho de salvamento direto criado em: $LauncherBat" -ForegroundColor Green
 }
 
 # Garante pasta data\ para telemetria e amizade automática
@@ -239,7 +256,6 @@ if ($KeepExistingConfig -and $BackupPath) {
 }
 
 # Aplica política AllowKS em H_Config.lua e M_Config.lua
-$Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 foreach ($cfgName in @("H_Config.lua", "M_Config.lua")) {
     $cfgPath = [System.IO.Path]::Combine($DestUserAI, $cfgName)
     if ([System.IO.File]::Exists($cfgPath)) {
@@ -297,4 +313,12 @@ if ($Missing.Count -gt 0) {
 
 Write-Header "Instalação Concluída!"
 Write-Host "No jogo, digite /hoai para ativar a IA customizada do Homúnculo (e /merai para Assistente)." -ForegroundColor Cyan
-Write-Host "Dica: abra AureumAIConfig.html dentro de AI\USER_AI para personalizar tudo visualmente." -ForegroundColor DarkGray
+Write-Host "Dica: abra Abrir_Configurador.bat dentro de AI\USER_AI para personalizar e salvar direto na pasta!" -ForegroundColor Green
+
+if ([System.IO.File]::Exists($LauncherBat)) {
+    Write-Host ""
+    $openNow = Read-Host "Deseja abrir o Configurador Visual agora (já salvando direto em AI\USER_AI)? [S/N, padrão: S]"
+    if ([string]::IsNullOrWhiteSpace($openNow) -or $openNow -match '^[sSyY]') {
+        Start-Process -FilePath $LauncherBat -WorkingDirectory $DestUserAI
+    }
+}

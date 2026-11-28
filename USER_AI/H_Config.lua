@@ -181,7 +181,7 @@ Berserk_ComboAlways      = 0     -- 1 = força uso de combos no modo Berserk
 -- ==================================================================
 -- Temporizadores e Opções Avançadas
 -- ==================================================================
-SpawnDelay               = 500   -- Atraso inicial (ms) após trocar de mapa/invocar
+SpawnDelay               = 0     -- 0 = ataca/usa skill instantaneamente ao telar (ms de atraso)
 ChaseSPPause             = 0     -- 1 = pausa perseguição para regenerar SP
 ChaseSPPauseSP           = -60   -- Limite de SP (negativo = % do SP máximo)
 ChaseSPPauseTime         = 2000  -- Janela de espera (ms) antes de pausar para regeneração

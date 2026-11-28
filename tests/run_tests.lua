@@ -166,6 +166,7 @@ SkillInfo[MH_LAVA_SLIDE] = {"Lava Slide",{7,7,7,7,7,7,7,7,7,7},{40,45,50,55,60,6
 SkillInfo[MH_VOLCANIC_ASH] = {"Volcanic Ash",{7,7,7,7,7},{60,65,70,75,80},{1000,1000,1000,1000,1000},{4000,3500,3000,2500,2000},{1000,1000,1000,1000,1000},2,{12000,14000,16000,18000,20000}} -- propositalmente sem [9] como no upstream!
 SkillInfo[MH_HEILIGE_STANGE] = {"Heilige Stange",{9,9,9,9,9},{60,68,76,84,100},{1800,1600,1400,1200,1000},{200,400,600,800,1000},{5000,5000,5000,5000,5000},1,{0,0,0,0,0},{0,0,0,0,0}}
 SkillInfo[MH_PAIN_KILLER] = {"Painkiller",{1,1,1,1,1},{48,52,56,60,64},{1200,1000,800,600,400},{1000,1200,1400,1600,1800},{1000,1000,1000,1000,1000},1,{59000,59000,59000,59000,59000}}
+SkillInfo[HVAN_CAPRICE] = {"Capricho",{9,9,9,9,9},{22,24,26,28,30},{0,0,0,0,0},{0,0,0,0,0},{2000,2000,2000,2000,2000},1,{0,0,0,0,0}}
 
 SkillAOEInfo = {}
 SkillAOEInfo[MH_LAVA_SLIDE] = {{7,7,7,7,7,7,7,7,7,7},0}
@@ -341,7 +342,12 @@ function GetSOwnerBuffSkill(id)
 end
 function GetHealingSkill() return 0,0 end
 function GetPushbackSkill() return 0,0 end
-function GetAtkSkill() return 0,0 end
+function GetAtkSkill(id)
+	if id ~= nil and GetV(V_HOMUNTYPE,id)==VANILMIRTH then
+		return HVAN_CAPRICE, 5
+	end
+	return 0,0
+end
 function GetSAtkSkill() return 0,0 end
 function GetComboSkill() return 0,0 end
 function GetGrappleSkill() return 0,0 end
@@ -365,9 +371,10 @@ function GetDebuffSkill(id)
 	return 0,0
 end
 function GetTargetedSkills(id)
+	local as,al = GetAtkSkill(id)
 	local ms,ml = GetMobSkill(id)
 	local ds,dl = GetDebuffSkill(id)
-	return {{MAIN_ATK,0,0},{S_ATK,0,0},{COMBO_ATK,0,0},{GRAPPLE_ATK,0,0},{MOB_ATK,ms,ml},{DEBUFF_ATK,ds,dl},{MINION_ATK,0,0}}
+	return {{MAIN_ATK,as,al},{S_ATK,0,0},{COMBO_ATK,0,0},{GRAPPLE_ATK,0,0},{MOB_ATK,ms,ml},{DEBUFF_ATK,ds,dl},{MINION_ATK,0,0}}
 end
 function DoSkill(skill,level,target,mode,targx,targy)
 	local tmode = GetSkillInfo(skill,7)
@@ -965,6 +972,44 @@ end
 verificar("UseDanceAttack=0 ataca parado sem executar passos de Dance Attack", not moveuSemDance)
 UseAttackSkill = 1
 actors_db[DANCE_MOB] = nil
+
+-- Teste 24: Ataque + Skill instantâneos no 1º tick após telar (SpawnDelay = 0 + FastChange)
+local TP_OWNER, TP_VANIL, TP_MOB_FAR, TP_MOB_NEAR = 2000010, 110002001, 110002010, 110002011
+dofile("presets/Vanilmirth_Transclasse_Config.lua")
+dofile("USER_AI/H_Tactics.lua")
+actors_db[TP_OWNER]   = {x=100, y=100, motion=MOTION_STAND, hp=10000, maxhp=10000, sp=1000, maxsp=1000, isMonster=0}
+actors_db[TP_VANIL]   = {owner=TP_OWNER, x=101, y=100, motion=MOTION_STAND, range=1, hp=3000, maxhp=3000, sp=250, maxsp=250, homunType=VANILMIRTH, isMonster=0}
+actors_db[TP_MOB_FAR] = {x=105, y=100, motion=MOTION_STAND, hp=8000, maxhp=8000, homunType=1002, target=0, isMonster=1}
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
+AutoSkillTimeout = 0; GuardTimeout = 300000; SDefensiveTimeout = 300000
+tick = 170000
+actions = {}
+AI(TP_VANIL) -- 1º tick exato pós-teleporte (0ms)!
+local tpSkillFar, tpAtkFar, tpMoveCancel = false, false, false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == HVAN_CAPRICE and a[5] == TP_MOB_FAR then tpSkillFar = true end
+	if a[1] == "Attack" and a[3] == TP_MOB_FAR then tpAtkFar = true end
+	if a[1] == "Move" then tpMoveCancel = true end
+end
+verificar("Pós-teleporte (0ms, monstro a 4 células): dispara Capricho + Attack no 1º tick sem cancelar com Move",
+	SpawnDelay == 0 and tpSkillFar and tpAtkFar and not tpMoveCancel)
+
+-- Mesmo teste com monstro colado (1 célula): IDLE -> CHASE -> ATTACK no 1º tick!
+actors_db[TP_MOB_FAR] = nil
+actors_db[TP_MOB_NEAR] = {x=102, y=100, motion=MOTION_STAND, hp=8000, maxhp=8000, homunType=1002, target=0, isMonster=1}
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
+AutoSkillTimeout = 0
+tick = 171000
+actions = {}
+AI(TP_VANIL)
+local tpSkillNear, tpAtkNear = false, false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == HVAN_CAPRICE and a[5] == TP_MOB_NEAR then tpSkillNear = true end
+	if a[1] == "Attack" and a[3] == TP_MOB_NEAR then tpAtkNear = true end
+end
+verificar("Pós-teleporte (0ms, monstro corpo-a-corpo): dispara Attack + Capricho no 1º tick",
+	tpSkillNear and tpAtkNear)
+actors_db[TP_OWNER] = nil; actors_db[TP_VANIL] = nil; actors_db[TP_MOB_NEAR] = nil
 
 -- ==================================================================
 -- 4. Validação de Presets, Pacotes Modulares de Táticas e Assistente

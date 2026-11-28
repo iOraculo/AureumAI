@@ -139,7 +139,7 @@ Berserk_IgnoreMinSP      = 0
 Berserk_ComboAlways      = 0
 
 -- Avançado
-SpawnDelay               = 500
+SpawnDelay               = 0
 ChaseSPPause             = 0
 ChaseSPPauseSP           = -60
 ChaseSPPauseTime         = 2000

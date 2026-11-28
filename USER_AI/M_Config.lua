@@ -106,7 +106,7 @@ StickyStandby            = 1
 -- ==================================================================
 -- Temporizadores e Modo Berserk
 -- ==================================================================
-SpawnDelay               = 1000
+SpawnDelay               = 0
 AttackTimeLimit          = 10000
 ChaseSPPause             = 0
 ChaseSPPauseSP           = 0
