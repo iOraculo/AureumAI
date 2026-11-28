@@ -4,6 +4,16 @@ Todas as implementações, melhorias e correções relevantes do **AureumAI** or
 
 ---
 
+## [v2.5.3] — 2026-11-28
+### Corrigido
+- **Salvamento Direto em `AI\USER_AI` ([docs/AureumAIConfigServer.ps1](docs/AureumAIConfigServer.ps1), [docs/index.html](docs/index.html), [instalar.ps1](instalar.ps1))**:
+  - Servidor local atualizado para usar `HttpListener` (`http://localhost:<porta>/`, multi-conexão via `http.sys`, imune a travamento de *preconnect* do Chrome/Edge) com fallback automático para `TcpListener` não-bloqueante (`Poll` de 250 ms).
+  - Novo endpoint `POST /api/save-file?name=<arquivo>` gravando os bytes UTF-8 puros diretamente (eliminando falhas de serialização JSON no PowerShell 5.1) e exibindo confirmação com horário e caminho exato na barra verde.
+  - `Abrir_Configurador.bat` agora grava o caminho absoluto normalizado da pasta `AI\USER_AI` escolhida na instalação.
+- **Campo de ID no Passo 3 ([docs/index.html](docs/index.html))**: largura aumentada para `140px` e setas nativas removidas para que `ID (ex: 1039)` não apareça cortado.
+
+---
+
 ## [v2.5.2] — 2026-11-28
 ### Corrigido
 - **Resposta instantânea em monstros afastados ao telar ([USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:

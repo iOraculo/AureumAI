@@ -488,9 +488,12 @@
     /* CUSTOM MOB FORM & SEARCH */
     .mob-form {
       display: grid;
-      grid-template-columns: 105px 1fr 265px auto;
+      grid-template-columns: 140px 1fr 265px auto;
       gap: 8px;
     }
+    #mobId { -moz-appearance: textfield; appearance: textfield; }
+    #mobId::-webkit-outer-spin-button,
+    #mobId::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
     @media (max-width: 720px) { .mob-form { grid-template-columns: 1fr 1fr; } }
     .search-results {
       display: flex;
@@ -2662,20 +2665,30 @@
 
     async function saveFilesSmart(files) {
       if (directSaveDir && typeof fetch === "function") {
+        let savedNames = [];
         try {
-          const res = await fetch("/api/save", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ files })
-          });
-          const data = await res.json();
-          if (res.ok && data && data.ok) {
-            const names = files.map(f => f.name).join(" e ");
-            showToast(`✅ ${names} salvos direto em AI\\USER_AI! Troque de mapa no jogo.`);
-            return true;
+          for (const f of files) {
+            const res = await fetch(`/api/save-file?name=${encodeURIComponent(f.name)}`, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain; charset=utf-8" },
+              body: f.content
+            });
+            const data = await res.json();
+            if (!res.ok || !data || !data.ok) {
+              throw new Error((data && data.error) || ("HTTP " + res.status));
+            }
+            savedNames.push(f.name);
           }
+          const names = savedNames.join(" e ");
+          const nowTime = new Date().toLocaleTimeString("pt-BR");
+          const txt = document.getElementById("directSaveText");
+          if (txt) {
+            txt.innerHTML = `✅ <strong>Salvo às ${nowTime}:</strong> <code>${escapeHtml(names)}</code> gravados direto em <code>${escapeHtml(directSaveDir)}</code>! Basta trocar de mapa no jogo.`;
+          }
+          showToast(`✅ ${names} salvos direto em ${directSaveDir}!`);
+          return true;
         } catch (e) {
-          // Se o servidor local foi fechado, faz fallback automático para download normal
+          showToast("⚠️ Janela do Abrir_Configurador.bat desconectada — baixando para Downloads.");
         }
       }
       files.forEach((f, idx) => {
@@ -2684,7 +2697,9 @@
       });
       const names = files.map(f => f.name).join(" e ");
       const destHint = INSTALLED_USER_AI_PATH || "AI\\USER_AI";
-      showToast(`${names} baixado(s)! Salve em ${destHint} e troque de mapa.`);
+      if (!directSaveDir) {
+        showToast(`${names} baixado(s)! Salve em ${destHint} e troque de mapa.`);
+      }
       return false;
     }
 

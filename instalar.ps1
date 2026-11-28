@@ -228,7 +228,8 @@ $ServerDest = [System.IO.Path]::Combine($DestUserAI, "AureumAIConfigServer.ps1")
 $LauncherBat = [System.IO.Path]::Combine($DestUserAI, "Abrir_Configurador.bat")
 if ([System.IO.File]::Exists($ServerSrc)) {
     Copy-Item -LiteralPath $ServerSrc -Destination $ServerDest -Force
-    $batContent = "@echo off`r`nchcp 65001 >nul`r`ntitle AureumAI - Configurador Visual (Salvamento Direto)`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"%~dp0AureumAIConfigServer.ps1`" -TargetDir `"%~dp0.`"`r`n"
+    $CleanDestUserAI = [System.IO.Path]::GetFullPath($DestUserAI).TrimEnd('\')
+    $batContent = "@echo off`r`nchcp 65001 >nul`r`ntitle AureumAI - Configurador Visual (Salvamento Direto)`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"$ServerDest`" -TargetDir `"$CleanDestUserAI`"`r`n"
     [System.IO.File]::WriteAllText($LauncherBat, $batContent, $Utf8NoBom)
     Write-Host "[OK] Atalho de salvamento direto criado em: $LauncherBat" -ForegroundColor Green
 }

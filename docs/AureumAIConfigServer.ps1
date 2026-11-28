@@ -2,7 +2,8 @@
 # AureumAI - Servidor Local do Configurador Visual (Salvamento Direto)
 # Salva H_Config.lua, H_Tactics.lua, M_Config.lua e M_Tactics.lua
 # diretamente na pasta AI\USER_AI informada na instalação.
-# Escuta apenas em 127.0.0.1 (sem precisar de permissão de Administrador).
+# Usa HttpListener (http://localhost:<porta>/) com fallback automático
+# para TcpListener (funciona sem Administrador em qualquer Windows).
 # =====================================================================
 
 param(
@@ -17,18 +18,165 @@ try {
 if ([string]::IsNullOrWhiteSpace($TargetDir)) {
     $TargetDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 }
-$TargetDir = $TargetDir.Trim().Trim('"').TrimEnd('\')
+$TargetDir = [System.IO.Path]::GetFullPath($TargetDir.Trim().Trim('"')).TrimEnd('\')
 
 $HtmlPath = [System.IO.Path]::Combine($TargetDir, "AureumAIConfig.html")
 if (-not [System.IO.File]::Exists($HtmlPath)) {
     Write-Host "[ERRO] AureumAIConfig.html não encontrado em: $TargetDir" -ForegroundColor Red
+    Read-Host "Pressione ENTER para sair"
     exit 1
 }
 
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $AllowedFiles = @("H_Config.lua", "H_Tactics.lua", "M_Config.lua", "M_Tactics.lua")
 
-function Send-HttpResponse($Stream, [int]$StatusCode, [string]$StatusText, [string]$ContentType, [byte[]]$BodyBytes) {
+function Get-FreePort {
+    $probe = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0)
+    $probe.Start()
+    $p = $probe.LocalEndpoint.Port
+    $probe.Stop()
+    return $p
+}
+
+function Save-AllowedFile([string]$FileName, [byte[]]$Bytes) {
+    if ($AllowedFiles -notcontains $FileName) {
+        return $null
+    }
+    $outFile = [System.IO.Path]::Combine($TargetDir, $FileName)
+    [System.IO.File]::WriteAllBytes($outFile, $Bytes)
+    $ts = Get-Date -Format "HH:mm:ss"
+    Write-Host ("  [{0}] SALVO: {1} ({2} bytes) -> {3}" -f $ts, $FileName, $Bytes.Length, $outFile) -ForegroundColor Green
+    return $outFile
+}
+
+function Get-QueryParam([string]$RawUrl, [string]$ParamName) {
+    $qIdx = $RawUrl.IndexOf("?")
+    if ($qIdx -lt 0) { return "" }
+    $query = $RawUrl.Substring($qIdx + 1)
+    foreach ($part in ($query -split "&")) {
+        $kv = $part -split "=", 2
+        if ($kv.Length -eq 2 -and $kv[0] -eq $ParamName) {
+            return [System.Uri]::UnescapeDataString($kv[1])
+        }
+    }
+    return ""
+}
+
+function Print-Banner([string]$Url, [string]$ModeName) {
+    Write-Host "====================================================================" -ForegroundColor DarkYellow
+    Write-Host "  AureumAI - Configurador Visual com Salvamento Direto" -ForegroundColor Yellow
+    Write-Host "====================================================================" -ForegroundColor DarkYellow
+    Write-Host "  Pasta AI\USER_AI : $TargetDir" -ForegroundColor Green
+    Write-Host "  Endereço local   : $Url ($ModeName)" -ForegroundColor Cyan
+    Write-Host ""
+    Write-Host "  Mantenha esta janela aberta enquanto usa o Configurador no navegador." -ForegroundColor Gray
+    Write-Host "  Ao clicar em Salvar no navegador, os arquivos serão gravados direto acima!" -ForegroundColor Gray
+    Write-Host ""
+}
+
+# =====================================================================
+# MODO 1 (PREFERENCIAL): System.Net.HttpListener (http://localhost:<porta>/)
+# Gerenciado pelo http.sys do Windows: multi-conexão, imune a preconnect
+# =====================================================================
+function Start-WithHttpListener {
+    $port = Get-FreePort
+    $prefix = "http://localhost:$port/"
+    $http = New-Object System.Net.HttpListener
+    $http.Prefixes.Add($prefix)
+    $http.Start()
+
+    Print-Banner $prefix "HttpListener"
+    Start-Process $prefix
+
+    try {
+        while ($http.IsListening) {
+            $ctx = $http.GetContext()
+            $req = $ctx.Request
+            $res = $ctx.Response
+            try {
+                $method = $req.HttpMethod.ToUpperInvariant()
+                $path = $req.Url.AbsolutePath
+                $res.Headers.Add("Cache-Control", "no-store")
+
+                if ($method -eq "GET" -and ($path -eq "/" -or $path -eq "/index.html" -or $path -eq "/AureumAIConfig.html")) {
+                    $bytes = [System.IO.File]::ReadAllBytes($HtmlPath)
+                    $res.StatusCode = 200
+                    $res.ContentType = "text/html; charset=utf-8"
+                    $res.ContentLength64 = $bytes.Length
+                    $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                } elseif ($method -eq "GET" -and $path -eq "/api/info") {
+                    $json = (@{ ok = $true; dir = $TargetDir } | ConvertTo-Json -Compress)
+                    $bytes = $Utf8NoBom.GetBytes($json)
+                    $res.StatusCode = 200
+                    $res.ContentType = "application/json; charset=utf-8"
+                    $res.ContentLength64 = $bytes.Length
+                    $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                } elseif ($method -eq "POST" -and $path -eq "/api/save-file") {
+                    $fname = Get-QueryParam $req.RawUrl "name"
+                    $ms = New-Object System.IO.MemoryStream
+                    $req.InputStream.CopyTo($ms)
+                    $bodyBytes = $ms.ToArray()
+                    $ms.Dispose()
+                    $savedPath = Save-AllowedFile $fname $bodyBytes
+                    if ($savedPath) {
+                        $json = (@{ ok = $true; file = $fname; dir = $TargetDir; bytes = $bodyBytes.Length } | ConvertTo-Json -Compress)
+                        $bytes = $Utf8NoBom.GetBytes($json)
+                        $res.StatusCode = 200
+                    } else {
+                        $bytes = $Utf8NoBom.GetBytes('{"ok":false,"error":"Arquivo não permitido."}')
+                        $res.StatusCode = 400
+                    }
+                    $res.ContentType = "application/json; charset=utf-8"
+                    $res.ContentLength64 = $bytes.Length
+                    $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                } elseif ($method -eq "POST" -and $path -eq "/api/save") {
+                    $sr = New-Object System.IO.StreamReader($req.InputStream, $Utf8NoBom)
+                    $bodyText = $sr.ReadToEnd()
+                    $sr.Dispose()
+                    $payload = $bodyText | ConvertFrom-Json
+                    $saved = @()
+                    foreach ($f in @($payload.files)) {
+                        $fname = [string]$f.name
+                        $fbytes = $Utf8NoBom.GetBytes([string]$f.content)
+                        if (Save-AllowedFile $fname $fbytes) { $saved += $fname }
+                    }
+                    $json = (@{ ok = ($saved.Count -gt 0); saved = $saved; dir = $TargetDir } | ConvertTo-Json -Compress)
+                    $bytes = $Utf8NoBom.GetBytes($json)
+                    $res.StatusCode = if ($saved.Count -gt 0) { 200 } else { 400 }
+                    $res.ContentType = "application/json; charset=utf-8"
+                    $res.ContentLength64 = $bytes.Length
+                    $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                } else {
+                    $bytes = $Utf8NoBom.GetBytes("Not Found")
+                    $res.StatusCode = 404
+                    $res.ContentType = "text/plain; charset=utf-8"
+                    $res.ContentLength64 = $bytes.Length
+                    $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                }
+            } catch {
+                Write-Host ("  [ERRO] " + $_.Exception.Message) -ForegroundColor Red
+                try {
+                    $errBytes = $Utf8NoBom.GetBytes((@{ ok = $false; error = $_.Exception.Message } | ConvertTo-Json -Compress))
+                    $res.StatusCode = 500
+                    $res.ContentType = "application/json; charset=utf-8"
+                    $res.ContentLength64 = $errBytes.Length
+                    $res.OutputStream.Write($errBytes, 0, $errBytes.Length)
+                } catch {}
+            } finally {
+                try { $res.OutputStream.Close() } catch {}
+                try { $res.Close() } catch {}
+            }
+        }
+    } finally {
+        $http.Stop()
+        $http.Close()
+    }
+}
+
+# =====================================================================
+# MODO 2 (FALLBACK): TcpListener com Poll rápido (descarta preconnect ocioso)
+# =====================================================================
+function Send-TcpHttpResponse($Stream, [int]$StatusCode, [string]$StatusText, [string]$ContentType, [byte[]]$BodyBytes) {
     $headerStr = "HTTP/1.1 $StatusCode $StatusText`r`n" +
                  "Content-Type: $ContentType`r`n" +
                  "Content-Length: $($BodyBytes.Length)`r`n" +
@@ -51,116 +199,116 @@ function Find-HeaderEnd([byte[]]$Buf, [int]$Len) {
     return -1
 }
 
-$Listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0)
-$Listener.Start()
-$Port = $Listener.LocalEndpoint.Port
-$Url  = "http://127.0.0.1:$Port/"
+function Start-WithTcpListener {
+    $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0)
+    $listener.Start()
+    $port = $listener.LocalEndpoint.Port
+    $url  = "http://127.0.0.1:$port/"
 
-Write-Host "====================================================================" -ForegroundColor DarkYellow
-Write-Host "  AureumAI - Configurador Visual com Salvamento Direto" -ForegroundColor Yellow
-Write-Host "====================================================================" -ForegroundColor DarkYellow
-Write-Host "  Pasta AI\USER_AI : $TargetDir" -ForegroundColor Green
-Write-Host "  Endereço local   : $Url" -ForegroundColor Cyan
-Write-Host ""
-Write-Host "  Mantenha esta janela aberta enquanto usa o Configurador no navegador." -ForegroundColor Gray
-Write-Host "  Quando terminar de salvar, basta fechar esta janela." -ForegroundColor Gray
-Write-Host ""
+    Print-Banner $url "TcpListener"
+    Start-Process $url
 
-Start-Process $Url
-
-try {
-    while ($true) {
-        $Client = $Listener.AcceptTcpClient()
-        try {
-            $Client.ReceiveTimeout = 5000
-            $Client.SendTimeout = 5000
-            $Stream = $Client.GetStream()
-
-            $ms = New-Object System.IO.MemoryStream
-            $tmp = New-Object byte[] 8192
-            $headerEnd = -1
-
-            while ($headerEnd -lt 0) {
-                $read = $Stream.Read($tmp, 0, $tmp.Length)
-                if ($read -le 0) { break }
-                $ms.Write($tmp, 0, $read)
-                $curBytes = $ms.ToArray()
-                $headerEnd = Find-HeaderEnd $curBytes $curBytes.Length
-                if ($curBytes.Length -gt 65536) { break }
-            }
-
-            if ($headerEnd -lt 0) {
-                $ms.Dispose()
-                continue
-            }
-
-            $allBytes = $ms.ToArray()
-            $headerText = [System.Text.Encoding]::ASCII.GetString($allBytes, 0, $headerEnd)
-            $headerLines = $headerText -split "`r`n"
-            $reqParts = $headerLines[0] -split " "
-            $method = $reqParts[0].ToUpperInvariant()
-            $path = if ($reqParts.Length -ge 2) { ($reqParts[1] -split "\?")[0] } else { "/" }
-
-            $contentLength = 0
-            foreach ($line in $headerLines) {
-                if ($line -match '^Content-Length:\s*(\d+)$') {
-                    $contentLength = [int]$Matches[1]
+    try {
+        while ($true) {
+            $client = $listener.AcceptTcpClient()
+            try {
+                # Descarta conexões especulativas (preconnect) vazias em 250ms sem travar o servidor
+                if (-not $client.Client.Poll(250000, [System.Net.Sockets.SelectMode]::SelectRead)) {
+                    continue
                 }
-            }
+                if ($client.Available -le 0) {
+                    continue
+                }
+                $client.ReceiveTimeout = 3000
+                $client.SendTimeout = 3000
+                $stream = $client.GetStream()
 
-            $bodyStart = $headerEnd + 4
-            $bodyMs = New-Object System.IO.MemoryStream
-            if ($allBytes.Length -gt $bodyStart) {
-                $bodyMs.Write($allBytes, $bodyStart, $allBytes.Length - $bodyStart)
-            }
-            while ($bodyMs.Length -lt $contentLength) {
-                $need = [Math]::Min($tmp.Length, $contentLength - [int]$bodyMs.Length)
-                $read = $Stream.Read($tmp, 0, $need)
-                if ($read -le 0) { break }
-                $bodyMs.Write($tmp, 0, $read)
-            }
-            $bodyText = if ($bodyMs.Length -gt 0) { $Utf8NoBom.GetString($bodyMs.ToArray()) } else { "" }
-            $bodyMs.Dispose()
-            $ms.Dispose()
+                $ms = New-Object System.IO.MemoryStream
+                $tmp = New-Object byte[] 8192
+                $headerEnd = -1
+                while ($headerEnd -lt 0) {
+                    $read = $stream.Read($tmp, 0, $tmp.Length)
+                    if ($read -le 0) { break }
+                    $ms.Write($tmp, 0, $read)
+                    $curBytes = $ms.ToArray()
+                    $headerEnd = Find-HeaderEnd $curBytes $curBytes.Length
+                    if ($curBytes.Length -gt 65536) { break }
+                }
+                if ($headerEnd -lt 0) { $ms.Dispose(); continue }
 
-            if ($method -eq "GET" -and ($path -eq "/" -or $path -eq "/index.html" -or $path -eq "/AureumAIConfig.html")) {
-                $htmlBytes = [System.IO.File]::ReadAllBytes($HtmlPath)
-                Send-HttpResponse $Stream 200 "OK" "text/html; charset=utf-8" $htmlBytes
-            } elseif ($method -eq "GET" -and $path -eq "/api/info") {
-                $infoJson = (@{ ok = $true; dir = $TargetDir } | ConvertTo-Json -Compress)
-                Send-HttpResponse $Stream 200 "OK" "application/json; charset=utf-8" ($Utf8NoBom.GetBytes($infoJson))
-            } elseif ($method -eq "POST" -and $path -eq "/api/save") {
-                $payload = $bodyText | ConvertFrom-Json
-                $saved = @()
-                foreach ($f in @($payload.files)) {
-                    $fname = [string]$f.name
-                    if ($AllowedFiles -contains $fname) {
-                        $outFile = [System.IO.Path]::Combine($TargetDir, $fname)
-                        [System.IO.File]::WriteAllText($outFile, [string]$f.content, $Utf8NoBom)
-                        $saved += $fname
-                        Write-Host ("  [SALVO] {0} -> {1}" -f $fname, $outFile) -ForegroundColor Green
+                $allBytes = $ms.ToArray()
+                $headerText = [System.Text.Encoding]::ASCII.GetString($allBytes, 0, $headerEnd)
+                $headerLines = $headerText -split "`r`n"
+                $reqParts = $headerLines[0] -split " "
+                $method = $reqParts[0].ToUpperInvariant()
+                $rawUrl = if ($reqParts.Length -ge 2) { $reqParts[1] } else { "/" }
+                $path = ($rawUrl -split "\?")[0]
+
+                $contentLength = 0
+                foreach ($line in $headerLines) {
+                    if ($line -match '^\s*Content-Length:\s*(\d+)\s*$') {
+                        $contentLength = [int]$Matches[1]
                     }
                 }
-                if ($saved.Count -gt 0) {
-                    $respJson = (@{ ok = $true; saved = $saved; dir = $TargetDir } | ConvertTo-Json -Compress)
-                    Send-HttpResponse $Stream 200 "OK" "application/json; charset=utf-8" ($Utf8NoBom.GetBytes($respJson))
-                } else {
-                    $errJson = '{"ok":false,"error":"Nenhum arquivo permitido recebido."}'
-                    Send-HttpResponse $Stream 400 "Bad Request" "application/json; charset=utf-8" ($Utf8NoBom.GetBytes($errJson))
+
+                $bodyStart = $headerEnd + 4
+                $bodyMs = New-Object System.IO.MemoryStream
+                if ($allBytes.Length -gt $bodyStart) {
+                    $bodyMs.Write($allBytes, $bodyStart, $allBytes.Length - $bodyStart)
                 }
-            } else {
-                $notFound = [System.Text.Encoding]::UTF8.GetBytes("Not Found")
-                Send-HttpResponse $Stream 404 "Not Found" "text/plain; charset=utf-8" $notFound
+                while ($bodyMs.Length -lt $contentLength) {
+                    $need = [Math]::Min($tmp.Length, $contentLength - [int]$bodyMs.Length)
+                    $read = $stream.Read($tmp, 0, $need)
+                    if ($read -le 0) { break }
+                    $bodyMs.Write($tmp, 0, $read)
+                }
+                $bodyBytes = $bodyMs.ToArray()
+                $bodyMs.Dispose()
+                $ms.Dispose()
+
+                if ($method -eq "GET" -and ($path -eq "/" -or $path -eq "/index.html" -or $path -eq "/AureumAIConfig.html")) {
+                    Send-TcpHttpResponse $stream 200 "OK" "text/html; charset=utf-8" ([System.IO.File]::ReadAllBytes($HtmlPath))
+                } elseif ($method -eq "GET" -and $path -eq "/api/info") {
+                    $json = (@{ ok = $true; dir = $TargetDir } | ConvertTo-Json -Compress)
+                    Send-TcpHttpResponse $stream 200 "OK" "application/json; charset=utf-8" ($Utf8NoBom.GetBytes($json))
+                } elseif ($method -eq "POST" -and $path -eq "/api/save-file") {
+                    $fname = Get-QueryParam $rawUrl "name"
+                    if (Save-AllowedFile $fname $bodyBytes) {
+                        $json = (@{ ok = $true; file = $fname; dir = $TargetDir; bytes = $bodyBytes.Length } | ConvertTo-Json -Compress)
+                        Send-TcpHttpResponse $stream 200 "OK" "application/json; charset=utf-8" ($Utf8NoBom.GetBytes($json))
+                    } else {
+                        Send-TcpHttpResponse $stream 400 "Bad Request" "application/json; charset=utf-8" ($Utf8NoBom.GetBytes('{"ok":false,"error":"Arquivo não permitido."}'))
+                    }
+                } elseif ($method -eq "POST" -and $path -eq "/api/save") {
+                    $bodyText = if ($bodyBytes.Length -gt 0) { $Utf8NoBom.GetString($bodyBytes) } else { "" }
+                    $payload = $bodyText | ConvertFrom-Json
+                    $saved = @()
+                    foreach ($f in @($payload.files)) {
+                        $fname = [string]$f.name
+                        $fbytes = $Utf8NoBom.GetBytes([string]$f.content)
+                        if (Save-AllowedFile $fname $fbytes) { $saved += $fname }
+                    }
+                    $json = (@{ ok = ($saved.Count -gt 0); saved = $saved; dir = $TargetDir } | ConvertTo-Json -Compress)
+                    $statusCode = 400
+                    if ($saved.Count -gt 0) { $statusCode = 200 }
+                    Send-TcpHttpResponse $stream $statusCode "OK" "application/json; charset=utf-8" ($Utf8NoBom.GetBytes($json))
+                } else {
+                    Send-TcpHttpResponse $stream 404 "Not Found" "text/plain; charset=utf-8" ($Utf8NoBom.GetBytes("Not Found"))
+                }
+            } catch {
+                Write-Host ("  [ERRO] " + $_.Exception.Message) -ForegroundColor Red
+            } finally {
+                try { $client.Close() } catch {}
             }
-        } catch {
-            try {
-                $errMsg = '{"ok":false,"error":"Erro interno ao salvar."}'
-                Send-HttpResponse $Client.GetStream() 500 "Internal Server Error" "application/json; charset=utf-8" ($Utf8NoBom.GetBytes($errMsg))
-            } catch {}
-        } finally {
-            try { $Client.Close() } catch {}
         }
+    } finally {
+        $listener.Stop()
     }
-} finally {
-    $Listener.Stop()
+}
+
+try {
+    Start-WithHttpListener
+} catch {
+    Write-Host "[AVISO] HttpListener indisponível ($($_.Exception.Message)); iniciando modo TcpListener..." -ForegroundColor Yellow
+    Start-WithTcpListener
 }
