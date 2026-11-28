@@ -814,14 +814,16 @@
           <div class="toggle-card">
             <div>
               <strong>❤️ Proteção de Lealdade (Recuar com HP baixo)</strong>
-              <p>Se o HP cair abaixo de <strong id="lblSurvInline">20%</strong>, ele para de atacar, corre até você e se cura até 55% para não morrer!</p>
+              <p>Se o HP cair abaixo de <strong id="lblSurvInline">20%</strong>, ele para de atacar, corre até você e só volta à luta ao recuperar para <strong id="lblSurvResumeInline">55%</strong>!</p>
             </div>
             <label class="switch"><input type="checkbox" id="survivalToggle" /><span class="slider"></span></label>
           </div>
           <div class="control-box hidden" id="survivalRangeBox">
-            <label>Recuar para perto de mim quando HP cair abaixo de: <span class="val-pill" id="lblSurvivalHP">20%</span></label>
+            <label>Recuar quando HP cair abaixo de: <span class="val-pill" id="lblSurvivalHP">20%</span></label>
             <input type="range" min="10" max="60" step="5" id="survivalRange" value="20" />
-            <p>Volta a atacar automaticamente ao recuperar para pelo menos +30% de HP (mín. 55%).</p>
+            <label style="margin-top:6px;">Voltar a atacar quando HP subir para: <span class="val-pill" id="lblSurvivalResumeHP">55%</span></label>
+            <input type="range" min="30" max="95" step="5" id="survivalResumeRange" value="55" />
+            <p>Mantém pelo menos +15% de folga entre recuar e voltar a atacar (evita efeito ioiô).</p>
           </div>
           <div class="toggle-card">
             <div>
@@ -2115,20 +2117,27 @@
       document.querySelectorAll("#radiusChoices .choice-card").forEach(el => {
         el.classList.toggle("selected", el.dataset.radius === radiusKey);
       });
-      // Proteção de Lealdade (SurvivalRetreatHP)
+      // Proteção de Lealdade (SurvivalRetreatHP + SurvivalResumeHP)
       const survHP = Number(state.SurvivalRetreatHP || 0);
       const survOn = survHP > 0;
       const survToggle = document.getElementById("survivalToggle");
       const survBox = document.getElementById("survivalRangeBox");
       const survRange = document.getElementById("survivalRange");
+      const survResumeRange = document.getElementById("survivalResumeRange");
       const lblSurvHP = document.getElementById("lblSurvivalHP");
       const lblSurvInline = document.getElementById("lblSurvInline");
+      const lblSurvResumeHP = document.getElementById("lblSurvivalResumeHP");
+      const lblSurvResumeInline = document.getElementById("lblSurvResumeInline");
       if (survToggle) survToggle.checked = survOn;
       if (survBox) survBox.classList.toggle("hidden", !survOn);
       const displaySurv = survOn ? survHP : (survRange ? parseInt(survRange.value, 10) || 20 : 20);
+      const displayResume = Math.max(displaySurv + 15, Math.min(95, Number(state.SurvivalResumeHP || 55)));
       if (survRange) survRange.value = String(displaySurv);
+      if (survResumeRange) survResumeRange.value = String(displayResume);
       if (lblSurvHP) lblSurvHP.textContent = displaySurv + "%";
       if (lblSurvInline) lblSurvInline.textContent = displaySurv + "%";
+      if (lblSurvResumeHP) lblSurvResumeHP.textContent = displayResume + "%";
+      if (lblSurvResumeInline) lblSurvResumeInline.textContent = displayResume + "%";
 
       // Regular checkboxes, selects, ranges
       document.querySelectorAll("[data-key]").forEach(el => {
@@ -2153,7 +2162,7 @@
       const ksText = state.AllowKS === 2 ? "KS Liberado Total" : (state.AllowKS === 1 ? "KS em Mobs Comuns" : "Proteção Anti-KS");
       const mvpText = state.AvoidMVPMode === 1 ? " • 🥶 Congela ao ver MVP" : (state.AvoidMVPMode === 2 ? " • 🚫 Ignora MVPs" : "");
       const assistText = state.AssistOwnerMode ? " • 🤝 Guarda-Costas" : "";
-      const survText = Number(state.SurvivalRetreatHP || 0) > 0 ? ` • ❤️ Recua ≤${state.SurvivalRetreatHP}%` : "";
+      const survText = Number(state.SurvivalRetreatHP || 0) > 0 ? ` • ❤️ Recua ≤${state.SurvivalRetreatHP}% / Volta ${state.SurvivalResumeHP || 55}%` : "";
       const danceCard = document.getElementById("danceToggleCard");
       if (danceCard) danceCard.classList.toggle("hidden", isMercSelected());
       const danceText = (!isMercSelected() && state.UseDanceAttack) ? " • 💃 Dance Attack" : "";
@@ -2315,12 +2324,24 @@
 
     const survivalToggleEl = document.getElementById("survivalToggle");
     const survivalRangeEl = document.getElementById("survivalRange");
+    const survivalResumeRangeEl = document.getElementById("survivalResumeRange");
     if (survivalToggleEl && survivalRangeEl) {
-      const applySurvival = () => {
-        const val = parseInt(survivalRangeEl.value, 10) || 20;
+      const applySurvival = (source) => {
+        let retreat = parseInt(survivalRangeEl.value, 10) || 20;
+        let resume = survivalResumeRangeEl ? (parseInt(survivalResumeRangeEl.value, 10) || 55) : Math.max(55, retreat + 30);
+        if (source === "resume") {
+          if (resume < retreat + 15) {
+            retreat = Math.max(10, resume - 15);
+            resume = Math.max(resume, retreat + 15);
+          }
+        } else {
+          if (resume < retreat + 15) {
+            resume = Math.min(95, retreat + 15);
+          }
+        }
+        state.SurvivalResumeHP = resume;
         if (survivalToggleEl.checked) {
-          state.SurvivalRetreatHP = val;
-          state.SurvivalResumeHP = Math.max(55, Math.min(90, val + 30));
+          state.SurvivalRetreatHP = retreat;
         } else {
           state.SurvivalRetreatHP = 0;
         }
@@ -2328,13 +2349,17 @@
         updateSummaryAndPreview();
       };
       survivalToggleEl.addEventListener("change", () => {
-        applySurvival();
+        applySurvival("toggle");
         showToast(survivalToggleEl.checked
-          ? `❤️ Proteção de Lealdade ativada (recua com ≤${state.SurvivalRetreatHP}% HP)!`
+          ? `❤️ Proteção de Lealdade ativada (recua ≤${state.SurvivalRetreatHP}%, volta em ${state.SurvivalResumeHP}%)!`
           : "Proteção de Lealdade desativada.");
       });
-      survivalRangeEl.addEventListener("input", applySurvival);
-      survivalRangeEl.addEventListener("change", applySurvival);
+      survivalRangeEl.addEventListener("input", () => applySurvival("retreat"));
+      survivalRangeEl.addEventListener("change", () => applySurvival("retreat"));
+      if (survivalResumeRangeEl) {
+        survivalResumeRangeEl.addEventListener("input", () => applySurvival("resume"));
+        survivalResumeRangeEl.addEventListener("change", () => applySurvival("resume"));
+      }
     }
 
     // === BUSCA DE MONSTROS POR NOME (SEM ACENTO / POR ID) ===

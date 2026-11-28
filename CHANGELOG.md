@@ -4,6 +4,14 @@ Todas as implementações, melhorias e correções relevantes do **AureumAI** or
 
 ---
 
+## [v2.6.1] — 2026-11-28
+### Melhorado
+- **Proteção de Lealdade com controle duplo ([docs/index.html](docs/index.html))**:
+  - Adicionado 2º controle deslizante na mesma caixa para ajustar livremente tanto o HP de recuo (`SurvivalRetreatHP`, padrão `20%`) quanto o HP de retorno ao combate (`SurvivalResumeHP`, padrão `55%`), mantendo automaticamente pelo menos `+15%` de folga para evitar efeito ioiô.
+  - Ambos os valores agora atualizam em tempo real no texto descritivo do botão e na barra de resumo inferior.
+
+---
+
 ## [v2.6.0] — 2026-11-28
 ### Adicionado
 - **Suporte nativo às Habilidades Reformuladas do AureumRO ([wiki.aureumro.com/wiki/Homúnculos](https://wiki.aureumro.com/wiki/Hom%C3%BAnculos))**:
