@@ -413,8 +413,8 @@
     /* PACKS */
     .pack-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 10px;
+      grid-template-columns: repeat(auto-fill, minmax(285px, 1fr));
+      gap: 12px;
     }
     .pack-card {
       background: var(--surface-2);
@@ -726,8 +726,8 @@
     <section class="step-card">
       <div class="step-header">
         <div>
-          <h2>3️⃣ Quais mapas e monstros você vai enfrentar?</h2>
-          <small>Marque os pacotes que quiser incluir no arquivo de táticas (<code>H_Tactics.lua</code>).</small>
+          <h2>3️⃣ Regras especiais para mapas, plantas e MVPs</h2>
+          <small>Seu companheiro <strong>já ataca qualquer monstro do jogo automaticamente</strong>. Os pacotes abaixo apenas ensinam quem <strong>ignorar</strong>, quem <strong>focar primeiro</strong> e quais chefes <strong>reconhecer como MVP</strong>.</small>
         </div>
       </div>
 
@@ -735,36 +735,36 @@
         <label class="pack-card checked" data-pack-card="pack-base">
           <input type="checkbox" id="pack-base" checked />
           <div>
-            <strong>🌱 Ignorar Plantas e Baús</strong>
-            <small>Recomendado! Evita perder tempo batendo em cogumelos e plantas.</small>
+            <strong>🌱 Ignorar Plantas, Baús e Invocações</strong>
+            <small><strong>Para que serve:</strong> evita perder tempo batendo em plantas, cogumelos, baús e invocações aliadas (Flora, Hidra, Clones). <em>Recomendado sempre ligado!</em></small>
           </div>
         </label>
         <label class="pack-card checked" data-pack-card="pack-farm">
           <input type="checkbox" id="pack-farm" checked />
           <div>
-            <strong>🗺️ UP e Farm Clássico</strong>
-            <small>Caverna dos Orcs, Formigueiro, Magma 2 e Ruínas de Juperos.</small>
+            <strong>🗺️ Prioridade em Mapas de UP / Farm</strong>
+            <small><strong>Para que serve:</strong> faz ele focar primeiro os monstros mais perigosos ou de maior peso nos mapas clássicos de UP (Orc Arqueiro, Zenorc, Golem de Lava, Deleter, Dimik, Venatu). <em>Se desmarcar, ele continua atacando todos normalmente, só sem ordem especial.</em></small>
           </div>
         </label>
         <label class="pack-card checked" data-pack-card="pack-cheffenia">
           <input type="checkbox" id="pack-cheffenia" checked />
           <div>
-            <strong>👑 MVPs Clássicos / Cheffênia</strong>
-            <small>45 MVPs (Bafomé, GTB, Orc Herói, Maya, Ifrit, Belzebu...).</small>
+            <strong>👑 Lista de 45 MVPs Clássicos / Cheffênia</strong>
+            <small><strong>Para que serve:</strong> <span class="mvp-pack-effect">ensina a IA a reconhecer os 45 MVPs clássicos (Bafomé, GTB, Orc Herói, Eddga, Maya, Ifrit, Belzebu...) para focá-los com prioridade máxima.</span></small>
           </div>
         </label>
         <label class="pack-card" data-pack-card="pack-biolab">
           <input type="checkbox" id="pack-biolab" />
           <div>
-            <strong>🧪 BioLab (Somatologia)</strong>
-            <small>MVPs e monstros de BioLab 3, 4 e 5.</small>
+            <strong>🧪 Lista de MVPs de BioLab (Somatologia)</strong>
+            <small><strong>Para que serve:</strong> <span class="mvp-pack-effect">ensina a IA a reconhecer todos os MVPs de BioLab 3, 4 e 5 (Seyren, Eremes, Kathryne, Cecil, Margaretha, Cenia...) para focá-los com prioridade máxima.</span> <em>Marque se você entra em BioLab!</em></small>
           </div>
         </label>
         <label class="pack-card" data-pack-card="pack-instancias">
           <input type="checkbox" id="pack-instancias" />
           <div>
-            <strong>🏰 Instâncias</strong>
-            <small>Nidhogg, Torre Sem Fim, Glast Heim, Kraken e outros.</small>
+            <strong>🏰 Lista de Chefes de Instâncias</strong>
+            <small><strong>Para que serve:</strong> <span class="mvp-pack-effect">ensina a IA a reconhecer chefes de instâncias (Nidhogg, Torre Sem Fim, Glast Heim, Kraken, Rainha Verme...) para focá-los com prioridade máxima.</span> <em>Marque se fizer essas instâncias!</em></small>
           </div>
         </label>
       </div>
@@ -1904,6 +1904,19 @@
       document.getElementById("dlTacticsOnlyBtn").textContent = tacName;
       document.getElementById("prevConfigBtn").textContent = cfgName;
       document.getElementById("prevTacticsBtn").textContent = tacName;
+
+      // Atualiza a explicação dos pacotes de MVP conforme a proteção escolhida no Passo 2
+      const mvpActionDesc = state.AvoidMVPMode === 1
+        ? "para CONGELAR totalmente ao telar e ver algum deles (sem quebrar sua invulnerabilidade!)."
+        : (state.AvoidMVPMode === 2
+          ? "para IGNORAR esses chefes e continuar matando apenas os monstros comuns."
+          : "para focá-los com prioridade máxima e ativar reações de Boss.");
+      const mvpNodes = document.querySelectorAll(".mvp-pack-effect");
+      if (mvpNodes.length >= 3) {
+        mvpNodes[0].textContent = "ensina a IA a reconhecer os 45 MVPs clássicos (Bafomé, GTB, Orc Herói, Eddga, Maya, Ifrit, Belzebu...) " + mvpActionDesc;
+        mvpNodes[1].textContent = "ensina a IA a reconhecer todos os MVPs de BioLab 3, 4 e 5 (Seyren, Eremes, Kathryne, Cecil, Margaretha, Cenia...) " + mvpActionDesc;
+        mvpNodes[2].textContent = "ensina a IA a reconhecer chefes de instâncias (Nidhogg, Torre Sem Fim, Glast Heim, Kraken, Rainha Verme...) " + mvpActionDesc;
+      }
 
       const howCfg = document.getElementById("howtoCfgFile");
       const howTac = document.getElementById("howtoTacFile");
