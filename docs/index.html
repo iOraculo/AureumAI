@@ -650,6 +650,24 @@
       </div>
 
       <div>
+        <strong style="display:block;margin-bottom:8px;font-size:0.94rem;">👑 O que fazer ao encontrar um MVP? (Proteção pós-teleporte)</strong>
+        <div class="choice-grid" id="mvpAvoidChoices">
+          <div class="choice-card" data-avoidmvp="0">
+            <strong>⚔️ Atacar normalmente</strong>
+            <p>Enfrenta MVPs com prioridade máxima (ideal para quem está caçando chefes).</p>
+          </div>
+          <div class="choice-card" data-avoidmvp="1">
+            <strong>🥶 Congelar ao ver MVP (Seguro ao Telar!)</strong>
+            <p>Se aparecer um MVP na tela, <strong>não anda, não ataca e não usa skill/cura</strong> — mantém você invulnerável até telar de novo!</p>
+          </div>
+          <div class="choice-card" data-avoidmvp="2">
+            <strong>🚫 Apenas ignorar MVPs</strong>
+            <p>Nunca encosta em MVPs, mas continua andando e matando monstros comuns normalmente.</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
         <strong style="display:block;margin-bottom:8px;font-size:0.94rem;">🎮 Comportamento Geral</strong>
         <div class="toggle-grid">
           <div class="toggle-card">
@@ -1218,7 +1236,7 @@
 
     let selectedId = "filir";
     let currentEra = "classic";
-    let state = Object.assign({}, HOMUNCULI[0].defaults);
+    let state = Object.assign({ AvoidMVPMode: 0 }, HOMUNCULI[0].defaults);
     let activePreview = "config";
     let customMobs = [];
     let showAdvanced = false;
@@ -1412,6 +1430,7 @@
         `${padKey("SmartPyroclastic")}= ${s.SmartPyroclastic}`,
         `${padKey("PyroclasticCustomDuration")}= ${s.PyroclasticCustomDuration}`,
         `${padKey("SmartObstacleAvoid")}= ${s.SmartObstacleAvoid}`,
+        `${padKey("AvoidMVPMode")}= ${s.AvoidMVPMode || 0}`,
         `${padKey("EnableTelemetry")}= ${s.EnableTelemetry}`,
         `${padKey("TelemetryInterval")}= ${s.TelemetryInterval}`,
         `${padKey("LastSavedDate")}= "${formatNowBR()}"`
@@ -1607,6 +1626,7 @@
         `${padKey("BossAutoMobCount")}= ${s.BossAutoMobCount}`,
         `${padKey("BossPriorityOnly")}= ${s.BossPriorityOnly}`,
         `${padKey("SmartObstacleAvoid")}= ${s.SmartObstacleAvoid}`,
+        `${padKey("AvoidMVPMode")}= ${s.AvoidMVPMode || 0}`,
         `${padKey("EnableTelemetry")}= ${s.EnableTelemetry}`,
         `${padKey("TelemetryInterval")}= ${s.TelemetryInterval}`,
         `${padKey("LastSavedDate")}= "${formatNowBR()}"`
@@ -1729,7 +1749,8 @@
       if (!pet) return;
       selectedId = id;
       const keepKS = state.AllowKS;
-      state = Object.assign({}, pet.defaults, { AllowKS: keepKS });
+      const keepAvoid = state.AvoidMVPMode || 0;
+      state = Object.assign({ AvoidMVPMode: 0 }, pet.defaults, { AllowKS: keepKS, AvoidMVPMode: keepAvoid });
       renderHomunCards();
       renderPetSkills();
       syncInputs();
@@ -1847,6 +1868,10 @@
       document.querySelectorAll("#ksChoices .choice-card").forEach(el => {
         el.classList.toggle("selected", Number(el.dataset.ks) === Number(state.AllowKS));
       });
+      // AvoidMVPMode cards
+      document.querySelectorAll("#mvpAvoidChoices .choice-card").forEach(el => {
+        el.classList.toggle("selected", Number(el.dataset.avoidmvp) === Number(state.AvoidMVPMode || 0));
+      });
       // Regular checkboxes, selects, ranges
       document.querySelectorAll("[data-key]").forEach(el => {
         const key = el.dataset.key;
@@ -1868,11 +1893,12 @@
       const cfgName = getConfigFilename();
       const tacName = getTacticsFilename();
       const ksText = state.AllowKS === 2 ? "KS Liberado Total" : (state.AllowKS === 1 ? "KS em Mobs Comuns" : "Proteção Anti-KS");
+      const mvpText = state.AvoidMVPMode === 1 ? " • 🥶 Congela ao ver MVP" : (state.AvoidMVPMode === 2 ? " • 🚫 Ignora MVPs" : "");
       const eraLabel = pet.era === "classic" ? "Transclasse" : (pet.era === "merc" ? "Mercenário / Assistente" : "Homúnculo S");
       const cmd = isMercSelected() ? "/merai" : "/hoai";
 
       document.getElementById("summaryTitle").textContent = `Configurado para: ${pet.icon} ${pet.name} (${eraLabel})`;
-      document.getElementById("summarySub").textContent = `${ksText} • Gera ${cfgName} + ${tacName} (${cmd})`;
+      document.getElementById("summarySub").textContent = `${ksText}${mvpText} • Gera ${cfgName} + ${tacName} (${cmd})`;
 
       document.getElementById("dlConfigOnlyBtn").textContent = cfgName;
       document.getElementById("dlTacticsOnlyBtn").textContent = tacName;
@@ -1957,6 +1983,24 @@
     document.querySelectorAll("#ksChoices .choice-card").forEach(card => {
       card.addEventListener("click", () => {
         state.AllowKS = parseInt(card.dataset.ks, 10);
+        syncInputs();
+        updateSummaryAndPreview();
+      });
+    });
+
+    document.querySelectorAll("#mvpAvoidChoices .choice-card").forEach(card => {
+      card.addEventListener("click", () => {
+        state.AvoidMVPMode = parseInt(card.dataset.avoidmvp, 10);
+        if (state.AvoidMVPMode >= 1) {
+          const cb = document.getElementById("pack-cheffenia");
+          if (cb && !cb.checked) {
+            cb.checked = true;
+            cb.closest(".pack-card").classList.add("checked");
+          }
+          showToast(state.AvoidMVPMode === 1
+            ? "🥶 Modo Furtivo ativado! Ele ficará imóvel ao ver qualquer MVP na tela."
+            : "🚫 MVPs serão ignorados enquanto você upa nos monstros comuns.");
+        }
         syncInputs();
         updateSummaryAndPreview();
       });

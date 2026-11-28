@@ -139,6 +139,7 @@ DynamicBossMode          = 1     -- 1 = reduz limiar de AoE quando um MVP (TACT_
 BossAutoMobCount         = 1     -- Alvos mínimos para AoE em presença de MVP
 BossPriorityOnly         = 0     -- 1 = prioriza manter foco no MVP durante perseguição
 SmartObstacleAvoid       = 1     -- 1 = tenta desvio lateral inteligente (CW/CCW) ao travar em obstáculos
+AvoidMVPMode             = 0     -- 0 = ataca MVPs normalmente, 1 = congela totalmente ao ver MVP (proteção de teleporte), 2 = apenas ignora MVPs
 EnableTelemetry          = 0     -- 1 = grava relatório de diagnóstico em data/AureumStats_M.txt
 TelemetryInterval        = 60000 -- Intervalo (ms) entre gravações de telemetria
 

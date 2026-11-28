@@ -135,6 +135,7 @@ function doInit(myid)
 	if SmartPyroclastic == nil then SmartPyroclastic = 0 end
 	if PyroclasticCustomDuration == nil then PyroclasticCustomDuration = 0 end
 	if SmartObstacleAvoid == nil then SmartObstacleAvoid = 1 end
+	if AvoidMVPMode == nil then AvoidMVPMode = 0 end
 	if EnableTelemetry == nil then EnableTelemetry = 0 end
 	if TelemetryInterval == nil then TelemetryInterval = 60000 end
 
@@ -3602,12 +3603,15 @@ function AI(myid)
 						motionclass=3
 					end
 					if (motionclass~=-1 and (IsActive[v]==1 or AutoDetectPlant~=1 or isHomun==1)) then
-						Targets[v]={motionclass,GetTargetClass(vtarg)}
-						if DynamicBossMode == 1 and vtact == TACT_ATTACK_TOP then
+						local isMVP = (vtact == TACT_ATTACK_TOP)
+						if isMVP and (DynamicBossMode == 1 or AvoidMVPMode >= 1) then
 							BossPresent = 1
 							if BossTargetID == 0 then
 								BossTargetID = v
 							end
+						end
+						if not (AvoidMVPMode == 2 and isMVP) then
+							Targets[v]={motionclass,GetTargetClass(vtarg)}
 						end
 					end
 				elseif (v < MagicNumber) then
@@ -3876,6 +3880,21 @@ function AI(myid)
 
 
 	OnAImiddle()
+
+	--### PROTEÇÃO PÓS-TELEPORTE / MODO FURTIVO CONTRA MVP (AvoidMVPMode == 1) ###
+	-- Ao detectar qualquer MVP vivo na tela, congela totalmente ações automáticas
+	-- (sem andar, atacar, curar ou buffar) para não quebrar a invulnerabilidade de teleporte.
+	if AvoidMVPMode == 1 and BossPresent == 1 then
+		if MyState == IDLE_ST or MyState == FOLLOW_ST or MyState == CHASE_ST or MyState == ATTACK_ST or MyState == IDLEWALK_ST or MyState == TANK_ST or MyState == TANKCHASE_ST or MyState == PROVOKE_ST then
+			MyState = IDLE_ST
+			MyEnemy = 0
+			MySkill = 0
+			MyDestX, MyDestY = 0, 0
+			TraceAI("AvoidMVPMode=1: MVP detectado na tela ("..BossTargetID..") - congelando para preservar proteção pós-teleporte.")
+			OnAIEnd()
+			return
+		end
+	end
 
 	--### TRATAMENTO DE EMERGÊNCIAS ###
 

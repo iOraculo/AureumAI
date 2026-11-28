@@ -785,6 +785,40 @@ verificar("Servidor private (rAthena/Hercules): monstro com GID 110000500 não �
 	IsPlayer(PRIV_MOB) == 0 and Monsters[PRIV_MOB] == 1 and atacouMobHighGID)
 actors_db[PRIV_OWNER] = nil; actors_db[PRIV_VANIL] = nil; actors_db[PRIV_MOB] = nil
 
+-- Teste 20: AvoidMVPMode (1 = congela totalmente ao ver MVP; 2 = apenas ignora MVPs)
+local NORM_MOB = 110000777
+actors_db[NORM_MOB] = {x=101, y=101, motion=MOTION_STAND, hp=5000, maxhp=5000, homunType=1002, target=0, isMonster=1}
+actors_db[DIETER_ID].x, actors_db[DIETER_ID].y = 101, 100
+actors_db[MVP_ID].x, actors_db[MVP_ID].y, actors_db[MVP_ID].motion = 102, 100, MOTION_STAND
+AvoidMVPMode = 1
+GuardTimeout = 0 -- mesmo com buff vencido, não deve conjurar nada!
+MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
+tick = 130000; AutoSkillTimeout = 0
+actions = {}
+AI(DIETER_ID)
+verificar("AvoidMVPMode=1 congela completamente (0 ações) ao detectar MVP vivo na tela",
+	BossPresent == 1 and #actions == 0 and MyState == IDLE_ST and MyEnemy == 0)
+
+-- AvoidMVPMode=2: ignora o MVP, mas ataca o monstro comum ao lado!
+AvoidMVPMode = 2
+GuardTimeout = tick + 60000; SDefensiveTimeout = tick + 60000
+MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
+tick = 131000; AutoSkillTimeout = 0; AttackTimeout = tick + 20000
+actions = {}
+AI(DIETER_ID)
+tick = 131600; AutoSkillTimeout = 0; AttackTimeout = tick + 20000
+actions = {}
+AI(DIETER_ID)
+local atacouComum = false
+local atacouMvp = false
+for _, a in ipairs(actions) do
+	if a[1] == "Attack" and a[3] == NORM_MOB then atacouComum = true end
+	if a[1] == "Attack" and a[3] == MVP_ID then atacouMvp = true end
+end
+verificar("AvoidMVPMode=2 ignora MVP e ataca monstro comum normalmente", atacouComum and not atacouMvp and Targets[MVP_ID] == nil)
+AvoidMVPMode = 0
+actors_db[NORM_MOB] = nil
+
 -- ==================================================================
 -- 4. Validação de Presets, Pacotes Modulares de Táticas e Assistente
 -- ==================================================================

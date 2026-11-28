@@ -172,6 +172,7 @@ SPScaleLowLevel           = 1
 SmartPyroclastic          = 1
 PyroclasticCustomDuration = 0
 SmartObstacleAvoid        = 1
+AvoidMVPMode              = 0
 EnableTelemetry           = 0
 TelemetryInterval         = 60000
 

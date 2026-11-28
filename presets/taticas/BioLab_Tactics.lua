@@ -33,7 +33,8 @@ AddBioMVP(1648) -- Mestre-Ferreiro Harword (MVP)
 AddBioMVP(1649) -- Sumo-Sacerdotisa Margaretha (MVP)
 AddBioMVP(1650) -- Atiradora de Elite Cecil (MVP)
 AddBioMVP(1651) -- Arquimaga Kathryne (MVP)
-AddBioMVP(1652) -- Egnigem Cenia (MVP Bio 2)
+AddBioMVP(1652) -- Egnigem Cenia (Bio 2)
+AddBioMVP(1658) -- Egnigem Cenia (MVP Bio 2 rAthena)
 
 -- BioLab 4 - Mobs Comuns
 AddBioMob(2221) -- Paladino Randel (Bio 4)

@@ -214,6 +214,7 @@ SPScaleLowLevel           = 1     -- Nível mínimo usado quando SP está críti
 SmartPyroclastic          = 1     -- 1 = Dieter só conjura Piroclástico em combate ou com MVP na tela
 PyroclasticCustomDuration = 0     -- Duração customizada (ms) do Piroclástico em servidores private (0 = padrão oficial)
 SmartObstacleAvoid        = 1     -- 1 = tenta desvio lateral inteligente (CW/CCW) ao ficar preso em obstáculos
+AvoidMVPMode              = 0     -- 0 = ataca MVPs normalmente, 1 = congela totalmente ao ver MVP (proteção de teleporte), 2 = apenas ignora MVPs
 EnableTelemetry           = 0     -- 1 = grava relatório leve de diagnóstico em data/AureumStats_H.txt
 TelemetryInterval         = 60000 -- Intervalo (ms) entre gravações de telemetria (mínimo 5000)
 
