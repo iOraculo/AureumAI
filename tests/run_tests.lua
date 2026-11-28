@@ -28,6 +28,10 @@ local arquivosLua = {
 	"USER_AI/M_Config.lua",
 	"USER_AI/M_Tactics.lua",
 	"USER_AI/M_Extra.lua",
+	"presets/Filir_Transclasse_Config.lua",
+	"presets/Vanilmirth_Transclasse_Config.lua",
+	"presets/Amistr_Transclasse_Config.lua",
+	"presets/Lif_Transclasse_Config.lua",
 	"presets/Dieter_MVP_Config.lua",
 	"presets/Sera_Suporte_Config.lua",
 	"presets/Eira_Ofensivo_Config.lua",
@@ -967,6 +971,10 @@ actors_db[DANCE_MOB] = nil
 -- ==================================================================
 print("\n=== 4. Validação de Presets, Pacotes de Táticas e Assistente ===")
 local presets = {
+	"presets/Filir_Transclasse_Config.lua",
+	"presets/Vanilmirth_Transclasse_Config.lua",
+	"presets/Amistr_Transclasse_Config.lua",
+	"presets/Lif_Transclasse_Config.lua",
 	"presets/Dieter_MVP_Config.lua",
 	"presets/Sera_Suporte_Config.lua",
 	"presets/Eira_Ofensivo_Config.lua",

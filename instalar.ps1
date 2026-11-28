@@ -1,8 +1,8 @@
 ﻿# =====================================================================
 # AureumAI - Instalador Interativo para Windows (PT-BR)
 # Faz backup automático da pasta AI\USER_AI, copia os arquivos do
-# AureumAI e aplica preset de Homúnculo S, política de KS e pacotes
-# modulares de táticas.
+# AureumAI e aplica preset de Homúnculo (Transclasse ou S), política
+# de KS e pacotes modulares de táticas.
 # Compatível com Windows PowerShell 5.1 e PowerShell 7+.
 # =====================================================================
 
@@ -128,22 +128,50 @@ if ([System.IO.Directory]::Exists($DestUserAI)) {
     [System.IO.Directory]::CreateDirectory($DestUserAI) | Out-Null
 }
 
-Write-Header "2. Escolher Preset de Homúnculo S"
-Write-Host "  [1] Dieter MVP (Lava Slide + Cinzas Vulcânicas + Piroclástico) [Padrão]"
-Write-Host "  [2] Sera Suporte (Analgésico + Paralisia + Névoa Venenosa)"
-Write-Host "  [3] Eira Ofensivo (Eraser Cutter + Xeno Slasher + Overed Boost)"
-Write-Host "  [4] Bayeri Tank (Stein Wand + Hailege Star + Fortaleza)"
-Write-Host "  [5] Eleanor Combo (Sonic Claw + Silvervein + Midnight Frenzy)"
-Write-Host "  [6] Manter H_Config.lua padrão do AureumAI"
-$presetOpt = Read-Host "Escolha o preset (1-6, padrão: 1)"
-if ([string]::IsNullOrWhiteSpace($presetOpt)) { $presetOpt = "1" }
+Write-Header "2. Escolher Preset de Homúnculo (Transclasse)"
+Write-Host "  [1] Filir       (Velocidade + Pica-Pau + Voo Frenético + Dance Attack)"
+Write-Host "  [2] Vanilmirth  (Capricho + Bênção Caótica + Dance Attack) [Padrão]"
+Write-Host "  [3] Amistr      (Tanque + Fortaleza + Troca de Lugar + Dance Attack)"
+Write-Host "  [4] Lif         (Cura Automática + Esforço Mental)"
+Write-Host "  ------------------------------------------------------------------" -ForegroundColor DarkGray
+Write-Host "  [5] Homúnculos S (Dieter, Sera, Eira, Bayeri, Eleanor - Futuro)" -ForegroundColor DarkGray
+Write-Host "  [6] Manter meu H_Config.lua atual (apenas atualizar a IA e o Configurador)" -ForegroundColor Cyan
+$presetOpt = Read-Host "Escolha o preset (1-6, padrão: 2)"
+if ([string]::IsNullOrWhiteSpace($presetOpt)) { $presetOpt = "2" }
 
-$PresetMap = @{
-    "1" = "Dieter_MVP_Config.lua"
-    "2" = "Sera_Suporte_Config.lua"
-    "3" = "Eira_Ofensivo_Config.lua"
-    "4" = "Bayeri_Tank_Config.lua"
-    "5" = "Eleanor_Combo_Config.lua"
+$SelectedPresetFile = $null
+$KeepExistingConfig = $false
+
+switch ($presetOpt) {
+    "1" { $SelectedPresetFile = "Filir_Transclasse_Config.lua" }
+    "2" { $SelectedPresetFile = "Vanilmirth_Transclasse_Config.lua" }
+    "3" { $SelectedPresetFile = "Amistr_Transclasse_Config.lua" }
+    "4" { $SelectedPresetFile = "Lif_Transclasse_Config.lua" }
+    "5" {
+        Write-Host ""
+        Write-Host "  --- Homúnculos S (Expansão Futura) ---" -ForegroundColor Yellow
+        Write-Host "  [1] Dieter MVP (Lava Slide + Cinzas Vulcânicas + Piroclástico)"
+        Write-Host "  [2] Sera Suporte (Analgésico + Paralisia + Névoa Venenosa)"
+        Write-Host "  [3] Eira Ofensivo (Eraser Cutter + Xeno Slasher + Overed Boost)"
+        Write-Host "  [4] Bayeri Tank (Stein Wand + Hailege Star + Fortaleza)"
+        Write-Host "  [5] Eleanor Combo (Sonic Claw + Silvervein + Midnight Frenzy)"
+        $sOpt = Read-Host "  Escolha o Homúnculo S (1-5, padrão: 1)"
+        if ([string]::IsNullOrWhiteSpace($sOpt)) { $sOpt = "1" }
+        $HomunSMap = @{
+            "1" = "Dieter_MVP_Config.lua"
+            "2" = "Sera_Suporte_Config.lua"
+            "3" = "Eira_Ofensivo_Config.lua"
+            "4" = "Bayeri_Tank_Config.lua"
+            "5" = "Eleanor_Combo_Config.lua"
+        }
+        if ($HomunSMap.ContainsKey($sOpt)) {
+            $SelectedPresetFile = $HomunSMap[$sOpt]
+        } else {
+            $SelectedPresetFile = "Dieter_MVP_Config.lua"
+        }
+    }
+    "6" { $KeepExistingConfig = $true }
+    default { $SelectedPresetFile = "Vanilmirth_Transclasse_Config.lua" }
 }
 
 Write-Header "3. Política de KS (AllowKS)"
@@ -194,13 +222,19 @@ if (-not [System.IO.Directory]::Exists($DataDir)) {
     [System.IO.Directory]::CreateDirectory($DataDir) | Out-Null
 }
 
-# Aplica preset escolhido
+# Aplica preset escolhido (ou restaura H_Config.lua do backup se o usuário escolheu manter)
 $HConfigPath = [System.IO.Path]::Combine($DestUserAI, "H_Config.lua")
-if ($PresetMap.ContainsKey($presetOpt)) {
-    $PresetSrc = [System.IO.Path]::Combine($PresetsDir, $PresetMap[$presetOpt])
+if ($KeepExistingConfig -and $BackupPath) {
+    $OldHConfig = [System.IO.Path]::Combine($BackupPath, "H_Config.lua")
+    if ([System.IO.File]::Exists($OldHConfig)) {
+        Copy-Item -LiteralPath $OldHConfig -Destination $HConfigPath -Force
+        Write-Host "[OK] Seu H_Config.lua anterior foi mantido (motor AI_main.lua e Configurador atualizados)." -ForegroundColor Green
+    }
+} elseif ($SelectedPresetFile) {
+    $PresetSrc = [System.IO.Path]::Combine($PresetsDir, $SelectedPresetFile)
     if ([System.IO.File]::Exists($PresetSrc)) {
         Copy-Item -LiteralPath $PresetSrc -Destination $HConfigPath -Force
-        Write-Host "[OK] Preset aplicado: $($PresetMap[$presetOpt])" -ForegroundColor Green
+        Write-Host "[OK] Preset aplicado: $SelectedPresetFile" -ForegroundColor Green
     }
 }
 
