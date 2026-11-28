@@ -173,6 +173,9 @@ SmartPyroclastic          = 0
 PyroclasticCustomDuration = 0
 SmartObstacleAvoid        = 1
 AvoidMVPMode              = 0
+SurvivalRetreatHP         = 0
+SurvivalResumeHP          = 55
+AssistOwnerMode           = 0
 EnableTelemetry           = 0
 TelemetryInterval         = 60000
 

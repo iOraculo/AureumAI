@@ -435,13 +435,53 @@
     .pack-card strong { display: block; font-size: 0.9rem; }
     .pack-card small { color: var(--muted); font-size: 0.78rem; }
 
-    /* CUSTOM MOB FORM */
+    /* CUSTOM MOB FORM & SEARCH */
     .mob-form {
       display: grid;
       grid-template-columns: 110px 1fr 190px auto;
       gap: 8px;
     }
     @media (max-width: 720px) { .mob-form { grid-template-columns: 1fr 1fr; } }
+    .search-results {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .mob-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      cursor: pointer;
+      color: var(--text);
+      transition: all 0.14s ease;
+    }
+    .mob-chip:hover { border-color: var(--gold); color: var(--gold-2); background: var(--gold-soft); }
+    .profiles-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .profiles-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .profile-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 0.8rem;
+    }
+    .profile-pill button { padding: 2px 6px; font-size: 0.72rem; border-radius: 999px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
     th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
     th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
@@ -569,6 +609,21 @@
       </div>
     </section>
 
+    <!-- BARRA DE PERFIS SALVOS NO NAVEGADOR -->
+    <section class="profiles-bar">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;">
+        <strong style="font-size:0.86rem;color:var(--gold-2);">💾 Meus Perfis Salvos:</strong>
+        <div id="savedProfilesList" class="profiles-chips">
+          <span style="font-size:0.8rem;color:var(--muted);">Nenhum perfil salvo ainda.</span>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <input type="text" id="profileNameInput" placeholder="Nome (ex: Vanil UP Seguro)" style="width:190px;padding:7px 10px;font-size:0.82rem;" />
+        <button type="button" id="saveProfileBtn">💾 Salvar Perfil</button>
+        <button type="button" id="resetDefaultBtn" title="Voltar para as configurações padrão do companheiro atual">↺ Restaurar Padrão</button>
+      </div>
+    </section>
+
     <!-- PASSO 1: ESCOLHER HOMUNCULO OU MERCENARIO -->
     <section class="step-card">
       <div class="step-header">
@@ -668,8 +723,45 @@
       </div>
 
       <div>
-        <strong style="display:block;margin-bottom:8px;font-size:0.94rem;">🎮 Comportamento Geral</strong>
+        <strong style="display:block;margin-bottom:8px;font-size:0.94rem;">📏 Raio de Caça (até onde ele pode se afastar de você)</strong>
+        <div class="choice-grid" id="radiusChoices">
+          <div class="choice-card" data-radius="short">
+            <strong>📍 Curto (6 células)</strong>
+            <p>Fica sempre colado em você — ótimo para não puxar o mapa inteiro ou farmar parado.</p>
+          </div>
+          <div class="choice-card" data-radius="medium">
+            <strong>🧭 Médio (10 células)</strong>
+            <p>Equilíbrio ideal entre caçar monstros por perto e continuar sempre visível na tela.</p>
+          </div>
+          <div class="choice-card" data-radius="long">
+            <strong>🌍 Largo (14 células)</strong>
+            <p>Limpa a tela inteira automaticamente (padrão clássico para UP rápido).</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <strong style="display:block;margin-bottom:8px;font-size:0.94rem;">🎮 Comportamento Geral e Sobrevivência</strong>
         <div class="toggle-grid">
+          <div class="toggle-card">
+            <div>
+              <strong>🤝 Modo Guarda-Costas (Foco Sincronizado)</strong>
+              <p>Não sai puxando monstros aleatórios: ataca <strong>o mesmo alvo em que você bater</strong> ou quem encostar em vocês.</p>
+            </div>
+            <label class="switch"><input type="checkbox" data-key="AssistOwnerMode" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-card">
+            <div>
+              <strong>❤️ Proteção de Lealdade (Recuar com HP baixo)</strong>
+              <p>Se o HP cair abaixo de <strong id="lblSurvInline">20%</strong>, ele para de atacar, corre até você e se cura até 55% para não morrer!</p>
+            </div>
+            <label class="switch"><input type="checkbox" id="survivalToggle" /><span class="slider"></span></label>
+          </div>
+          <div class="control-box hidden" id="survivalRangeBox">
+            <label>Recuar para perto de mim quando HP cair abaixo de: <span class="val-pill" id="lblSurvivalHP">20%</span></label>
+            <input type="range" min="10" max="60" step="5" id="survivalRange" value="20" />
+            <p>Volta a atacar automaticamente ao recuperar para pelo menos +30% de HP (mín. 55%).</p>
+          </div>
           <div class="toggle-card">
             <div>
               <strong>⚔️ Usar habilidades automaticamente</strong>
@@ -770,12 +862,14 @@
       </div>
 
       <div>
-        <strong style="display:block;margin-bottom:8px;font-size:0.9rem;">➕ Quer adicionar algum monstro ou MVP específico do seu servidor? (Opcional)</strong>
-        <div class="mob-form">
+        <strong style="display:block;margin-bottom:8px;font-size:0.9rem;">🔎 Adicionar um monstro ou MVP específico (busque pelo nome — não precisa saber o ID!)</strong>
+        <input type="text" id="mobSearchInput" placeholder="Digite o nome do monstro (ex: Ghostring, Anubis, Raydric, Bafomé, Kasa, Poring)..." style="margin-bottom:6px;" />
+        <div id="mobSearchResults" class="search-results"></div>
+        <div class="mob-form" style="margin-top:8px;">
           <input type="number" id="mobId" placeholder="ID (ex: 1039)" min="1" />
           <input type="text" id="mobName" placeholder="Nome (ex: Bafomé Custom)" />
           <select id="mobAction">
-            <option value="mvp">👑 É MVP (Prioridade Máxima)</option>
+            <option value="mvp">👑 É MVP (Prioridade / Congelar)</option>
             <option value="attack">⚔️ Atacar normalmente</option>
             <option value="ignore">🚫 Ignorar monstro</option>
           </select>
@@ -1234,9 +1328,50 @@
       [2158,"Legião da Sera (Zangão)"],[2159,"Legião da Sera (Gigante)"],[2160,"Legião da Sera (Vespa)"],[2308,"Clones de Kagerou/Oboro"]
     ];
 
+    // Catálogo extra de monstros clássicos/Transclasse para busca por nome
+    const EXTRA_MOBS = [
+      [1002,"Poring",false],[1031,"Poporing",false],[1113,"Drops",false],[1063,"Lunático",false],[1014,"Esporo",false],
+      [1060,"Pé Grande",false],[1013,"Lobo",false],[1023,"Orc Guerreiro",false],[1098,"Anubis",false],[1154,"Pasana",false],
+      [1149,"Minorous",false],[1163,"Raydric",false],[1132,"Khalitzburg",false],[1219,"Cavaleiro do Abismo",false],[1275,"Alice",false],
+      [1102,"Bathory",false],[1193,"Alarme",false],[1269,"Relógio",false],[1199,"Punk",false],[1195,"Rideword",false],
+      [1127,"Hode",false],[1165,"Arenoso",false],[1516,"Mi Gao",false],[1118,"Flora",false],[1368,"Geógrafo",false],
+      [1382,"Diabolik",false],[1369,"Grand Peco",false],[1372,"Bode",false],[1376,"Harpia",false],[1776,"Siroma",false],
+      [1782,"Roween",false],[1784,"Stapo",false],[1836,"Magmaring",false],[1833,"Kasa",false],[1831,"Salamandra",false],
+      [1837,"Imp",false],[1829,"Espada Guardiã",false],[1830,"Arco Guardião",false],[1867,"Banshee",false],[1870,"Necromante",false],
+      [1771,"Vanberk",false],[1772,"Isilla",false],[1773,"Hodremlin",false],[1117,"Druida Maligno",false],[1191,"Mímico",false],
+      [1120,"Ghostring",true],[1096,"Angeling",true],[1582,"Deviling",true],[1388,"Archangeling",true],[1289,"Maya Macho",true],
+      [1268,"Cavaleiro Sanguinário",true],[1283,"Quimera",true],[1295,"Barão Coruja",true],[1320,"Duque Coruja",true],[1259,"Grifo",true],
+      [1754,"Skeggiold",true],[1720,"Hidrolancer",true],[1200,"Zherlthsh",false],[1507,"Loli Ruri",false],[1504,"Dullahan",false],
+      [1319,"Congelador",false],[1316,"Soldado",false],[1318,"Aquecedor",false],[1208,"Wanderer",false],[1379,"Pesadelo Sombrio",false]
+    ];
+
+    const HUNT_RADII = {
+      short:  { StationaryAggroDist: 6,  MobileAggroDist: 5, StationaryMoveBounds: 8,  MobileMoveBounds: 7 },
+      medium: { StationaryAggroDist: 10, MobileAggroDist: 7, StationaryMoveBounds: 12, MobileMoveBounds: 9 },
+      long:   { StationaryAggroDist: 14, MobileAggroDist: 9, StationaryMoveBounds: 15, MobileMoveBounds: 11 }
+    };
+
+    const BASE_EXTRA_STATE = {
+      AvoidMVPMode: 0,
+      SurvivalRetreatHP: 0,
+      SurvivalResumeHP: 55,
+      AssistOwnerMode: 0,
+      StationaryAggroDist: 12,
+      MobileAggroDist: 7,
+      StationaryMoveBounds: 14,
+      MobileMoveBounds: 9
+    };
+
+    function getRadiusKey(s) {
+      const d = Number(s.StationaryAggroDist || 12);
+      if (d <= 7) return "short";
+      if (d <= 11) return "medium";
+      return "long";
+    }
+
     let selectedId = "filir";
     let currentEra = "classic";
-    let state = Object.assign({ AvoidMVPMode: 0 }, HOMUNCULI[0].defaults);
+    let state = Object.assign({}, BASE_EXTRA_STATE, HOMUNCULI[0].defaults);
     let activePreview = "config";
     let customMobs = [];
     let showAdvanced = false;
@@ -1290,10 +1425,10 @@
         `${padKey("LiveMobID")}= 0`,
         `${padKey("DoNotAttackMoving")}= 0`,
         `${padKey("FollowStayBack")}= ${s.FollowStayBack}`,
-        `${padKey("StationaryAggroDist")}= 12`,
-        `${padKey("MobileAggroDist")}= 7`,
-        `${padKey("StationaryMoveBounds")}= 14`,
-        `${padKey("MobileMoveBounds")}= 9`,
+        `${padKey("StationaryAggroDist")}= ${s.StationaryAggroDist || 12}`,
+        `${padKey("MobileAggroDist")}= ${s.MobileAggroDist || 7}`,
+        `${padKey("StationaryMoveBounds")}= ${s.StationaryMoveBounds || 14}`,
+        `${padKey("MobileMoveBounds")}= ${s.MobileMoveBounds || 9}`,
         `${padKey("DoNotUseRest")}= 0`,
         `${padKey("RestXOff")}= 0`,
         `${padKey("RestYOff")}= -2`,
@@ -1431,6 +1566,9 @@
         `${padKey("PyroclasticCustomDuration")}= ${s.PyroclasticCustomDuration}`,
         `${padKey("SmartObstacleAvoid")}= ${s.SmartObstacleAvoid}`,
         `${padKey("AvoidMVPMode")}= ${s.AvoidMVPMode || 0}`,
+        `${padKey("SurvivalRetreatHP")}= ${s.SurvivalRetreatHP || 0}`,
+        `${padKey("SurvivalResumeHP")}= ${s.SurvivalResumeHP || 55}`,
+        `${padKey("AssistOwnerMode")}= ${s.AssistOwnerMode || 0}`,
         `${padKey("EnableTelemetry")}= ${s.EnableTelemetry}`,
         `${padKey("TelemetryInterval")}= ${s.TelemetryInterval}`,
         `${padKey("LastSavedDate")}= "${formatNowBR()}"`
@@ -1579,10 +1717,10 @@
         "",
         "-- Movimentação, Kiting e Standby (Ctrl+T)",
         `${padKey("FollowStayBack")}= ${s.FollowStayBack}`,
-        `${padKey("StationaryAggroDist")}= 12`,
-        `${padKey("MobileAggroDist")}= 7`,
-        `${padKey("StationaryMoveBounds")}= 14`,
-        `${padKey("MobileMoveBounds")}= 9`,
+        `${padKey("StationaryAggroDist")}= ${s.StationaryAggroDist || 12}`,
+        `${padKey("MobileAggroDist")}= ${s.MobileAggroDist || 7}`,
+        `${padKey("StationaryMoveBounds")}= ${s.StationaryMoveBounds || 14}`,
+        `${padKey("MobileMoveBounds")}= ${s.MobileMoveBounds || 9}`,
         `${padKey("DoNotUseRest")}= 0`,
         `${padKey("RestXOff")}= -2`,
         `${padKey("RestYOff")}= 0`,
@@ -1627,6 +1765,9 @@
         `${padKey("BossPriorityOnly")}= ${s.BossPriorityOnly}`,
         `${padKey("SmartObstacleAvoid")}= ${s.SmartObstacleAvoid}`,
         `${padKey("AvoidMVPMode")}= ${s.AvoidMVPMode || 0}`,
+        `${padKey("SurvivalRetreatHP")}= ${s.SurvivalRetreatHP || 0}`,
+        `${padKey("SurvivalResumeHP")}= ${s.SurvivalResumeHP || 55}`,
+        `${padKey("AssistOwnerMode")}= ${s.AssistOwnerMode || 0}`,
         `${padKey("EnableTelemetry")}= ${s.EnableTelemetry}`,
         `${padKey("TelemetryInterval")}= ${s.TelemetryInterval}`,
         `${padKey("LastSavedDate")}= "${formatNowBR()}"`
@@ -1748,9 +1889,18 @@
       const pet = HOMUNCULI.find(h => h.id === id);
       if (!pet) return;
       selectedId = id;
-      const keepKS = state.AllowKS;
-      const keepAvoid = state.AvoidMVPMode || 0;
-      state = Object.assign({ AvoidMVPMode: 0 }, pet.defaults, { AllowKS: keepKS, AvoidMVPMode: keepAvoid });
+      const keepGlobal = {
+        AllowKS: state.AllowKS,
+        AvoidMVPMode: state.AvoidMVPMode || 0,
+        SurvivalRetreatHP: state.SurvivalRetreatHP || 0,
+        SurvivalResumeHP: state.SurvivalResumeHP || 55,
+        AssistOwnerMode: state.AssistOwnerMode || 0,
+        StationaryAggroDist: state.StationaryAggroDist || 12,
+        MobileAggroDist: state.MobileAggroDist || 7,
+        StationaryMoveBounds: state.StationaryMoveBounds || 14,
+        MobileMoveBounds: state.MobileMoveBounds || 9
+      };
+      state = Object.assign({}, BASE_EXTRA_STATE, pet.defaults, keepGlobal);
       renderHomunCards();
       renderPetSkills();
       syncInputs();
@@ -1872,6 +2022,26 @@
       document.querySelectorAll("#mvpAvoidChoices .choice-card").forEach(el => {
         el.classList.toggle("selected", Number(el.dataset.avoidmvp) === Number(state.AvoidMVPMode || 0));
       });
+      // Raio de Caça cards
+      const radiusKey = getRadiusKey(state);
+      document.querySelectorAll("#radiusChoices .choice-card").forEach(el => {
+        el.classList.toggle("selected", el.dataset.radius === radiusKey);
+      });
+      // Proteção de Lealdade (SurvivalRetreatHP)
+      const survHP = Number(state.SurvivalRetreatHP || 0);
+      const survOn = survHP > 0;
+      const survToggle = document.getElementById("survivalToggle");
+      const survBox = document.getElementById("survivalRangeBox");
+      const survRange = document.getElementById("survivalRange");
+      const lblSurvHP = document.getElementById("lblSurvivalHP");
+      const lblSurvInline = document.getElementById("lblSurvInline");
+      if (survToggle) survToggle.checked = survOn;
+      if (survBox) survBox.classList.toggle("hidden", !survOn);
+      const displaySurv = survOn ? survHP : (survRange ? parseInt(survRange.value, 10) || 20 : 20);
+      if (survRange) survRange.value = String(displaySurv);
+      if (lblSurvHP) lblSurvHP.textContent = displaySurv + "%";
+      if (lblSurvInline) lblSurvInline.textContent = displaySurv + "%";
+
       // Regular checkboxes, selects, ranges
       document.querySelectorAll("[data-key]").forEach(el => {
         const key = el.dataset.key;
@@ -1894,11 +2064,13 @@
       const tacName = getTacticsFilename();
       const ksText = state.AllowKS === 2 ? "KS Liberado Total" : (state.AllowKS === 1 ? "KS em Mobs Comuns" : "Proteção Anti-KS");
       const mvpText = state.AvoidMVPMode === 1 ? " • 🥶 Congela ao ver MVP" : (state.AvoidMVPMode === 2 ? " • 🚫 Ignora MVPs" : "");
+      const assistText = state.AssistOwnerMode ? " • 🤝 Guarda-Costas" : "";
+      const survText = Number(state.SurvivalRetreatHP || 0) > 0 ? ` • ❤️ Recua ≤${state.SurvivalRetreatHP}%` : "";
       const eraLabel = pet.era === "classic" ? "Transclasse" : (pet.era === "merc" ? "Mercenário / Assistente" : "Homúnculo S");
       const cmd = isMercSelected() ? "/merai" : "/hoai";
 
       document.getElementById("summaryTitle").textContent = `Configurado para: ${pet.icon} ${pet.name} (${eraLabel})`;
-      document.getElementById("summarySub").textContent = `${ksText}${mvpText} • Gera ${cfgName} + ${tacName} (${cmd})`;
+      document.getElementById("summarySub").textContent = `${ksText}${mvpText}${assistText}${survText} • Gera ${cfgName} + ${tacName} (${cmd})`;
 
       document.getElementById("dlConfigOnlyBtn").textContent = cfgName;
       document.getElementById("dlTacticsOnlyBtn").textContent = tacName;
@@ -2019,6 +2191,253 @@
       });
     });
 
+    document.querySelectorAll("#radiusChoices .choice-card").forEach(card => {
+      card.addEventListener("click", () => {
+        const key = card.dataset.radius;
+        if (!HUNT_RADII[key]) return;
+        Object.assign(state, HUNT_RADII[key]);
+        syncInputs();
+        updateSummaryAndPreview();
+        const labels = { short: "📍 Raio Curto (6 células)", medium: "🧭 Raio Médio (10 células)", long: "🌍 Raio Largo (14 células)" };
+        showToast(`${labels[key]} aplicado!`);
+      });
+    });
+
+    const survivalToggleEl = document.getElementById("survivalToggle");
+    const survivalRangeEl = document.getElementById("survivalRange");
+    if (survivalToggleEl && survivalRangeEl) {
+      const applySurvival = () => {
+        const val = parseInt(survivalRangeEl.value, 10) || 20;
+        if (survivalToggleEl.checked) {
+          state.SurvivalRetreatHP = val;
+          state.SurvivalResumeHP = Math.max(55, Math.min(90, val + 30));
+        } else {
+          state.SurvivalRetreatHP = 0;
+        }
+        syncInputs();
+        updateSummaryAndPreview();
+      };
+      survivalToggleEl.addEventListener("change", () => {
+        applySurvival();
+        showToast(survivalToggleEl.checked
+          ? `❤️ Proteção de Lealdade ativada (recua com ≤${state.SurvivalRetreatHP}% HP)!`
+          : "Proteção de Lealdade desativada.");
+      });
+      survivalRangeEl.addEventListener("input", applySurvival);
+      survivalRangeEl.addEventListener("change", applySurvival);
+    }
+
+    // === BUSCA DE MONSTROS POR NOME (SEM ACENTO / POR ID) ===
+    function normalizeText(str) {
+      return String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    }
+
+    const ALL_SEARCH_MOBS = (() => {
+      const byId = new Map();
+      const addList = (list, action) => {
+        for (const [id, name] of list) {
+          if (!byId.has(id)) byId.set(id, { id, name, action, norm: normalizeText(name) });
+        }
+      };
+      addList(TACTIC_PACKS.cheffenia, "mvp");
+      addList(TACTIC_PACKS.biolab, "mvp");
+      addList(TACTIC_PACKS.instancias, "mvp");
+      addList(TACTIC_PACKS.farm, "attack");
+      addList(IGNORE_BASE, "ignore");
+      for (const [id, name, isMvp] of EXTRA_MOBS) {
+        if (!byId.has(id)) {
+          byId.set(id, { id, name, action: isMvp ? "mvp" : "attack", norm: normalizeText(name) });
+        }
+      }
+      return Array.from(byId.values());
+    })();
+
+    const mobSearchInputEl = document.getElementById("mobSearchInput");
+    const mobSearchResultsEl = document.getElementById("mobSearchResults");
+    if (mobSearchInputEl && mobSearchResultsEl) {
+      mobSearchInputEl.addEventListener("input", () => {
+        const q = normalizeText(mobSearchInputEl.value.trim());
+        mobSearchResultsEl.innerHTML = "";
+        if (!q) return;
+        const matches = ALL_SEARCH_MOBS.filter(m => m.norm.includes(q) || String(m.id).includes(q)).slice(0, 12);
+        if (matches.length === 0) {
+          const empty = document.createElement("span");
+          empty.style.cssText = "font-size:0.78rem;color:var(--muted);";
+          empty.textContent = "Nenhum monstro encontrado no catálogo rápido — você ainda pode digitar o ID manualmente abaixo.";
+          mobSearchResultsEl.appendChild(empty);
+          return;
+        }
+        for (const m of matches) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "mob-chip";
+          const icon = m.action === "mvp" ? "👑" : (m.action === "ignore" ? "🚫" : "⚔️");
+          btn.textContent = `${icon} ${m.name} (${m.id})`;
+          btn.addEventListener("click", () => {
+            document.getElementById("mobId").value = String(m.id);
+            document.getElementById("mobName").value = m.name;
+            document.getElementById("mobAction").value = m.action;
+            mobSearchInputEl.value = "";
+            mobSearchResultsEl.innerHTML = "";
+            document.getElementById("addMobBtn").focus();
+            showToast(`Selecionado: ${m.name} (${m.id}) — clique em "+ Adicionar"!`);
+          });
+          mobSearchResultsEl.appendChild(btn);
+        }
+      });
+    }
+
+    // === PERFIS SALVOS NO NAVEGADOR (localStorage) + RESTAURAR PADRÃO ===
+    const STORAGE_KEY = "aureumai_saved_profiles_v1";
+    const PACK_IDS = ["pack-base", "pack-farm", "pack-cheffenia", "pack-biolab", "pack-instancias"];
+
+    function loadSavedProfiles() {
+      try {
+        const raw = window.localStorage && window.localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function writeSavedProfiles(list) {
+      try {
+        if (window.localStorage) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function applyPackCheckboxes(packMap) {
+      for (const pid of PACK_IDS) {
+        const cb = document.getElementById(pid);
+        if (!cb) continue;
+        const checked = Boolean(packMap[pid]);
+        cb.checked = checked;
+        const card = cb.closest(".pack-card");
+        if (card) card.classList.toggle("checked", checked);
+      }
+    }
+
+    function renderSavedProfiles() {
+      const container = document.getElementById("savedProfilesList");
+      if (!container) return;
+      const list = loadSavedProfiles();
+      container.innerHTML = "";
+      if (list.length === 0) {
+        const span = document.createElement("span");
+        span.style.cssText = "font-size:0.8rem;color:var(--muted);";
+        span.textContent = "Nenhum perfil salvo ainda.";
+        container.appendChild(span);
+        return;
+      }
+      list.forEach((prof, idx) => {
+        const petObj = HOMUNCULI.find(h => h.id === prof.selectedId);
+        const icon = petObj ? petObj.icon : "⭐";
+        const pill = document.createElement("span");
+        pill.className = "profile-pill";
+
+        const loadBtn = document.createElement("button");
+        loadBtn.type = "button";
+        loadBtn.textContent = `${icon} ${prof.name}`;
+        loadBtn.title = "Carregar este perfil salvo";
+        loadBtn.addEventListener("click", () => {
+          const targetPet = HOMUNCULI.find(h => h.id === prof.selectedId) || HOMUNCULI[0];
+          selectedId = targetPet.id;
+          setEraTab(prof.currentEra || targetPet.era);
+          state = Object.assign({}, BASE_EXTRA_STATE, targetPet.defaults, prof.state || {});
+          if (prof.packs) applyPackCheckboxes(prof.packs);
+          customMobs = Array.isArray(prof.customMobs) ? prof.customMobs.map(m => Object.assign({}, m)) : [];
+          renderHomunCards();
+          renderPetSkills();
+          renderCustomMobs();
+          syncInputs();
+          updateSummaryAndPreview();
+          showToast(`📂 Perfil "${prof.name}" carregado!`);
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "del";
+        delBtn.textContent = "×";
+        delBtn.title = "Excluir perfil salvo";
+        delBtn.addEventListener("click", () => {
+          const next = loadSavedProfiles();
+          next.splice(idx, 1);
+          writeSavedProfiles(next);
+          renderSavedProfiles();
+          showToast(`Perfil "${prof.name}" removido.`);
+        });
+
+        pill.appendChild(loadBtn);
+        pill.appendChild(delBtn);
+        container.appendChild(pill);
+      });
+    }
+
+    const saveProfileBtnEl = document.getElementById("saveProfileBtn");
+    const profileNameInputEl = document.getElementById("profileNameInput");
+    const handleSaveProfile = () => {
+      const pet = getPet();
+      const rawName = (profileNameInputEl ? profileNameInputEl.value : "").trim();
+      const name = rawName || `${pet.name} (${state.AvoidMVPMode === 1 ? "Seguro" : "Custom"})`;
+      const packs = {};
+      for (const pid of PACK_IDS) {
+        const cb = document.getElementById(pid);
+        packs[pid] = cb ? cb.checked : false;
+      }
+      const entry = {
+        name,
+        selectedId,
+        currentEra,
+        state: Object.assign({}, state),
+        packs,
+        customMobs: customMobs.map(m => Object.assign({}, m))
+      };
+      const list = loadSavedProfiles().filter(p => p.name.toLowerCase() !== name.toLowerCase());
+      list.push(entry);
+      if (writeSavedProfiles(list)) {
+        if (profileNameInputEl) profileNameInputEl.value = "";
+        renderSavedProfiles();
+        showToast(`💾 Perfil "${name}" salvo no navegador!`);
+      } else {
+        showToast("Não foi possível salvar no navegador (modo privado?).");
+      }
+    };
+    if (saveProfileBtnEl) saveProfileBtnEl.addEventListener("click", handleSaveProfile);
+    if (profileNameInputEl) {
+      profileNameInputEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handleSaveProfile();
+        }
+      });
+    }
+
+    const resetDefaultBtnEl = document.getElementById("resetDefaultBtn");
+    if (resetDefaultBtnEl) {
+      resetDefaultBtnEl.addEventListener("click", () => {
+        const pet = getPet();
+        state = Object.assign({}, BASE_EXTRA_STATE, pet.defaults);
+        applyPackCheckboxes({
+          "pack-base": true,
+          "pack-farm": true,
+          "pack-cheffenia": true,
+          "pack-biolab": false,
+          "pack-instancias": false
+        });
+        customMobs = [];
+        renderHomunCards();
+        renderPetSkills();
+        renderCustomMobs();
+        syncInputs();
+        updateSummaryAndPreview();
+        showToast(`↺ Configurações de ${pet.name} restauradas para o padrão!`);
+      });
+    }
+
     document.querySelectorAll("[data-key]").forEach(el => {
       const handler = () => {
         const key = el.dataset.key;
@@ -2132,7 +2551,7 @@
         if (isMFile && !isMercSelected()) {
           selectedId = "merc_archer";
           setEraTab("merc");
-          state = Object.assign({}, getPet().defaults);
+          state = Object.assign({}, BASE_EXTRA_STATE, getPet().defaults);
         }
         let imported = 0;
         for (const line of text.split(/\r?\n/)) {
@@ -2166,6 +2585,7 @@
     setEraTab("classic");
     renderHomunCards();
     renderPetSkills();
+    renderSavedProfiles();
     syncInputs();
     updateSummaryAndPreview();
   </script>

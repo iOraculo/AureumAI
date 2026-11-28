@@ -215,6 +215,9 @@ SmartPyroclastic          = 1     -- 1 = Dieter só conjura Piroclástico em com
 PyroclasticCustomDuration = 0     -- Duração customizada (ms) do Piroclástico em servidores private (0 = padrão oficial)
 SmartObstacleAvoid        = 1     -- 1 = tenta desvio lateral inteligente (CW/CCW) ao ficar preso em obstáculos
 AvoidMVPMode              = 0     -- 0 = ataca MVPs normalmente, 1 = congela totalmente ao ver MVP (proteção de teleporte), 2 = apenas ignora MVPs
+SurvivalRetreatHP         = 0     -- 0 = off; >0 = recua para junto do dono e prioriza cura se HP cair abaixo desta % (protege lealdade)
+SurvivalResumeHP          = 55    -- % de HP para sair do modo sobrevivência e voltar a atacar
+AssistOwnerMode           = 0     -- 1 = Modo Guarda-Costas: só ataca o alvo do dono ou monstros que atacarem vocês
 EnableTelemetry           = 0     -- 1 = grava relatório leve de diagnóstico em data/AureumStats_H.txt
 TelemetryInterval         = 60000 -- Intervalo (ms) entre gravações de telemetria (mínimo 5000)
 

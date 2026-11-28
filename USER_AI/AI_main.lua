@@ -36,6 +36,7 @@ local AttackDebuffLastEnemy = 0
 
 BossPresent                 = 0
 BossTargetID                = 0
+SurvivalMode                = 0
 
 ResCmdList			= List.new()
 -- Variáveis globais principais são inicializadas em Const_.lua
@@ -136,6 +137,9 @@ function doInit(myid)
 	if PyroclasticCustomDuration == nil then PyroclasticCustomDuration = 0 end
 	if SmartObstacleAvoid == nil then SmartObstacleAvoid = 1 end
 	if AvoidMVPMode == nil then AvoidMVPMode = 0 end
+	if SurvivalRetreatHP == nil then SurvivalRetreatHP = 0 end
+	if SurvivalResumeHP == nil then SurvivalResumeHP = 55 end
+	if AssistOwnerMode == nil then AssistOwnerMode = 0 end
 	if EnableTelemetry == nil then EnableTelemetry = 0 end
 	if TelemetryInterval == nil then TelemetryInterval = 60000 end
 
@@ -639,7 +643,7 @@ function	OnIDLE_ST ()
 			return
 		end
 		local aggro
-		if (hpPct > AggroHP and (spPct > AggroSP or AggroSP==0) and (ShouldStandby == 0 or StickyStandby ==0) ) then
+		if (AssistOwnerMode ~= 1 and hpPct > AggroHP and (spPct > AggroSP or AggroSP==0) and (ShouldStandby == 0 or StickyStandby ==0) ) then
 			aggro=1
 		else
 			aggro=0
@@ -887,7 +891,7 @@ function	OnCHASE_ST ()
 	end
 	OnChaseStart()
 	if OpportunisticTargeting ==1 and MySkill==0 and SuperPassive~=1 and IsRescueTarget(MyEnemy)==0 then
-		if (HPPercent(MyID) > AggroHP and (SPPercent(MyID) > AggroSP or AggroSP==0) and (ShouldStandby == 0 or StickyStandby ==0)) then
+		if (AssistOwnerMode ~= 1 and HPPercent(MyID) > AggroHP and (SPPercent(MyID) > AggroSP or AggroSP==0) and (ShouldStandby == 0 or StickyStandby ==0)) then
 			aggro=1
 		else
 			aggro=0
@@ -2174,15 +2178,17 @@ TargetClass (Classe do alvo)
 
 function GetFriendTargets() -- retorna lista de alvos que amigos/dono estão atacando
 	local targets = {}
+	local owner = GetV(V_OWNER,MyID)
 	local actors = GetActors() or {}
 	for i,v in ipairs (actors) do
 		if (IsFriend(v) == 1) then
 			local motion=GetV(V_MOTION,v)
-			if FriendAttack[motion]==1 then
+			local isOwnerAssist = (AssistOwnerMode == 1 and v == owner)
+			if FriendAttack[motion]==1 or isOwnerAssist then
 				local target=GetV(V_TARGET,v)
-				if (IsMonster(target)==1) then
+				if (target ~= nil and target ~= 0 and IsMonster(target)==1 and GetV(V_MOTION,target) ~= MOTION_DEAD) then
 					local tact=GetTact(TACT_BASIC,target)
-					if (tact > 0 and tact ~=9) then
+					if (tact > 0 and tact ~=9 and not (AvoidMVPMode == 2 and tact == TACT_ATTACK_TOP)) then
 						targets[target]={MotionClassLU[GetV(V_MOTION,target)] or 3,GetTargetClass(target),tact,GetTact(TACT_CAST,target)}
 					end
 				end
@@ -3894,6 +3900,49 @@ function AI(myid)
 			OnAIEnd()
 			return
 		end
+	end
+
+	--### PROTEÇÃO DE LEALDADE / MODO SOBREVIVÊNCIA (SurvivalRetreatHP) ###
+	-- Quando o HP do homúnculo/assistente cai abaixo de SurvivalRetreatHP%, recua para
+	-- junto do dono, prioriza autocura/defesa e evita atacar até recuperar SurvivalResumeHP%.
+	if SurvivalRetreatHP > 0 then
+		local curHPPct = HPPercent(MyID)
+		local resumePct = SurvivalResumeHP
+		if resumePct <= SurvivalRetreatHP then
+			resumePct = math_min(95, SurvivalRetreatHP + 25)
+		end
+		if SurvivalMode == 0 and curHPPct > 0 and curHPPct <= SurvivalRetreatHP then
+			SurvivalMode = 1
+			TraceAI("SurvivalRetreatHP: HP crítico ("..curHPPct.."% <= "..SurvivalRetreatHP.."%) - ativando recuo de sobrevivência!")
+		elseif SurvivalMode == 1 and curHPPct >= resumePct then
+			SurvivalMode = 0
+			if MyState == FOLLOW_ST then
+				MyState = IDLE_ST
+			end
+			TraceAI("SurvivalRetreatHP: HP recuperado ("..curHPPct.."% >= "..resumePct.."%) - retornando ao combate.")
+		end
+		if SurvivalMode == 1 then
+			if MyState == IDLE_ST or MyState == FOLLOW_ST or MyState == CHASE_ST or MyState == ATTACK_ST or MyState == IDLEWALK_ST or MyState == TANK_ST or MyState == TANKCHASE_ST or MyState == PROVOKE_ST then
+				MyEnemy = 0
+				MySkill = 0
+				MyState = FOLLOW_ST
+				if isHomun == 1 and UseAutoHeal ~= 0 then
+					if DoHealingTasks(MyID) == 1 then
+						OnAIEnd()
+						return
+					end
+				end
+				if GetDistanceFromOwner(MyID) > (FollowStayBack + 1) then
+					BetterMoveToOwner(MyID, FollowStayBack)
+				else
+					DoAutoBuffs(3)
+				end
+				OnAIEnd()
+				return
+			end
+		end
+	else
+		SurvivalMode = 0
 	end
 
 	--### TRATAMENTO DE EMERGÊNCIAS ###

@@ -819,6 +819,114 @@ verificar("AvoidMVPMode=2 ignora MVP e ataca monstro comum normalmente", atacouC
 AvoidMVPMode = 0
 actors_db[NORM_MOB] = nil
 
+-- Teste 21: Proteção de Lealdade / Modo Sobrevivência (SurvivalRetreatHP / SurvivalResumeHP)
+local SURV_MOB = 110000888
+actors_db[SURV_MOB] = {x=106, y=100, motion=MOTION_STAND, hp=5000, maxhp=5000, homunType=1002, target=DIETER_ID, isMonster=1}
+actors_db[MVP_ID].x, actors_db[MVP_ID].y = 140, 140 -- afasta o MVP do cenário
+actors_db[OWNER].x, actors_db[OWNER].y, actors_db[OWNER].target = 100, 100, 0
+actors_db[DIETER_ID].x, actors_db[DIETER_ID].y = 105, 100
+actors_db[DIETER_ID].hp, actors_db[DIETER_ID].maxhp = 1500, 10000 -- 15% HP (<= 20%)
+SurvivalRetreatHP = 20
+SurvivalResumeHP = 55
+SurvivalMode = 0
+UseAutoHeal = 0
+GuardTimeout = 200000; SDefensiveTimeout = 200000
+MyState = ATTACK_ST; MyEnemy = SURV_MOB; MySkill = 0
+tick = 140000; AutoSkillTimeout = 0; AttackTimeout = tick + 20000
+actions = {}
+AI(DIETER_ID)
+local atacouSobrev = false
+local moveuParaDono = false
+for _, a in ipairs(actions) do
+	if a[1] == "Attack" then atacouSobrev = true end
+	if a[1] == "Move" or a[1] == "MoveToOwner" then moveuParaDono = true end
+end
+verificar("SurvivalRetreatHP=20 ativa recuo em 15% HP, cancela ataque e corre para o dono",
+	SurvivalMode == 1 and MyEnemy == 0 and MyState == FOLLOW_ST and not atacouSobrev and moveuParaDono)
+
+-- Histerese: em 40% HP (entre 20% e 55%) continua em modo sobrevivência sem oscilar
+actors_db[DIETER_ID].hp = 4000
+tick = 141000
+actions = {}
+AI(DIETER_ID)
+verificar("SurvivalResumeHP=55 mantém recuo em 40% HP (histerese evita vai-e-volta)",
+	SurvivalMode == 1 and MyEnemy == 0)
+
+-- Recuperação: em 60% HP (>= 55%) sai do modo sobrevivência e volta a combater
+actors_db[DIETER_ID].hp = 6000
+actors_db[DIETER_ID].x, actors_db[DIETER_ID].y = 105, 100
+tick = 142000; AutoSkillTimeout = 0; AttackTimeout = tick + 20000
+actions = {}
+AI(DIETER_ID)
+tick = 142600; AutoSkillTimeout = 0; AttackTimeout = tick + 20000
+actions = {}
+AI(DIETER_ID)
+local retomouAtaque = false
+for _, a in ipairs(actions) do
+	if a[1] == "Attack" and a[3] == SURV_MOB then retomouAtaque = true end
+end
+verificar("SurvivalResumeHP=55 desativa modo sobrevivência em 60% HP e retoma ataque",
+	SurvivalMode == 0 and retomouAtaque)
+actors_db[DIETER_ID].hp = 10000
+SurvivalRetreatHP = 0
+SurvivalMode = 0
+actors_db[SURV_MOB] = nil
+
+-- Teste 22: Modo Guarda-Costas / Foco Sincronizado (AssistOwnerMode = 1)
+local GUARD_MOB = 110000999
+actors_db[GUARD_MOB] = {x=102, y=100, motion=MOTION_STAND, hp=5000, maxhp=5000, homunType=1002, target=0, isMonster=1}
+actors_db[OWNER].x, actors_db[OWNER].y, actors_db[OWNER].target, actors_db[OWNER].motion = 100, 100, 0, MOTION_STAND
+actors_db[DIETER_ID].x, actors_db[DIETER_ID].y = 101, 100
+AssistOwnerMode = 1
+GuardTimeout = 200000; SDefensiveTimeout = 200000
+MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
+tick = 150000; AutoSkillTimeout = 0; AttackTimeout = tick + 20000
+actions = {}
+AI(DIETER_ID)
+tick = 150600
+AI(DIETER_ID)
+local puxouPassivo = false
+for _, a in ipairs(actions) do
+	if a[1] == "Attack" and a[3] == GUARD_MOB then puxouPassivo = true end
+end
+verificar("AssistOwnerMode=1 não puxa monstros passivos quando o dono está ocioso",
+	not puxouPassivo and MyEnemy == 0)
+
+-- Dono mira/ataca o monstro -> homúnculo foca imediatamente o mesmo alvo!
+actors_db[OWNER].target = GUARD_MOB
+tick = 151200; AutoSkillTimeout = 0; AttackTimeout = tick + 20000
+actions = {}
+AI(DIETER_ID)
+tick = 151800; AutoSkillTimeout = 0; AttackTimeout = tick + 20000
+actions = {}
+AI(DIETER_ID)
+local focouAlvoDono = false
+for _, a in ipairs(actions) do
+	if a[1] == "Attack" and a[3] == GUARD_MOB then focouAlvoDono = true end
+end
+verificar("AssistOwnerMode=1 foca imediatamente o alvo que o dono está atacando",
+	focouAlvoDono)
+
+-- Dono sem alvo, mas monstro ataca o dono -> homúnculo defende imediatamente!
+actors_db[OWNER].target = 0
+actors_db[GUARD_MOB].target = OWNER
+actors_db[GUARD_MOB].motion = MOTION_ATTACK
+MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
+tick = 152400; AutoSkillTimeout = 0; AttackTimeout = tick + 20000
+actions = {}
+AI(DIETER_ID)
+tick = 153000; AutoSkillTimeout = 0; AttackTimeout = tick + 20000
+actions = {}
+AI(DIETER_ID)
+local defendeuDono = false
+for _, a in ipairs(actions) do
+	if a[1] == "Attack" and a[3] == GUARD_MOB then defendeuDono = true end
+end
+verificar("AssistOwnerMode=1 defende imediatamente quando um monstro ataca o dono",
+	defendeuDono)
+AssistOwnerMode = 0
+actors_db[GUARD_MOB] = nil
+
 -- ==================================================================
 -- 4. Validação de Presets, Pacotes Modulares de Táticas e Assistente
 -- ==================================================================
@@ -832,9 +940,10 @@ local presets = {
 }
 for _, pr in ipairs(presets) do
 	AllowKS = nil; ReapplyAttackDebuff = nil; DynamicBossMode = nil; DynamicSPScale = nil
+	SurvivalRetreatHP = nil; AssistOwnerMode = nil
 	dofile(pr)
 	verificar("Preset carregado com novas opções AureumAI: " .. pr,
-		AllowKS ~= nil and ReapplyAttackDebuff ~= nil and DynamicBossMode ~= nil and DynamicSPScale ~= nil)
+		AllowKS ~= nil and ReapplyAttackDebuff ~= nil and DynamicBossMode ~= nil and DynamicSPScale ~= nil and SurvivalRetreatHP ~= nil and AssistOwnerMode ~= nil)
 end
 
 local pacotesTaticas = {
@@ -861,7 +970,7 @@ dofile("USER_AI/M_Config.lua")
 dofile("USER_AI/M_Tactics.lua")
 local mCount = 0
 for _ in pairs(MyTact) do mCount = mCount + 1 end
-verificar("M_Config.lua e M_Tactics.lua carregados corretamente", mCount == 3 and AutoDetectPlant == 1 and AllowKS ~= nil and DynamicBossMode ~= nil)
+verificar("M_Config.lua e M_Tactics.lua carregados corretamente", mCount == 3 and AutoDetectPlant == 1 and AllowKS ~= nil and DynamicBossMode ~= nil and SurvivalRetreatHP ~= nil and AssistOwnerMode ~= nil)
 
 -- Limpa eventuais logs gerados em /tmp ou raiz
 os.remove("AAIStartH.txt")
