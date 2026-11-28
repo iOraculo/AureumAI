@@ -3,42 +3,52 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AureumAI — Configurador Visual (PT-BR)</title>
+  <title>AureumAI — Configurador Fácil (PT-BR)</title>
   <style>
     :root {
-      --bg: #0f1117;
-      --panel: #171a23;
-      --panel-2: #1f2430;
-      --border: #2c3345;
-      --gold: #eab308;
-      --gold-soft: rgba(234, 179, 8, 0.14);
-      --gold-hover: #facc15;
-      --text: #e5e7eb;
-      --muted: #9ca3af;
-      --ok: #22c55e;
-      --danger: #ef4444;
-      --radius: 10px;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --bg: #0e1118;
+      --surface: #171c27;
+      --surface-2: #1f2636;
+      --surface-hover: #262f42;
+      --border: #2e374d;
+      --gold: #f5b932;
+      --gold-2: #fcd34d;
+      --gold-soft: rgba(245, 185, 50, 0.14);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --blue: #38bdf8;
+      --purple: #c084fc;
+      --red: #f87171;
+      --radius: 14px;
       --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: var(--sans);
-      background: radial-gradient(circle at top right, #1f1b12 0%, var(--bg) 45%);
+      background:
+        radial-gradient(circle at 12% 10%, rgba(245, 185, 50, 0.10) 0%, transparent 38%),
+        radial-gradient(circle at 88% 15%, rgba(56, 189, 248, 0.08) 0%, transparent 40%),
+        var(--bg);
       color: var(--text);
-      min-height: 100vh;
+      line-height: 1.5;
+      padding-bottom: 110px;
     }
+
+    /* TOP BAR */
     header {
-      border-bottom: 1px solid var(--border);
-      background: rgba(15, 17, 23, 0.9);
-      backdrop-filter: blur(8px);
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
+      background: rgba(14, 17, 24, 0.9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
     }
     .header-inner {
-      max-width: 1440px;
+      max-width: 1080px;
       margin: 0 auto;
       padding: 14px 20px;
       display: flex;
@@ -53,183 +63,289 @@
       gap: 12px;
     }
     .logo {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #facc15, #b45309);
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #fde047, #d97706);
+      color: #111318;
       display: grid;
       place-items: center;
-      color: #0f1117;
+      font-size: 22px;
       font-weight: 900;
-      font-size: 20px;
-      box-shadow: 0 0 20px rgba(234, 179, 8, 0.35);
+      box-shadow: 0 4px 18px rgba(245, 185, 50, 0.35);
     }
-    .brand h1 {
-      margin: 0;
-      font-size: 1.15rem;
-      letter-spacing: 0.3px;
-    }
-    .brand small {
-      color: var(--muted);
-      font-size: 0.8rem;
-      display: block;
-    }
-    .presets {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    .presets span {
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-right: 4px;
-    }
+    .brand h1 { margin: 0; font-size: 1.2rem; }
+    .brand p { margin: 0; font-size: 0.82rem; color: var(--muted); }
+    .top-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
     button {
       font-family: inherit;
       cursor: pointer;
-      border-radius: 8px;
+      border-radius: 10px;
       border: 1px solid var(--border);
-      background: var(--panel-2);
+      background: var(--surface-2);
       color: var(--text);
-      padding: 7px 12px;
-      font-size: 0.85rem;
+      padding: 9px 14px;
+      font-size: 0.88rem;
       font-weight: 600;
-      transition: all 0.15s ease;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
-    button:hover {
-      border-color: var(--gold);
-      color: var(--gold);
-    }
-    button.active, button.primary {
-      background: var(--gold);
+    button:hover { border-color: var(--gold); color: var(--gold); transform: translateY(-1px); }
+    button.primary {
+      background: linear-gradient(135deg, var(--gold-2), var(--gold));
       border-color: var(--gold);
       color: #111318;
+      font-weight: 800;
+      box-shadow: 0 4px 16px rgba(245, 185, 50, 0.28);
     }
-    button.primary:hover {
-      background: var(--gold-hover);
-      color: #111318;
+    button.primary:hover { filter: brightness(1.06); color: #111318; }
+    button.active-pill {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold-2);
     }
     button.danger {
-      border-color: rgba(239, 68, 68, 0.4);
+      border-color: rgba(248, 113, 113, 0.4);
       color: #fca5a5;
+      padding: 6px 10px;
+      font-size: 0.8rem;
     }
-    button.danger:hover {
-      border-color: var(--danger);
-      background: rgba(239, 68, 68, 0.15);
-    }
-    .layout {
-      max-width: 1440px;
-      margin: 18px auto;
-      padding: 0 20px 30px;
-      display: grid;
-      grid-template-columns: 1.15fr 0.85fr;
-      gap: 18px;
-      align-items: start;
-    }
-    @media (max-width: 1024px) {
-      .layout { grid-template-columns: 1fr; }
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-    }
-    .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      border-bottom: 1px solid var(--border);
-      background: var(--panel-2);
-      padding: 6px;
-      gap: 6px;
-    }
-    .tab-btn {
-      background: transparent;
-      border-color: transparent;
-      color: var(--muted);
-      padding: 8px 14px;
-    }
-    .tab-btn.active {
-      background: var(--gold-soft);
-      border-color: rgba(234, 179, 8, 0.45);
-      color: var(--gold);
-    }
-    .tab-pane {
-      display: none;
-      padding: 16px;
-    }
-    .tab-pane.active { display: block; }
-    .section-title {
-      margin: 14px 0 10px;
-      font-size: 0.88rem;
-      text-transform: uppercase;
-      letter-spacing: 0.8px;
-      color: var(--gold);
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 6px;
-    }
-    .section-title:first-child { margin-top: 0; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
-      gap: 12px;
-    }
-    .field {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
+    button.danger:hover { background: rgba(248, 113, 113, 0.15); border-color: var(--red); color: #fecaca; }
+
+    .container {
+      max-width: 1080px;
+      margin: 22px auto;
+      padding: 0 20px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 22px;
     }
-    .field label {
-      font-size: 0.84rem;
-      font-weight: 600;
+
+    /* STEPPER BANNER */
+    .welcome-banner {
+      background: linear-gradient(135deg, rgba(245, 185, 50, 0.12), rgba(56, 189, 248, 0.08));
+      border: 1px solid rgba(245, 185, 50, 0.35);
+      border-radius: var(--radius);
+      padding: 18px 20px;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
+      flex-direction: column;
+      gap: 12px;
     }
-    .field code {
-      font-family: var(--mono);
-      font-size: 0.72rem;
-      color: var(--muted);
-      font-weight: 400;
+    .welcome-banner h2 { margin: 0; font-size: 1.08rem; color: var(--gold-2); }
+    .welcome-banner p { margin: 0; font-size: 0.9rem; color: #dbeafe; }
+    .steps-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
     }
-    .field p {
-      margin: 0;
-      font-size: 0.76rem;
-      color: var(--muted);
-      line-height: 1.35;
-    }
-    input[type="number"], input[type="text"], select {
-      width: 100%;
-      padding: 7px 9px;
-      border-radius: 6px;
+    @media (max-width: 720px) { .steps-row { grid-template-columns: 1fr; } }
+    .step-chip {
+      background: rgba(14, 17, 24, 0.65);
       border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 0.85rem;
-      font-family: inherit;
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.86rem;
     }
-    input:focus, select:focus {
-      outline: none;
-      border-color: var(--gold);
+    .step-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--gold);
+      color: #111318;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
     }
-    .toggle-row {
+
+    /* SECTION CARDS */
+    .step-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .step-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+    }
+    .step-header h2 {
+      margin: 0;
+      font-size: 1.12rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .step-header small { color: var(--muted); font-size: 0.85rem; display: block; margin-top: 2px; }
+
+    /* ERA TABS (Transclasse vs Homunculo S) */
+    .era-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 640px) { .era-tabs { grid-template-columns: 1fr; } }
+    .era-tab {
+      text-align: left;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 2px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
+      width: 100%;
     }
+    .era-tab strong { display: block; font-size: 0.98rem; color: var(--text); }
+    .era-tab span { display: block; font-size: 0.8rem; color: var(--muted); font-weight: 400; margin-top: 2px; }
+    .era-tab.active {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+    .era-tab.active strong { color: var(--gold-2); }
+    .tag {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .tag-active { background: var(--green-soft); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .tag-future { background: rgba(192, 132, 252, 0.14); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.35); }
+
+    /* HOMUNCULUS CARDS */
+    .homun-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .homun-card {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+    }
+    .homun-card:hover {
+      border-color: rgba(245, 185, 50, 0.6);
+      background: var(--surface-hover);
+      transform: translateY(-2px);
+    }
+    .homun-card.selected {
+      border-color: var(--gold);
+      background: linear-gradient(180deg, rgba(245, 185, 50, 0.16), rgba(245, 185, 50, 0.04));
+      box-shadow: 0 0 0 1px rgba(245, 185, 50, 0.25), 0 8px 22px rgba(0,0,0,0.3);
+    }
+    .homun-card.selected::after {
+      content: "✓ Escolhido";
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--gold);
+      color: #111318;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .homun-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 26px;
+      background: rgba(255,255,255,0.06);
+    }
+    .homun-card h3 { margin: 0; font-size: 1.05rem; }
+    .homun-role {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--gold-2);
+    }
+    .homun-card p {
+      margin: 0;
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .future-notice {
+      background: rgba(192, 132, 252, 0.10);
+      border: 1px dashed rgba(192, 132, 252, 0.45);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.84rem;
+      color: #e9d5ff;
+    }
+
+    /* KS RADIO CARDS */
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    @media (max-width: 720px) { .choice-grid { grid-template-columns: 1fr; } }
+    .choice-card {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .choice-card:hover { border-color: rgba(245, 185, 50, 0.55); }
+    .choice-card.selected {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+    .choice-card strong { display: block; font-size: 0.94rem; margin-bottom: 4px; }
+    .choice-card p { margin: 0; font-size: 0.8rem; color: var(--muted); }
+
+    /* TOGGLE CARDS */
+    .toggle-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 12px;
+    }
+    .toggle-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .toggle-card strong { display: block; font-size: 0.92rem; margin-bottom: 3px; }
+    .toggle-card p { margin: 0; font-size: 0.8rem; color: var(--muted); }
     .switch {
       position: relative;
       display: inline-block;
-      width: 42px;
-      height: 22px;
+      width: 46px;
+      height: 26px;
       flex-shrink: 0;
+      margin-top: 2px;
     }
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider {
@@ -243,127 +359,183 @@
     .slider:before {
       content: "";
       position: absolute;
-      width: 16px;
-      height: 16px;
+      width: 20px;
+      height: 20px;
       left: 3px;
       top: 3px;
       background: #fff;
       border-radius: 50%;
       transition: 0.2s;
     }
-    .switch input:checked + .slider { background: var(--gold); }
-    .switch input:checked + .slider:before { transform: translateX(20px); background: #111318; }
-    .preview-card {
-      position: sticky;
-      top: 84px;
-    }
-    .preview-head {
-      padding: 10px 14px;
-      background: var(--panel-2);
-      border-bottom: 1px solid var(--border);
+    .switch input:checked + .slider { background: var(--green); }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+
+    /* INPUT CONTROLS */
+    .control-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .control-box label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
     }
-    .preview-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(234, 179, 8, 0.04);
+    .control-box p { margin: 0; font-size: 0.8rem; color: var(--muted); }
+    input[type="number"], input[type="text"], select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-family: inherit;
     }
-    pre {
-      margin: 0;
-      padding: 14px;
-      max-height: 62vh;
-      overflow: auto;
-      font-family: var(--mono);
-      font-size: 0.78rem;
-      line-height: 1.48;
-      color: #dbeafe;
-      background: #0b0d12;
-      white-space: pre;
-    }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 0.75rem;
-      padding: 3px 8px;
-      border-radius: 999px;
+    input[type="range"] { width: 100%; accent-color: var(--gold); }
+    input:focus, select:focus { outline: none; border-color: var(--gold); }
+    .val-pill {
       background: var(--gold-soft);
-      color: var(--gold);
-      border: 1px solid rgba(234, 179, 8, 0.3);
+      color: var(--gold-2);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
     }
-    .pack-list {
+
+    /* PACKS */
+    .pack-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
       gap: 10px;
-      margin-bottom: 14px;
     }
-    .pack-item {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
+    .pack-card {
+      background: var(--surface-2);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
       display: flex;
       align-items: flex-start;
       gap: 10px;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
-    .pack-item input { margin-top: 3px; accent-color: var(--gold); }
-    .pack-item strong { display: block; font-size: 0.86rem; }
-    .pack-item small { color: var(--muted); font-size: 0.75rem; }
-    .custom-mob-form {
+    .pack-card.checked {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+    .pack-card input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--gold); }
+    .pack-card strong { display: block; font-size: 0.9rem; }
+    .pack-card small { color: var(--muted); font-size: 0.78rem; }
+
+    /* CUSTOM MOB FORM */
+    .mob-form {
       display: grid;
-      grid-template-columns: 95px 1fr 140px 140px auto;
+      grid-template-columns: 110px 1fr 190px auto;
       gap: 8px;
-      margin-bottom: 10px;
     }
-    @media (max-width: 720px) {
-      .custom-mob-form { grid-template-columns: 1fr 1fr; }
+    @media (max-width: 720px) { .mob-form { grid-template-columns: 1fr 1fr; } }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+
+    /* ADVANCED & CODE DRAWER */
+    .hidden { display: none !important; }
+    .code-panel {
+      background: #090c12;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
     }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.8rem;
-    }
-    th, td {
-      padding: 7px 8px;
+    .code-head {
+      padding: 10px 14px;
+      background: var(--surface-2);
       border-bottom: 1px solid var(--border);
-      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
     }
-    th { color: var(--muted); font-weight: 600; }
+    pre {
+      margin: 0;
+      padding: 14px;
+      max-height: 360px;
+      overflow: auto;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: #dbeafe;
+      white-space: pre;
+    }
+
+    /* STICKY BOTTOM DOWNLOAD BAR */
+    .bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(18, 22, 32, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 2px solid rgba(245, 185, 50, 0.45);
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45);
+    }
+    .bottom-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .summary-text strong { color: var(--gold-2); font-size: 0.95rem; display: block; }
+    .summary-text span { color: var(--muted); font-size: 0.8rem; }
+    .bottom-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
     .toast {
       position: fixed;
       right: 20px;
-      bottom: 20px;
+      bottom: 92px;
       background: #14532d;
       color: #dcfce7;
-      border: 1px solid #22c55e;
+      border: 1px solid var(--green);
       padding: 10px 16px;
-      border-radius: 8px;
-      font-size: 0.86rem;
-      font-weight: 600;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
       opacity: 0;
       pointer-events: none;
       transform: translateY(10px);
       transition: all 0.2s ease;
-      z-index: 50;
+      z-index: 60;
     }
     .toast.show { opacity: 1; transform: translateY(0); }
-    .note-box {
-      background: rgba(234, 179, 8, 0.08);
-      border: 1px solid rgba(234, 179, 8, 0.3);
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 0.8rem;
-      color: #fde68a;
-      margin-bottom: 14px;
-      line-height: 1.45;
+
+    .howto-box {
+      background: rgba(34, 197, 94, 0.08);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 0.86rem;
+      color: #dcfce7;
+    }
+    .howto-box ol { margin: 8px 0 0 18px; padding: 0; }
+    .howto-box li { margin-bottom: 4px; }
+    .howto-box code {
+      background: rgba(0,0,0,0.35);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-family: var(--mono);
+      color: var(--gold-2);
     }
   </style>
 </head>
@@ -371,605 +543,544 @@
   <header>
     <div class="header-inner">
       <div class="brand">
-        <div class="logo">A</div>
+        <div class="logo">✨</div>
         <div>
-          <h1>AureumAI — Configurador Visual</h1>
-          <small>Gere <code>H_Config.lua</code> e <code>H_Tactics.lua</code> em PT-BR (100% compatível com Lua 5.0 e 5.1)</small>
+          <h1>AureumAI — Configurador Fácil</h1>
+          <p>Personalize seu Homúnculo clicando — sem precisar entender código!</p>
         </div>
       </div>
-      <div class="presets">
-        <span>Preset rápido:</span>
-        <button data-preset="dieter" class="active">Dieter MVP</button>
-        <button data-preset="sera">Sera Suporte</button>
-        <button data-preset="eira">Eira Ofensivo</button>
-        <button data-preset="bayeri">Bayeri Tank</button>
-        <button data-preset="eleanor">Eleanor Combo</button>
-        <label style="display:inline-block;">
-          <input type="file" id="importFile" accept=".lua" style="display:none" />
-          <button type="button" id="importBtn" title="Importar H_Config.lua existente">Importar Lua</button>
-        </label>
+      <div class="top-tools">
+        <input type="file" id="importFile" accept=".lua" style="display:none" />
+        <button type="button" id="importBtn">📂 Abrir meu H_Config.lua</button>
+        <button type="button" id="toggleAdvancedBtn">⚙️ Modo Avançado: Desligado</button>
       </div>
     </div>
   </header>
 
-  <main class="layout">
-    <section class="card">
-      <div class="tabs">
-        <button class="tab-btn active" data-tab="geral">1. Geral &amp; KS</button>
-        <button class="tab-btn" data-tab="homuns">2. Homúnculo S &amp; AoE</button>
-        <button class="tab-btn" data-tab="boss">3. Boss, SP &amp; Proteção</button>
-        <button class="tab-btn" data-tab="taticas">4. Táticas &amp; Pacotes MVP</button>
-      </div>
-
-      <!-- TAB 1: GERAL & KS -->
-      <div id="tab-geral" class="tab-pane active">
-        <div class="note-box">
-          <strong>Servidor Private sem restrição de KS?</strong> Deixe <strong>Política de KS</strong> em <code>2 — Liberar KS globalmente</code>. Para servidores oficiais ou com regras anti-KS, selecione <code>0 — Ativar proteção anti-KS</code>.
-        </div>
-        <h3 class="section-title">Controle de KS e Comportamento Geral</h3>
-        <div class="grid">
-          <div class="field">
-            <label>Política de KS <code>AllowKS</code></label>
-            <select data-key="AllowKS" data-type="int">
-              <option value="2">2 — Liberado globalmente (Servidor Private)</option>
-              <option value="1">1 — Liberado na tática padrão (respeita exceções)</option>
-              <option value="0">0 — Proteção anti-KS ativada (Servidores oficiais)</option>
-            </select>
-            <p>Aplica-se instantaneamente no carregamento da IA sem precisar editar cada monstro.</p>
-          </div>
-          <div class="field">
-            <label>Forma Anterior <code>OldHomunType</code></label>
-            <select data-key="OldHomunType" data-type="int">
-              <option value="2">2 — Amistr (Troca de Lugar / Fortaleza)</option>
-              <option value="1">1 — Lif (Cura / Esforço Mental)</option>
-              <option value="3">3 — Filir (Voo Frenético / Pica-Pau)</option>
-              <option value="4">4 — Vanilmirth (Capricho / Instruções)</option>
-            </select>
-            <p>Define quais habilidades da forma pré-Homúnculo S estão disponíveis.</p>
-          </div>
-          <div class="field">
-            <label>HP Mínimo Agressivo (%) <code>AggroHP</code></label>
-            <input type="number" min="0" max="100" data-key="AggroHP" />
-            <p>Abaixo desta % de HP o homúnculo evita puxar novos monstros.</p>
-          </div>
-          <div class="field">
-            <label>SP Mínimo Agressivo (%) <code>AggroSP</code></label>
-            <input type="number" min="0" max="100" data-key="AggroSP" />
-            <p>0 = ataca mesmo com SP zerado.</p>
-          </div>
-          <div class="field">
-            <label>Modo de Habilidades <code>UseSkillOnly</code></label>
-            <select data-key="UseSkillOnly" data-type="int">
-              <option value="-1">-1 — Skills durante ataque e perseguição</option>
-              <option value="0">0 — Ataque normal + skills ao alcance</option>
-              <option value="1">1 — Apenas habilidades (sem ataque normal)</option>
-            </select>
-            <p>Recomendado -1 para Dieter/Eira e 0 para builds físicas.</p>
-          </div>
-          <div class="field">
-            <label>Distância ao Seguir <code>FollowStayBack</code></label>
-            <input type="number" min="1" max="8" data-key="FollowStayBack" />
-            <p>Células de distância atrás do dono ao seguir.</p>
-          </div>
-          <div class="field">
-            <label>Tempo Máximo de Ataque (ms) <code>AttackTimeLimit</code></label>
-            <input type="number" min="5000" max="60000" step="1000" data-key="AttackTimeLimit" />
-            <p>Desiste se o alvo ficar inalcançável/bugado por este tempo.</p>
-          </div>
-          <div class="field">
-            <label>Redução de Lag (twRO) <code>LagReduction</code></label>
-            <input type="number" min="0" max="3" data-key="LagReduction" />
-            <p>0 = desativado (recomendado); 1–3 limita pacotes por ciclo.</p>
-          </div>
-        </div>
-
-        <h3 class="section-title">Combate, Defesa e Movimentação</h3>
-        <div class="grid">
-          <div class="field">
-            <div class="toggle-row">
-              <label>Usar Skills de Ataque <code>UseAttackSkill</code></label>
-              <label class="switch"><input type="checkbox" data-key="UseAttackSkill" /><span class="slider"></span></label>
-            </div>
-            <p>Ativa o uso automático de habilidades ofensivas.</p>
-          </div>
-          <div class="field">
-            <div class="toggle-row">
-              <label>Alvo Oportunista <code>OpportunisticTargeting</code></label>
-              <label class="switch"><input type="checkbox" data-key="OpportunisticTargeting" /><span class="slider"></span></label>
-            </div>
-            <p>Troca para monstros mais próximos durante a perseguição.</p>
-          </div>
-          <div class="field">
-            <div class="toggle-row">
-              <label>Defender em Standby <code>DefendStandby</code></label>
-              <label class="switch"><input type="checkbox" data-key="DefendStandby" /><span class="slider"></span></label>
-            </div>
-            <p>Protege o dono mesmo quando o homúnculo está em Alt+T.</p>
-          </div>
-          <div class="field">
-            <div class="toggle-row">
-              <label>Usar Dance Attack <code>UseDanceAttack</code></label>
-              <label class="switch"><input type="checkbox" data-key="UseDanceAttack" /><span class="slider"></span></label>
-            </div>
-            <p>Animação rápida de ataque (atenção às regras do servidor).</p>
-          </div>
-          <div class="field">
-            <div class="toggle-row">
-              <label>Ativar Modo Berserk <code>UseBerserkMobbed</code></label>
-              <label class="switch"><input type="checkbox" data-key="UseBerserkMobbed" /><span class="slider"></span></label>
-            </div>
-            <p>Libera skills contínuas quando cercado por monstros.</p>
-          </div>
-          <div class="field">
-            <div class="toggle-row">
-              <label>Kiting de Monstros <code>KiteMonsters</code></label>
-              <label class="switch"><input type="checkbox" data-key="KiteMonsters" /><span class="slider"></span></label>
-            </div>
-            <p>Mantém distância de monstros corpo-a-corpo (útil para Eira).</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 2: HOMUNCULO S & AOE -->
-      <div id="tab-homuns" class="tab-pane">
-        <h3 class="section-title">AoE Inteligente e Debuffs Periódicos</h3>
-        <div class="grid">
-          <div class="field">
-            <label>Modo Auto AoE <code>AutoMobMode</code></label>
-            <select data-key="AutoMobMode" data-type="int">
-              <option value="2">2 — Conta todos os alvos visíveis</option>
-              <option value="1">1 — Conta apenas alvos agressivos</option>
-              <option value="0">0 — Desativado</option>
-            </select>
-            <p>Controla quando usar habilidades de área (Lava Slide, Xeno Slasher, etc.).</p>
-          </div>
-          <div class="field">
-            <label>Mínimo de Alvos para AoE <code>AutoMobCount</code></label>
-            <input type="number" min="1" max="15" data-key="AutoMobCount" />
-            <p>Número mínimo de monstros na área para disparar AoE.</p>
-          </div>
-          <div class="field">
-            <div class="toggle-row">
-              <label>Maximizar Alvos AoE (2D) <code>AoEMaximizeTargets</code></label>
-              <label class="switch"><input type="checkbox" data-key="AoEMaximizeTargets" /><span class="slider"></span></label>
-            </div>
-            <p>Usa Soma de Prefixos 2D para escolher a célula que acerta mais monstros.</p>
-          </div>
-          <div class="field">
-            <div class="toggle-row">
-              <label>Maximizar Cinzas Vulcânicas <code>AshMaximizeTargets</code></label>
-              <label class="switch"><input type="checkbox" data-key="AshMaximizeTargets" /><span class="slider"></span></label>
-            </div>
-            <p>Posiciona Cinzas Vulcânicas na melhor célula (ou sob o MVP).</p>
-          </div>
-          <div class="field">
-            <div class="toggle-row">
-              <label>Reaplicar Debuffs (MVPs) <code>ReapplyAttackDebuff</code></label>
-              <label class="switch"><input type="checkbox" data-key="ReapplyAttackDebuff" /><span class="slider"></span></label>
-            </div>
-            <p>Reaplica Cinzas Vulcânicas automaticamente em lutas longas contra MVPs.</p>
-          </div>
-          <div class="field">
-            <label>Intervalo Reaplicação (ms) <code>AttackDebuffReapplyDelay</code></label>
-            <input type="number" min="0" max="60000" step="1000" data-key="AttackDebuffReapplyDelay" />
-            <p>0 = usa duração da própria habilidade (~12–20s).</p>
-          </div>
-        </div>
-
-        <h3 class="section-title">Dieter</h3>
-        <div class="grid">
-          <div class="field">
-            <label>Derretimento com Lava <code>UseDieterLavaSlide</code></label>
-            <select data-key="UseDieterLavaSlide" data-type="int">
-              <option value="0">0 — Desativado</option>
-              <option value="1">1 — Apenas ao atacar</option>
-              <option value="2">2 — Apenas ao perseguir</option>
-              <option value="3">3 — Atacar e perseguir</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Nível Lava Slide <code>DieterLavaSlideLevel</code></label>
-            <input type="number" min="1" max="5" data-key="DieterLavaSlideLevel" />
-          </div>
-          <div class="field">
-            <label>Cinzas Vulcânicas <code>UseDieterVolcanicAsh</code></label>
-            <select data-key="UseDieterVolcanicAsh" data-type="int">
-              <option value="0">0 — Desativado</option>
-              <option value="1">1 — Ativado (via tática DEBUFF_ASH_A)</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Armadura de Granito <code>UseDieterGraniticArmor</code></label>
-            <select data-key="UseDieterGraniticArmor" data-type="int">
-              <option value="0">0 — Desativado (ou apenas via Modo Boss)</option>
-              <option value="1">1 — Idle</option>
-              <option value="2">2 — Perseguição</option>
-              <option value="3">3 — Combate</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Piroclástico <code>UseDieterPyroclastic</code></label>
-            <select data-key="UseDieterPyroclastic" data-type="int">
-              <option value="0">0 — Desativado</option>
-              <option value="1">1 — Idle</option>
-              <option value="2">2 — Perseguição</option>
-              <option value="3">3 — Combate</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Fluxo de Magma <code>UseDieterMagmaFlow</code></label>
-            <select data-key="UseDieterMagmaFlow" data-type="int">
-              <option value="0">0 — Desativado</option>
-              <option value="1">1 — Idle</option>
-              <option value="3">3 — Combate</option>
-            </select>
-          </div>
-        </div>
-
-        <h3 class="section-title">Sera, Eira, Bayeri e Eleanor</h3>
-        <div class="grid">
-          <div class="field">
-            <label>Sera — Analgésico (Painkiller) <code>UseSeraPainkiller</code></label>
-            <select data-key="UseSeraPainkiller" data-type="int">
-              <option value="0">0 — Desativado</option>
-              <option value="1">1 — Idle</option>
-              <option value="3">3 — Combate</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Sera — Paralisia <code>UseSeraParalyze</code></label>
-            <select data-key="UseSeraParalyze" data-type="int">
-              <option value="0">0 — Desativado</option>
-              <option value="3">3 — Atacar e perseguir</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Sera — Névoa Venenosa <code>UseSeraPoisonMist</code></label>
-            <select data-key="UseSeraPoisonMist" data-type="int">
-              <option value="0">0 — Desativado</option>
-              <option value="3">3 — Atacar e perseguir</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Eira — Luz Salvadora / Vento <code>UseEiraOveredBoost</code></label>
-            <select data-key="UseEiraOveredBoost" data-type="int">
-              <option value="0">0 — Desativado</option>
-              <option value="3">3 — Combate</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Eira — Eraser Cutter <code>UseEiraEraseCutter</code></label>
-            <select data-key="UseEiraEraseCutter" data-type="int">
-              <option value="0">0 — Desativado</option>
-              <option value="3">3 — Atacar e perseguir</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Eira — Xeno Slasher <code>UseEiraXenoSlasher</code></label>
-            <select data-key="UseEiraXenoSlasher" data-type="int">
-              <option value="0">0 — Desativado</option>
-              <option value="3">3 — Atacar e perseguir</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Bayeri — Stein Wand <code>UseBayeriSteinWand</code></label>
-            <select data-key="UseBayeriSteinWand" data-type="int">
-              <option value="0">0 — Desativado</option>
-              <option value="3">3 — Combate</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Bayeri — Hailege Star <code>UseBayeriHailegeStar</code></label>
-            <select data-key="UseBayeriHailegeStar" data-type="int">
-              <option value="0">0 — Desativado</option>
-              <option value="3">3 — Atacar e perseguir</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Eleanor — Auto Combo <code>AutoComboMode</code></label>
-            <select data-key="AutoComboMode" data-type="int">
-              <option value="0">0 — Desativado</option>
-              <option value="1">1 — Conforme tática do monstro</option>
-              <option value="2">2 — Sempre ativado</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 3: BOSS, SP & PROTEÇÃO -->
-      <div id="tab-boss" class="tab-pane">
-        <h3 class="section-title">Modo Boss Dinâmico e Reação a Conjuração de MVP</h3>
-        <div class="grid">
-          <div class="field">
-            <div class="toggle-row">
-              <label>Modo Boss Dinâmico <code>DynamicBossMode</code></label>
-              <label class="switch"><input type="checkbox" data-key="DynamicBossMode" /><span class="slider"></span></label>
-            </div>
-            <p>Detecta MVPs (<code>TACT_ATTACK_TOP</code>) na tela e ativa otimizações de combate contra chefes.</p>
-          </div>
-          <div class="field">
-            <label>AoE Mínimo em MVP <code>BossAutoMobCount</code></label>
-            <input type="number" min="1" max="5" data-key="BossAutoMobCount" />
-            <p>Permite usar Lava Slide / AoE direto em 1 MVP mesmo com AutoMobCount alto no farm.</p>
-          </div>
-          <div class="field">
-            <div class="toggle-row">
-              <label>Granito Automático em MVP <code>BossUseGraniticArmor</code></label>
-              <label class="switch"><input type="checkbox" data-key="BossUseGraniticArmor" /><span class="slider"></span></label>
-            </div>
-            <p>Dieter ativa Armadura de Granito automaticamente quando há MVP em combate.</p>
-          </div>
-          <div class="field">
-            <div class="toggle-row">
-              <label>Travar Foco no MVP <code>BossPriorityOnly</code></label>
-              <label class="switch"><input type="checkbox" data-key="BossPriorityOnly" /><span class="slider"></span></label>
-            </div>
-            <p>Impede troca oportunista para minions enquanto persegue um MVP.</p>
-          </div>
-          <div class="field">
-            <div class="toggle-row">
-              <label>Reagir a Cast de MVP <code>BossCastReact</code></label>
-              <label class="switch"><input type="checkbox" data-key="BossCastReact" /><span class="slider"></span></label>
-            </div>
-            <p>Reação defensiva instantânea quando um MVP começa a conjurar magia.</p>
-          </div>
-          <div class="field">
-            <div class="toggle-row">
-              <label>Castling (Amistr) <code>BossCastReactCastle</code></label>
-              <label class="switch"><input type="checkbox" data-key="BossCastReactCastle" /><span class="slider"></span></label>
-            </div>
-            <p>Usa Troca de Lugar se o MVP estiver conjurando contra o dono.</p>
-          </div>
-          <div class="field">
-            <div class="toggle-row">
-              <label>Stein Wand (Bayeri) <code>BossCastReactSteinWand</code></label>
-              <label class="switch"><input type="checkbox" data-key="BossCastReactSteinWand" /><span class="slider"></span></label>
-            </div>
-            <p>Usa Escudo Mágico (Stein Wand) contra conjuração de MVP.</p>
-          </div>
-          <div class="field">
-            <div class="toggle-row">
-              <label>Brisa Silenciosa (Eira) <code>BossCastReactSilentBreeze</code></label>
-              <label class="switch"><input type="checkbox" data-key="BossCastReactSilentBreeze" /><span class="slider"></span></label>
-            </div>
-            <p>Tenta silenciar/interromper conjuração de MVP ao alcance.</p>
-          </div>
-        </div>
-
-        <h3 class="section-title">SP Dinâmico, Piroclástico, Obstáculos e Telemetria</h3>
-        <div class="grid">
-          <div class="field">
-            <div class="toggle-row">
-              <label>Gestão Dinâmica de SP <code>DynamicSPScale</code></label>
-              <label class="switch"><input type="checkbox" data-key="DynamicSPScale" /><span class="slider"></span></label>
-            </div>
-            <p>Reduz o nível de skills ofensivas quando o SP cai, preservando Cinzas Vulcânicas e buffs.</p>
-          </div>
-          <div class="field">
-            <label>SP Médio (%) <code>SPScaleMidPercent</code></label>
-            <input type="number" min="5" max="90" data-key="SPScaleMidPercent" />
-            <p>Abaixo desta %, reduz skills ofensivas para metade do nível.</p>
-          </div>
-          <div class="field">
-            <label>SP Crítico (%) <code>SPScaleLowPercent</code></label>
-            <input type="number" min="1" max="80" data-key="SPScaleLowPercent" />
-            <p>Abaixo desta %, reduz para <code>SPScaleLowLevel</code>.</p>
-          </div>
-          <div class="field">
-            <label>Nível em SP Crítico <code>SPScaleLowLevel</code></label>
-            <input type="number" min="1" max="5" data-key="SPScaleLowLevel" />
-            <p>Nível mínimo usado em estado crítico de SP.</p>
-          </div>
-          <div class="field">
-            <div class="toggle-row">
-              <label>Piroclástico Inteligente <code>SmartPyroclastic</code></label>
-              <label class="switch"><input type="checkbox" data-key="SmartPyroclastic" /><span class="slider"></span></label>
-            </div>
-            <p>Só ativa Piroclástico quando o dono está em combate ou há MVP na tela.</p>
-          </div>
-          <div class="field">
-            <label>Duração Piroclástico (ms) <code>PyroclasticCustomDuration</code></label>
-            <input type="number" min="0" max="600000" step="5000" data-key="PyroclasticCustomDuration" />
-            <p>0 = padrão oficial; ajuste se seu servidor private alterar a duração.</p>
-          </div>
-          <div class="field">
-            <div class="toggle-row">
-              <label>Desvio de Obstáculos <code>SmartObstacleAvoid</code></label>
-              <label class="switch"><input type="checkbox" data-key="SmartObstacleAvoid" /><span class="slider"></span></label>
-            </div>
-            <p>Tenta passos laterais (CW/CCW) ao travar em colunas/paredes antes de desistir do alvo.</p>
-          </div>
-          <div class="field">
-            <div class="toggle-row">
-              <label>Telemetria / Diagnóstico <code>EnableTelemetry</code></label>
-              <label class="switch"><input type="checkbox" data-key="EnableTelemetry" /><span class="slider"></span></label>
-            </div>
-            <p>Grava relatório leve em <code>data/AureumStats_H.txt</code> periodicamente.</p>
-          </div>
-          <div class="field">
-            <label>Intervalo Telemetria (ms) <code>TelemetryInterval</code></label>
-            <input type="number" min="5000" max="600000" step="5000" data-key="TelemetryInterval" />
-            <p>Padrão: 60000 ms (1 minuto).</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 4: TÁTICAS & PACOTES MVP -->
-      <div id="tab-taticas" class="tab-pane">
-        <h3 class="section-title">Pacotes Modulares de Táticas</h3>
-        <div class="pack-list">
-          <label class="pack-item">
-            <input type="checkbox" id="pack-base" checked />
-            <div><strong>Base AureumAI</strong><small>Plantas, invocações, BioLab 3/5 e Instâncias padrão</small></div>
-          </label>
-          <label class="pack-item">
-            <input type="checkbox" id="pack-cheffenia" checked />
-            <div><strong>Cheffênia (45 MVPs)</strong><small>Bafomé, GTB, Ifrit, Belzebu, Randgris, Thanatos...</small></div>
-          </label>
-          <label class="pack-item">
-            <input type="checkbox" id="pack-biolab" checked />
-            <div><strong>BioLab 3, 4 e 5</strong><small>Todos os MVPs e sombras de Tumba da Honra</small></div>
-          </label>
-          <label class="pack-item">
-            <input type="checkbox" id="pack-instancias" checked />
-            <div><strong>Instâncias</strong><small>OGH, Covil de Vermes, Malangdo, Bijou, Céline Kimi...</small></div>
-          </label>
-          <label class="pack-item">
-            <input type="checkbox" id="pack-farm" />
-            <div><strong>Farm AFK / UP</strong><small>Orcs, Formigueiro, Magma 2 e Ruínas de Juperos</small></div>
-          </label>
-        </div>
-
-        <h3 class="section-title">Adicionar Monstro / MVP Customizado do seu Servidor</h3>
-        <div class="custom-mob-form">
-          <input type="number" id="mobId" placeholder="ID (ex: 9999)" min="1" />
-          <input type="text" id="mobName" placeholder="Nome do monstro / MVP" />
-          <select id="mobBasic">
-            <option value="TACT_ATTACK_TOP">MVP (Prioridade Máxima)</option>
-            <option value="TACT_ATTACK_H">Atacar (Alta)</option>
-            <option value="TACT_ATTACK_M">Atacar (Média)</option>
-            <option value="TACT_REACT_L">Ignorar / Reagir</option>
-          </select>
-          <select id="mobDebuff">
-            <option value="DEBUFF_ASH_A">Cinzas Vulcânicas</option>
-            <option value="DEBUFF_NEVER">Sem Debuff</option>
-          </select>
-          <button type="button" class="primary" id="addMobBtn">+ Adicionar</button>
-        </div>
-
-        <table id="customMobTable">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Nome</th>
-              <th>Prioridade</th>
-              <th>Debuff</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
+  <main class="container">
+    <!-- BANNER DE BOAS-VINDAS -->
+    <section class="welcome-banner">
+      <h2>👋 Como funciona em 3 passos simples</h2>
+      <p>Escolha seu homúnculo abaixo, ligue ou desligue o que preferir e clique no botão dourado lá embaixo para baixar os arquivos prontos.</p>
+      <div class="steps-row">
+        <div class="step-chip"><div class="step-num">1</div><div><strong>Escolha seu Homúnculo</strong><br><span style="color:var(--muted);font-size:0.78rem;">Transclasse (atual) ou S (futuro)</span></div></div>
+        <div class="step-chip"><div class="step-num">2</div><div><strong>Ajuste KS e habilidades</strong><br><span style="color:var(--muted);font-size:0.78rem;">Só aparece o que o seu pet usa</span></div></div>
+        <div class="step-chip"><div class="step-num">3</div><div><strong>Baixe e salve em AI\USER_AI</strong><br><span style="color:var(--muted);font-size:0.78rem;">Depois troque de mapa no jogo</span></div></div>
       </div>
     </section>
 
-    <!-- RIGHT: LIVE LUA PREVIEW -->
-    <aside class="card preview-card">
-      <div class="preview-head">
-        <div style="display:flex;gap:6px;align-items:center;">
-          <button type="button" class="tab-btn active" id="prevConfigBtn">H_Config.lua</button>
-          <button type="button" class="tab-btn" id="prevTacticsBtn">H_Tactics.lua</button>
+    <!-- PASSO 1: ESCOLHER HOMUNCULO -->
+    <section class="step-card">
+      <div class="step-header">
+        <div>
+          <h2>1️⃣ Qual Homúnculo você está usando?</h2>
+          <small>Os Homúnculos Clássicos (Transclasse) ficam separados dos Homúnculos S para não confundir.</small>
         </div>
-        <span class="badge">Lua 5.0 / 5.1</span>
       </div>
-      <div class="preview-actions">
-        <button type="button" class="primary" id="downloadCurrentBtn">Baixar arquivo atual</button>
-        <button type="button" id="downloadBothBtn">Baixar ambos (.lua)</button>
-        <button type="button" id="copyBtn">Copiar código</button>
+
+      <div class="era-tabs">
+        <button type="button" class="era-tab active" id="eraClassicBtn">
+          <div>
+            <strong>🌟 Transclasse (Clássicos)</strong>
+            <span>Lif, Amistr, Filir e Vanilmirth</span>
+          </div>
+          <span class="tag tag-active">Ativo no servidor</span>
+        </button>
+        <button type="button" class="era-tab" id="eraSBtn">
+          <div>
+            <strong>🔥 Homúnculos S (3ª Classe)</strong>
+            <span>Dieter, Sera, Eira, Bayeri e Eleanor</span>
+          </div>
+          <span class="tag tag-future">Expansão futura</span>
+        </button>
+      </div>
+
+      <!-- LISTA TRANSCLASSE -->
+      <div id="grid-classic" class="homun-grid"></div>
+
+      <!-- LISTA HOMUNCULOS S (SEPARADA) -->
+      <div id="panel-homuns" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="future-notice">
+          🔮 <strong>Área de Expansão Futura:</strong> use estes perfis apenas quando o servidor liberar a evolução para <strong>Homúnculos S</strong>. Se o seu servidor ainda é Transclasse, clique na aba <strong>🌟 Transclasse (Clássicos)</strong> ao lado.
+        </div>
+        <div id="grid-homuns" class="homun-grid"></div>
+      </div>
+    </section>
+
+    <!-- PASSO 2: ESTILO DE JOGO E KS -->
+    <section class="step-card">
+      <div class="step-header">
+        <div>
+          <h2>2️⃣ Como você quer que ele se comporte?</h2>
+          <small>Escolha a regra de KS do servidor e ligue ou desligue o que fizer sentido para o seu estilo.</small>
+        </div>
+      </div>
+
+      <div>
+        <strong style="display:block;margin-bottom:8px;font-size:0.94rem;">🎯 Regra de KS (atacar monstros perto de outros jogadores)</strong>
+        <div class="choice-grid" id="ksChoices">
+          <div class="choice-card" data-ks="2">
+            <strong>🚀 Liberado Total (Private)</strong>
+            <p>Ataca qualquer monstro na tela, inclusive MVPs, sem travar por KS. Ideal para servidor private.</p>
+          </div>
+          <div class="choice-card" data-ks="1">
+            <strong>⚖️ Só Monstros Comuns</strong>
+            <p>Bate em monstros normais livremente, mas respeita outros jogadores em MVPs.</p>
+          </div>
+          <div class="choice-card" data-ks="0">
+            <strong>🛡️ Proteção Anti-KS</strong>
+            <p>Nunca ataca um monstro que já esteja sendo enfrentado por outro jogador.</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <strong style="display:block;margin-bottom:8px;font-size:0.94rem;">🎮 Comportamento Geral</strong>
+        <div class="toggle-grid">
+          <div class="toggle-card">
+            <div>
+              <strong>⚔️ Usar habilidades automaticamente</strong>
+              <p>Permite que o homúnculo use suas magias e golpes especiais sozinho.</p>
+            </div>
+            <label class="switch"><input type="checkbox" data-key="UseAttackSkill" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-card">
+            <div>
+              <strong>🛡️ Proteger você mesmo descansando</strong>
+              <p>Mesmo em Standby (<code>Alt+T</code>), defende você se algum monstro atacar.</p>
+            </div>
+            <label class="switch"><input type="checkbox" data-key="DefendStandby" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-card">
+            <div>
+              <strong>🔥 Modo Fúria quando cercado</strong>
+              <p>Acelera o uso de habilidades quando vários monstros cercarem vocês.</p>
+            </div>
+            <label class="switch"><input type="checkbox" data-key="UseBerserkMobbed" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-card">
+            <div>
+              <strong>🧭 Desviar de paredes e cantos</strong>
+              <p>Se ficar preso atrás de um obstáculo, tenta contornar sozinho antes de desistir.</p>
+            </div>
+            <label class="switch"><input type="checkbox" data-key="SmartObstacleAvoid" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-card">
+            <div>
+              <strong>⚡ Economizar SP automaticamente</strong>
+              <p>Quando o SP ficar baixo, reduz o nível das habilidades para não secar o SP.</p>
+            </div>
+            <label class="switch"><input type="checkbox" data-key="DynamicSPScale" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-card">
+            <div>
+              <strong>👑 Foco Inteligente em Chefes (MVP)</strong>
+              <p>Ao ver um MVP na tela, mantém o foco nele e ativa proteções automáticas.</p>
+            </div>
+            <label class="switch"><input type="checkbox" data-key="DynamicBossMode" /><span class="slider"></span></label>
+          </div>
+        </div>
+      </div>
+
+      <!-- HABILIDADES ESPECÍFICAS DO HOMÚNCULO ESCOLHIDO -->
+      <div>
+        <strong id="petSkillsTitle" style="display:block;margin-bottom:8px;font-size:0.94rem;">✨ Habilidades do seu Homúnculo</strong>
+        <div id="petSkillsContainer" class="toggle-grid"></div>
+      </div>
+    </section>
+
+    <!-- PASSO 3: MONSTROS E MVPS -->
+    <section class="step-card">
+      <div class="step-header">
+        <div>
+          <h2>3️⃣ Quais mapas e monstros você vai enfrentar?</h2>
+          <small>Marque os pacotes que quiser incluir no arquivo de táticas (<code>H_Tactics.lua</code>).</small>
+        </div>
+      </div>
+
+      <div class="pack-grid">
+        <label class="pack-card checked" data-pack-card="pack-base">
+          <input type="checkbox" id="pack-base" checked />
+          <div>
+            <strong>🌱 Ignorar Plantas e Baús</strong>
+            <small>Recomendado! Evita perder tempo batendo em cogumelos e plantas.</small>
+          </div>
+        </label>
+        <label class="pack-card checked" data-pack-card="pack-farm">
+          <input type="checkbox" id="pack-farm" checked />
+          <div>
+            <strong>🗺️ UP e Farm Clássico</strong>
+            <small>Caverna dos Orcs, Formigueiro, Magma 2 e Ruínas de Juperos.</small>
+          </div>
+        </label>
+        <label class="pack-card checked" data-pack-card="pack-cheffenia">
+          <input type="checkbox" id="pack-cheffenia" checked />
+          <div>
+            <strong>👑 MVPs Clássicos / Cheffênia</strong>
+            <small>45 MVPs (Bafomé, GTB, Orc Herói, Maya, Ifrit, Belzebu...).</small>
+          </div>
+        </label>
+        <label class="pack-card" data-pack-card="pack-biolab">
+          <input type="checkbox" id="pack-biolab" />
+          <div>
+            <strong>🧪 BioLab (Somatologia)</strong>
+            <small>MVPs e monstros de BioLab 3, 4 e 5.</small>
+          </div>
+        </label>
+        <label class="pack-card" data-pack-card="pack-instancias">
+          <input type="checkbox" id="pack-instancias" />
+          <div>
+            <strong>🏰 Instâncias</strong>
+            <small>Nidhogg, Torre Sem Fim, Glast Heim, Kraken e outros.</small>
+          </div>
+        </label>
+      </div>
+
+      <div>
+        <strong style="display:block;margin-bottom:8px;font-size:0.9rem;">➕ Quer adicionar algum monstro ou MVP específico do seu servidor? (Opcional)</strong>
+        <div class="mob-form">
+          <input type="number" id="mobId" placeholder="ID (ex: 1039)" min="1" />
+          <input type="text" id="mobName" placeholder="Nome (ex: Bafomé Custom)" />
+          <select id="mobAction">
+            <option value="mvp">👑 É MVP (Prioridade Máxima)</option>
+            <option value="attack">⚔️ Atacar normalmente</option>
+            <option value="ignore">🚫 Ignorar monstro</option>
+          </select>
+          <button type="button" class="primary" id="addMobBtn">+ Adicionar</button>
+        </div>
+        <div id="customMobWrap" class="hidden" style="margin-top:10px;">
+          <table id="customMobTable">
+            <thead><tr><th>ID</th><th>Nome</th><th>Ação</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="howto-box">
+        <strong>📌 Depois de baixar os 2 arquivos, faça só isso:</strong>
+        <ol>
+          <li>Pegue os arquivos <code>H_Config.lua</code> e <code>H_Tactics.lua</code> baixados na sua pasta <strong>Downloads</strong>.</li>
+          <li>Cole dentro da pasta <code>AI\USER_AI</code> do seu Ragnarok Online (clique em <strong>Substituir</strong>).</li>
+          <li>No jogo, digite <code>/hoai</code> e <strong>troque de mapa</strong> (ou vaporize e invoque o homúnculo novamente).</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- MODO AVANÇADO (ESCONDIDO POR PADRÃO) -->
+    <section id="advancedSection" class="step-card hidden">
+      <div class="step-header">
+        <div>
+          <h2>⚙️ Ajustes Avançados (Opcional)</h2>
+          <small>Só mexa aqui se quiser personalizar distâncias, porcentagens de HP/SP ou diagnóstico.</small>
+        </div>
+      </div>
+      <div class="toggle-grid">
+        <div class="control-box">
+          <label>Parar de puxar monstros se HP cair abaixo de: <span class="val-pill" id="lblAggroHP">35%</span></label>
+          <input type="range" min="0" max="90" step="5" data-key="AggroHP" data-label="lblAggroHP" data-suffix="%" />
+          <p>Ajuda a evitar que o homúnculo morra quando está com pouca vida.</p>
+        </div>
+        <div class="control-box">
+          <label>Distância ao seguir você: <span class="val-pill" id="lblFollow">2 células</span></label>
+          <input type="range" min="1" max="6" step="1" data-key="FollowStayBack" data-label="lblFollow" data-suffix=" células" />
+          <p>Quantos quadradinhos atrás de você ele fica ao caminhar.</p>
+        </div>
+        <div class="control-box">
+          <label>Quando começar a economizar SP: <span class="val-pill" id="lblSPMid">35%</span></label>
+          <input type="range" min="10" max="80" step="5" data-key="SPScaleMidPercent" data-label="lblSPMid" data-suffix="%" />
+          <p>Abaixo dessa porcentagem, reduz o nível de habilidades ofensivas.</p>
+        </div>
+        <div class="control-box">
+          <label>Modo de uso de habilidades</label>
+          <select data-key="UseSkillOnly">
+            <option value="0">Ataque normal + Habilidades quando perto</option>
+            <option value="-1">Ataque normal + Habilidades mesmo perseguindo</option>
+            <option value="1">Apenas habilidades (não dá golpe físico)</option>
+          </select>
+          <p>Para Filir/Amistr use 0; para Vanilmirth/Dieter/Eira use -1.</p>
+        </div>
+        <div class="toggle-card">
+          <div>
+            <strong>🏃 Bater e correr (Kiting)</strong>
+            <p>Tenta manter distância de monstros corpo-a-corpo.</p>
+          </div>
+          <label class="switch"><input type="checkbox" data-key="KiteMonsters" /><span class="slider"></span></label>
+        </div>
+        <div class="toggle-card">
+          <div>
+            <strong>📊 Gerar relatório de diagnóstico</strong>
+            <p>Grava estatísticas leves em <code>AI\USER_AI\data\AureumStats_H.txt</code>.</p>
+          </div>
+          <label class="switch"><input type="checkbox" data-key="EnableTelemetry" /><span class="slider"></span></label>
+        </div>
+      </div>
+    </section>
+
+    <!-- VISUALIZADOR DE CÓDIGO LUA (RECOLHIDO POR PADRÃO) -->
+    <section id="codeSection" class="code-panel hidden">
+      <div class="code-head">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button type="button" class="active-pill" id="prevConfigBtn">H_Config.lua</button>
+          <button type="button" id="prevTacticsBtn">H_Tactics.lua</button>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="copyBtn">📋 Copiar código</button>
+          <button type="button" id="closeCodeBtn">✖ Fechar</button>
+        </div>
       </div>
       <pre id="luaPreview"></pre>
-    </aside>
+    </section>
   </main>
 
-  <div class="toast" id="toast">Copiado!</div>
+  <!-- BARRA INFERIOR FIXA DE DOWNLOAD -->
+  <div class="bottom-bar">
+    <div class="bottom-inner">
+      <div class="summary-text">
+        <strong id="summaryTitle">Configurado para: 🐦 Filir (Transclasse)</strong>
+        <span id="summarySub">KS Liberado Total • Pronto para baixar e colocar em AI\USER_AI</span>
+      </div>
+      <div class="bottom-actions">
+        <button type="button" id="toggleCodeBtn">👀 Ver código Lua</button>
+        <button type="button" id="dlConfigOnlyBtn">H_Config.lua</button>
+        <button type="button" id="dlTacticsOnlyBtn">H_Tactics.lua</button>
+        <button type="button" class="primary" id="downloadBothBtn">⬇️ Baixar Configuração Pronta (2 arquivos)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Pronto!</div>
 
   <script>
-    const PRESETS = {
-      dieter: {
-        name: "Dieter MVP (Lava Slide + Cinzas Vulcânicas)",
-        AllowKS: 2, OldHomunType: 2, AggroHP: 30, AggroSP: 0, UseSkillOnly: -1,
-        FollowStayBack: 2, AttackTimeLimit: 20000, LagReduction: 0,
-        UseAttackSkill: 1, OpportunisticTargeting: 1, DefendStandby: 1,
-        UseDanceAttack: 0, UseBerserkMobbed: 1, KiteMonsters: 0,
-        AutoMobMode: 2, AutoMobCount: 1, AoEMaximizeTargets: 1, AshMaximizeTargets: 1,
-        ReapplyAttackDebuff: 1, AttackDebuffReapplyDelay: 0,
-        UseDieterLavaSlide: 3, DieterLavaSlideLevel: 5, UseDieterVolcanicAsh: 1,
-        UseDieterGraniticArmor: 0, UseDieterPyroclastic: 3, UseDieterMagmaFlow: 0,
-        UseSeraPainkiller: 0, UseSeraParalyze: 0, UseSeraPoisonMist: 0,
-        UseEiraOveredBoost: 0, UseEiraEraseCutter: 0, UseEiraXenoSlasher: 0,
-        UseBayeriSteinWand: 0, UseBayeriHailegeStar: 0, AutoComboMode: 0,
-        DynamicBossMode: 1, BossAutoMobCount: 1, BossUseGraniticArmor: 1, BossPriorityOnly: 1,
-        BossCastReact: 1, BossCastReactCastle: 1, BossCastReactSteinWand: 1, BossCastReactSilentBreeze: 1,
-        DynamicSPScale: 1, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
-        SmartPyroclastic: 1, PyroclasticCustomDuration: 0, SmartObstacleAvoid: 1,
-        EnableTelemetry: 0, TelemetryInterval: 60000
+    const HOMUNCULI = [
+      // === TRANSCLASSE (CLÁSSICOS) ===
+      {
+        id: "filir", era: "classic", icon: "🐦", name: "Filir",
+        role: "Ataque Rápido & Dano",
+        desc: "Bate super rápido com Pica-Pau e Voo Frenético. Ótimo para upar solo e limpar mapas.",
+        defaults: {
+          OldHomunType: 3, AllowKS: 2, AggroHP: 35, AggroSP: 0, UseSkillOnly: 0,
+          UseAttackSkill: 1, OpportunisticTargeting: 1, FollowStayBack: 2,
+          DefendStandby: 1, UseBerserkMobbed: 1, KiteMonsters: 0,
+          UseOffensiveBuff: 3, UseDefensiveBuff: 3, UseAutoHeal: 0,
+          HealSelfHP: 50, HealOwnerHP: 50, UseCastleDefend: 0, CastleDefendThreshold: 3,
+          UseSmartBulwark: 0, LifEscapeLevel: 5, FilirFlitLevel: 5, FilirAccelLevel: 5, AmiBulwarkLevel: 5,
+          AutoMobMode: 0, AutoMobCount: 2, AoEMaximizeTargets: 0, AshMaximizeTargets: 0,
+          ReapplyAttackDebuff: 0, AttackDebuffReapplyDelay: 0, AutoComboMode: 0,
+          UseDieterLavaSlide: 0, DieterLavaSlideLevel: 5, UseDieterVolcanicAsh: 0,
+          UseDieterGraniticArmor: 0, UseDieterPyroclastic: 0, UseDieterMagmaFlow: 0,
+          UseSeraPainkiller: 0, UseSeraParalyze: 0, UseSeraPoisonMist: 0,
+          UseEiraOveredBoost: 0, UseEiraEraseCutter: 0, UseEiraXenoSlasher: 0,
+          UseBayeriSteinWand: 0, UseBayeriHailegeStar: 0,
+          DynamicBossMode: 1, BossAutoMobCount: 1, BossUseGraniticArmor: 0, BossPriorityOnly: 1,
+          BossCastReact: 0, BossCastReactCastle: 0, BossCastReactSteinWand: 0, BossCastReactSilentBreeze: 0,
+          DynamicSPScale: 1, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
+          SmartPyroclastic: 0, PyroclasticCustomDuration: 0, SmartObstacleAvoid: 1,
+          EnableTelemetry: 0, TelemetryInterval: 60000, AttackTimeLimit: 20000, LagReduction: 0, UseDanceAttack: 0
+        }
       },
-      sera: {
-        name: "Sera Suporte (Painkiller + Paralisia + Névoa Venenosa)",
-        AllowKS: 2, OldHomunType: 2, AggroHP: 40, AggroSP: 10, UseSkillOnly: 0,
-        FollowStayBack: 2, AttackTimeLimit: 20000, LagReduction: 0,
-        UseAttackSkill: 1, OpportunisticTargeting: 1, DefendStandby: 1,
-        UseDanceAttack: 0, UseBerserkMobbed: 0, KiteMonsters: 0,
-        AutoMobMode: 2, AutoMobCount: 2, AoEMaximizeTargets: 1, AshMaximizeTargets: 0,
-        ReapplyAttackDebuff: 1, AttackDebuffReapplyDelay: 0,
-        UseDieterLavaSlide: 0, DieterLavaSlideLevel: 5, UseDieterVolcanicAsh: 0,
-        UseDieterGraniticArmor: 0, UseDieterPyroclastic: 0, UseDieterMagmaFlow: 0,
-        UseSeraPainkiller: 3, UseSeraParalyze: 3, UseSeraPoisonMist: 3,
-        UseEiraOveredBoost: 0, UseEiraEraseCutter: 0, UseEiraXenoSlasher: 0,
-        UseBayeriSteinWand: 0, UseBayeriHailegeStar: 0, AutoComboMode: 0,
-        DynamicBossMode: 1, BossAutoMobCount: 1, BossUseGraniticArmor: 0, BossPriorityOnly: 0,
-        BossCastReact: 1, BossCastReactCastle: 1, BossCastReactSteinWand: 0, BossCastReactSilentBreeze: 0,
-        DynamicSPScale: 1, SPScaleMidPercent: 40, SPScaleLowPercent: 20, SPScaleLowLevel: 1,
-        SmartPyroclastic: 0, PyroclasticCustomDuration: 0, SmartObstacleAvoid: 1,
-        EnableTelemetry: 0, TelemetryInterval: 60000
+      {
+        id: "vanilmirth", era: "classic", icon: "🫧", name: "Vanilmirth",
+        role: "Mágico & Versátil",
+        desc: "Lança Capricho à distância (4 elementos) e usa Bênção Caótica para curar você ou a si mesmo.",
+        defaults: {
+          OldHomunType: 4, AllowKS: 2, AggroHP: 35, AggroSP: 0, UseSkillOnly: -1,
+          UseAttackSkill: 1, OpportunisticTargeting: 1, FollowStayBack: 2,
+          DefendStandby: 1, UseBerserkMobbed: 1, KiteMonsters: 0,
+          UseOffensiveBuff: 0, UseDefensiveBuff: 0, UseAutoHeal: 1,
+          HealSelfHP: 60, HealOwnerHP: 60, UseCastleDefend: 0, CastleDefendThreshold: 3,
+          UseSmartBulwark: 0, LifEscapeLevel: 5, FilirFlitLevel: 1, FilirAccelLevel: 1, AmiBulwarkLevel: 5,
+          AutoMobMode: 0, AutoMobCount: 2, AoEMaximizeTargets: 0, AshMaximizeTargets: 0,
+          ReapplyAttackDebuff: 0, AttackDebuffReapplyDelay: 0, AutoComboMode: 0,
+          UseDieterLavaSlide: 0, DieterLavaSlideLevel: 5, UseDieterVolcanicAsh: 0,
+          UseDieterGraniticArmor: 0, UseDieterPyroclastic: 0, UseDieterMagmaFlow: 0,
+          UseSeraPainkiller: 0, UseSeraParalyze: 0, UseSeraPoisonMist: 0,
+          UseEiraOveredBoost: 0, UseEiraEraseCutter: 0, UseEiraXenoSlasher: 0,
+          UseBayeriSteinWand: 0, UseBayeriHailegeStar: 0,
+          DynamicBossMode: 1, BossAutoMobCount: 1, BossUseGraniticArmor: 0, BossPriorityOnly: 1,
+          BossCastReact: 0, BossCastReactCastle: 0, BossCastReactSteinWand: 0, BossCastReactSilentBreeze: 0,
+          DynamicSPScale: 1, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
+          SmartPyroclastic: 0, PyroclasticCustomDuration: 0, SmartObstacleAvoid: 1,
+          EnableTelemetry: 0, TelemetryInterval: 60000, AttackTimeLimit: 20000, LagReduction: 0, UseDanceAttack: 0
+        }
       },
-      eira: {
-        name: "Eira Ofensivo (Eraser Cutter + Xeno Slasher + Overed Boost)",
-        AllowKS: 2, OldHomunType: 4, AggroHP: 45, AggroSP: 10, UseSkillOnly: -1,
-        FollowStayBack: 3, AttackTimeLimit: 20000, LagReduction: 0,
-        UseAttackSkill: 1, OpportunisticTargeting: 1, DefendStandby: 1,
-        UseDanceAttack: 0, UseBerserkMobbed: 1, KiteMonsters: 1,
-        AutoMobMode: 2, AutoMobCount: 2, AoEMaximizeTargets: 1, AshMaximizeTargets: 0,
-        ReapplyAttackDebuff: 0, AttackDebuffReapplyDelay: 0,
-        UseDieterLavaSlide: 0, DieterLavaSlideLevel: 5, UseDieterVolcanicAsh: 0,
-        UseDieterGraniticArmor: 0, UseDieterPyroclastic: 0, UseDieterMagmaFlow: 0,
-        UseSeraPainkiller: 0, UseSeraParalyze: 0, UseSeraPoisonMist: 0,
-        UseEiraOveredBoost: 3, UseEiraEraseCutter: 3, UseEiraXenoSlasher: 3,
-        UseBayeriSteinWand: 0, UseBayeriHailegeStar: 0, AutoComboMode: 0,
-        DynamicBossMode: 1, BossAutoMobCount: 1, BossUseGraniticArmor: 0, BossPriorityOnly: 1,
-        BossCastReact: 1, BossCastReactCastle: 1, BossCastReactSteinWand: 0, BossCastReactSilentBreeze: 1,
-        DynamicSPScale: 1, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
-        SmartPyroclastic: 0, PyroclasticCustomDuration: 0, SmartObstacleAvoid: 1,
-        EnableTelemetry: 0, TelemetryInterval: 60000
+      {
+        id: "amistr", era: "classic", icon: "🐑", name: "Amistr",
+        role: "Tanque & Protetor",
+        desc: "Aguenta muito dano com Fortaleza e puxa os monstros para longe de você usando Troca de Lugar.",
+        defaults: {
+          OldHomunType: 2, AllowKS: 2, AggroHP: 25, AggroSP: 0, UseSkillOnly: 0,
+          UseAttackSkill: 1, OpportunisticTargeting: 1, FollowStayBack: 1,
+          DefendStandby: 1, UseBerserkMobbed: 1, KiteMonsters: 0,
+          UseOffensiveBuff: 3, UseDefensiveBuff: 3, UseAutoHeal: 0,
+          HealSelfHP: 50, HealOwnerHP: 50, UseCastleDefend: 1, CastleDefendThreshold: 3,
+          UseSmartBulwark: 1, LifEscapeLevel: 5, FilirFlitLevel: 1, FilirAccelLevel: 1, AmiBulwarkLevel: 5,
+          AutoMobMode: 0, AutoMobCount: 2, AoEMaximizeTargets: 0, AshMaximizeTargets: 0,
+          ReapplyAttackDebuff: 0, AttackDebuffReapplyDelay: 0, AutoComboMode: 0,
+          UseDieterLavaSlide: 0, DieterLavaSlideLevel: 5, UseDieterVolcanicAsh: 0,
+          UseDieterGraniticArmor: 0, UseDieterPyroclastic: 0, UseDieterMagmaFlow: 0,
+          UseSeraPainkiller: 0, UseSeraParalyze: 0, UseSeraPoisonMist: 0,
+          UseEiraOveredBoost: 0, UseEiraEraseCutter: 0, UseEiraXenoSlasher: 0,
+          UseBayeriSteinWand: 0, UseBayeriHailegeStar: 0,
+          DynamicBossMode: 1, BossAutoMobCount: 1, BossUseGraniticArmor: 0, BossPriorityOnly: 1,
+          BossCastReact: 1, BossCastReactCastle: 1, BossCastReactSteinWand: 0, BossCastReactSilentBreeze: 0,
+          DynamicSPScale: 1, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
+          SmartPyroclastic: 0, PyroclasticCustomDuration: 0, SmartObstacleAvoid: 1,
+          EnableTelemetry: 0, TelemetryInterval: 60000, AttackTimeLimit: 20000, LagReduction: 0, UseDanceAttack: 0
+        }
       },
-      bayeri: {
-        name: "Bayeri Tank (Stein Wand + Hailege Star + Fortaleza)",
-        AllowKS: 2, OldHomunType: 2, AggroHP: 25, AggroSP: 0, UseSkillOnly: 0,
-        FollowStayBack: 1, AttackTimeLimit: 20000, LagReduction: 0,
-        UseAttackSkill: 1, OpportunisticTargeting: 1, DefendStandby: 1,
-        UseDanceAttack: 0, UseBerserkMobbed: 1, KiteMonsters: 0,
-        AutoMobMode: 2, AutoMobCount: 2, AoEMaximizeTargets: 1, AshMaximizeTargets: 0,
-        ReapplyAttackDebuff: 0, AttackDebuffReapplyDelay: 0,
-        UseDieterLavaSlide: 0, DieterLavaSlideLevel: 5, UseDieterVolcanicAsh: 0,
-        UseDieterGraniticArmor: 0, UseDieterPyroclastic: 0, UseDieterMagmaFlow: 0,
-        UseSeraPainkiller: 0, UseSeraParalyze: 0, UseSeraPoisonMist: 0,
-        UseEiraOveredBoost: 0, UseEiraEraseCutter: 0, UseEiraXenoSlasher: 0,
-        UseBayeriSteinWand: 3, UseBayeriHailegeStar: 3, AutoComboMode: 0,
-        DynamicBossMode: 1, BossAutoMobCount: 1, BossUseGraniticArmor: 0, BossPriorityOnly: 1,
-        BossCastReact: 1, BossCastReactCastle: 1, BossCastReactSteinWand: 1, BossCastReactSilentBreeze: 0,
-        DynamicSPScale: 1, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
-        SmartPyroclastic: 0, PyroclasticCustomDuration: 0, SmartObstacleAvoid: 1,
-        EnableTelemetry: 0, TelemetryInterval: 60000
+      {
+        id: "lif", era: "classic", icon: "🌿", name: "Lif",
+        role: "Curandeira & Suporte",
+        desc: "Cura você automaticamente em perigo e dá velocidade extra com Esforço Mental.",
+        defaults: {
+          OldHomunType: 1, AllowKS: 2, AggroHP: 45, AggroSP: 10, UseSkillOnly: 0,
+          UseAttackSkill: 1, OpportunisticTargeting: 1, FollowStayBack: 2,
+          DefendStandby: 1, UseBerserkMobbed: 0, KiteMonsters: 0,
+          UseOffensiveBuff: 0, UseDefensiveBuff: 3, UseAutoHeal: 1,
+          HealSelfHP: 50, HealOwnerHP: 70, UseCastleDefend: 0, CastleDefendThreshold: 3,
+          UseSmartBulwark: 0, LifEscapeLevel: 5, FilirFlitLevel: 1, FilirAccelLevel: 1, AmiBulwarkLevel: 5,
+          AutoMobMode: 0, AutoMobCount: 2, AoEMaximizeTargets: 0, AshMaximizeTargets: 0,
+          ReapplyAttackDebuff: 0, AttackDebuffReapplyDelay: 0, AutoComboMode: 0,
+          UseDieterLavaSlide: 0, DieterLavaSlideLevel: 5, UseDieterVolcanicAsh: 0,
+          UseDieterGraniticArmor: 0, UseDieterPyroclastic: 0, UseDieterMagmaFlow: 0,
+          UseSeraPainkiller: 0, UseSeraParalyze: 0, UseSeraPoisonMist: 0,
+          UseEiraOveredBoost: 0, UseEiraEraseCutter: 0, UseEiraXenoSlasher: 0,
+          UseBayeriSteinWand: 0, UseBayeriHailegeStar: 0,
+          DynamicBossMode: 1, BossAutoMobCount: 1, BossUseGraniticArmor: 0, BossPriorityOnly: 0,
+          BossCastReact: 0, BossCastReactCastle: 0, BossCastReactSteinWand: 0, BossCastReactSilentBreeze: 0,
+          DynamicSPScale: 1, SPScaleMidPercent: 40, SPScaleLowPercent: 20, SPScaleLowLevel: 1,
+          SmartPyroclastic: 0, PyroclasticCustomDuration: 0, SmartObstacleAvoid: 1,
+          EnableTelemetry: 0, TelemetryInterval: 60000, AttackTimeLimit: 20000, LagReduction: 0, UseDanceAttack: 0
+        }
       },
-      eleanor: {
-        name: "Eleanor Combo (Sonic Claw + Silvervein + Midnight Frenzy)",
-        AllowKS: 2, OldHomunType: 3, AggroHP: 35, AggroSP: 5, UseSkillOnly: 0,
-        FollowStayBack: 2, AttackTimeLimit: 20000, LagReduction: 0,
-        UseAttackSkill: 1, OpportunisticTargeting: 1, DefendStandby: 1,
-        UseDanceAttack: 0, UseBerserkMobbed: 1, KiteMonsters: 0,
-        AutoMobMode: 0, AutoMobCount: 2, AoEMaximizeTargets: 0, AshMaximizeTargets: 0,
-        ReapplyAttackDebuff: 0, AttackDebuffReapplyDelay: 0,
-        UseDieterLavaSlide: 0, DieterLavaSlideLevel: 5, UseDieterVolcanicAsh: 0,
-        UseDieterGraniticArmor: 0, UseDieterPyroclastic: 0, UseDieterMagmaFlow: 0,
-        UseSeraPainkiller: 0, UseSeraParalyze: 0, UseSeraPoisonMist: 0,
-        UseEiraOveredBoost: 0, UseEiraEraseCutter: 0, UseEiraXenoSlasher: 0,
-        UseBayeriSteinWand: 0, UseBayeriHailegeStar: 0, AutoComboMode: 2,
-        DynamicBossMode: 1, BossAutoMobCount: 1, BossUseGraniticArmor: 0, BossPriorityOnly: 1,
-        BossCastReact: 1, BossCastReactCastle: 1, BossCastReactSteinWand: 0, BossCastReactSilentBreeze: 0,
-        DynamicSPScale: 1, SPScaleMidPercent: 30, SPScaleLowPercent: 15, SPScaleLowLevel: 1,
-        SmartPyroclastic: 0, PyroclasticCustomDuration: 0, SmartObstacleAvoid: 1,
-        EnableTelemetry: 0, TelemetryInterval: 60000
+
+      // === HOMÚNCULOS S (EXPANSÃO FUTURA) ===
+      {
+        id: "dieter", era: "homuns", icon: "🌋", name: "Dieter",
+        role: "MVP & Área de Fogo",
+        desc: "Especialista em MVPs com Lava Slide, Cinzas Vulcânicas, Armadura de Granito e Piroclástico.",
+        defaults: {
+          OldHomunType: 2, AllowKS: 2, AggroHP: 30, AggroSP: 0, UseSkillOnly: -1,
+          UseAttackSkill: 1, OpportunisticTargeting: 1, FollowStayBack: 2,
+          DefendStandby: 1, UseBerserkMobbed: 1, KiteMonsters: 0,
+          UseOffensiveBuff: 0, UseDefensiveBuff: 3, UseAutoHeal: 0,
+          HealSelfHP: 50, HealOwnerHP: 50, UseCastleDefend: 0, CastleDefendThreshold: 4,
+          UseSmartBulwark: 1, LifEscapeLevel: 5, FilirFlitLevel: 1, FilirAccelLevel: 1, AmiBulwarkLevel: 5,
+          AutoMobMode: 2, AutoMobCount: 1, AoEMaximizeTargets: 1, AshMaximizeTargets: 1,
+          ReapplyAttackDebuff: 1, AttackDebuffReapplyDelay: 0, AutoComboMode: 0,
+          UseDieterLavaSlide: 3, DieterLavaSlideLevel: 5, UseDieterVolcanicAsh: 1,
+          UseDieterGraniticArmor: 0, UseDieterPyroclastic: 3, UseDieterMagmaFlow: 0,
+          UseSeraPainkiller: 0, UseSeraParalyze: 0, UseSeraPoisonMist: 0,
+          UseEiraOveredBoost: 0, UseEiraEraseCutter: 0, UseEiraXenoSlasher: 0,
+          UseBayeriSteinWand: 0, UseBayeriHailegeStar: 0,
+          DynamicBossMode: 1, BossAutoMobCount: 1, BossUseGraniticArmor: 1, BossPriorityOnly: 1,
+          BossCastReact: 1, BossCastReactCastle: 1, BossCastReactSteinWand: 0, BossCastReactSilentBreeze: 0,
+          DynamicSPScale: 1, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
+          SmartPyroclastic: 1, PyroclasticCustomDuration: 0, SmartObstacleAvoid: 1,
+          EnableTelemetry: 0, TelemetryInterval: 60000, AttackTimeLimit: 20000, LagReduction: 0, UseDanceAttack: 0
+        }
+      },
+      {
+        id: "sera", era: "homuns", icon: "🐝", name: "Sera",
+        role: "Suporte & Veneno",
+        desc: "Aplica Analgésico (Painkiller) em você para reduzir dano e espalha Névoa Venenosa e Paralisia.",
+        defaults: {
+          OldHomunType: 2, AllowKS: 2, AggroHP: 40, AggroSP: 10, UseSkillOnly: 0,
+          UseAttackSkill: 1, OpportunisticTargeting: 1, FollowStayBack: 2,
+          DefendStandby: 1, UseBerserkMobbed: 0, KiteMonsters: 0,
+          UseOffensiveBuff: 0, UseDefensiveBuff: 3, UseAutoHeal: 0,
+          HealSelfHP: 50, HealOwnerHP: 50, UseCastleDefend: 0, CastleDefendThreshold: 4,
+          UseSmartBulwark: 1, LifEscapeLevel: 5, FilirFlitLevel: 1, FilirAccelLevel: 1, AmiBulwarkLevel: 5,
+          AutoMobMode: 2, AutoMobCount: 2, AoEMaximizeTargets: 1, AshMaximizeTargets: 0,
+          ReapplyAttackDebuff: 1, AttackDebuffReapplyDelay: 0, AutoComboMode: 0,
+          UseDieterLavaSlide: 0, DieterLavaSlideLevel: 5, UseDieterVolcanicAsh: 0,
+          UseDieterGraniticArmor: 0, UseDieterPyroclastic: 0, UseDieterMagmaFlow: 0,
+          UseSeraPainkiller: 3, UseSeraParalyze: 3, UseSeraPoisonMist: 3,
+          UseEiraOveredBoost: 0, UseEiraEraseCutter: 0, UseEiraXenoSlasher: 0,
+          UseBayeriSteinWand: 0, UseBayeriHailegeStar: 0,
+          DynamicBossMode: 1, BossAutoMobCount: 1, BossUseGraniticArmor: 0, BossPriorityOnly: 0,
+          BossCastReact: 1, BossCastReactCastle: 1, BossCastReactSteinWand: 0, BossCastReactSilentBreeze: 0,
+          DynamicSPScale: 1, SPScaleMidPercent: 40, SPScaleLowPercent: 20, SPScaleLowLevel: 1,
+          SmartPyroclastic: 0, PyroclasticCustomDuration: 0, SmartObstacleAvoid: 1,
+          EnableTelemetry: 0, TelemetryInterval: 60000, AttackTimeLimit: 20000, LagReduction: 0, UseDanceAttack: 0
+        }
+      },
+      {
+        id: "eira", era: "homuns", icon: "🌪️", name: "Eira",
+        role: "Mágica de Vento",
+        desc: "Dano mágico à distância com Eraser Cutter, Xeno Slasher em área e Overed Boost.",
+        defaults: {
+          OldHomunType: 4, AllowKS: 2, AggroHP: 45, AggroSP: 10, UseSkillOnly: -1,
+          UseAttackSkill: 1, OpportunisticTargeting: 1, FollowStayBack: 3,
+          DefendStandby: 1, UseBerserkMobbed: 1, KiteMonsters: 1,
+          UseOffensiveBuff: 0, UseDefensiveBuff: 0, UseAutoHeal: 0,
+          HealSelfHP: 50, HealOwnerHP: 50, UseCastleDefend: 0, CastleDefendThreshold: 4,
+          UseSmartBulwark: 0, LifEscapeLevel: 5, FilirFlitLevel: 1, FilirAccelLevel: 1, AmiBulwarkLevel: 5,
+          AutoMobMode: 2, AutoMobCount: 2, AoEMaximizeTargets: 1, AshMaximizeTargets: 0,
+          ReapplyAttackDebuff: 0, AttackDebuffReapplyDelay: 0, AutoComboMode: 0,
+          UseDieterLavaSlide: 0, DieterLavaSlideLevel: 5, UseDieterVolcanicAsh: 0,
+          UseDieterGraniticArmor: 0, UseDieterPyroclastic: 0, UseDieterMagmaFlow: 0,
+          UseSeraPainkiller: 0, UseSeraParalyze: 0, UseSeraPoisonMist: 0,
+          UseEiraOveredBoost: 3, UseEiraEraseCutter: 3, UseEiraXenoSlasher: 3,
+          UseBayeriSteinWand: 0, UseBayeriHailegeStar: 0,
+          DynamicBossMode: 1, BossAutoMobCount: 1, BossUseGraniticArmor: 0, BossPriorityOnly: 1,
+          BossCastReact: 1, BossCastReactCastle: 0, BossCastReactSteinWand: 0, BossCastReactSilentBreeze: 1,
+          DynamicSPScale: 1, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
+          SmartPyroclastic: 0, PyroclasticCustomDuration: 0, SmartObstacleAvoid: 1,
+          EnableTelemetry: 0, TelemetryInterval: 60000, AttackTimeLimit: 20000, LagReduction: 0, UseDanceAttack: 0
+        }
+      },
+      {
+        id: "bayeri", era: "homuns", icon: "🦄", name: "Bayeri",
+        role: "Tanque Sagrado",
+        desc: "Protege com Stein Wand (Escudo Mágico) e ataca em área com Hailege Star.",
+        defaults: {
+          OldHomunType: 2, AllowKS: 2, AggroHP: 25, AggroSP: 0, UseSkillOnly: 0,
+          UseAttackSkill: 1, OpportunisticTargeting: 1, FollowStayBack: 1,
+          DefendStandby: 1, UseBerserkMobbed: 1, KiteMonsters: 0,
+          UseOffensiveBuff: 0, UseDefensiveBuff: 3, UseAutoHeal: 0,
+          HealSelfHP: 50, HealOwnerHP: 50, UseCastleDefend: 1, CastleDefendThreshold: 3,
+          UseSmartBulwark: 1, LifEscapeLevel: 5, FilirFlitLevel: 1, FilirAccelLevel: 1, AmiBulwarkLevel: 5,
+          AutoMobMode: 2, AutoMobCount: 2, AoEMaximizeTargets: 1, AshMaximizeTargets: 0,
+          ReapplyAttackDebuff: 0, AttackDebuffReapplyDelay: 0, AutoComboMode: 0,
+          UseDieterLavaSlide: 0, DieterLavaSlideLevel: 5, UseDieterVolcanicAsh: 0,
+          UseDieterGraniticArmor: 0, UseDieterPyroclastic: 0, UseDieterMagmaFlow: 0,
+          UseSeraPainkiller: 0, UseSeraParalyze: 0, UseSeraPoisonMist: 0,
+          UseEiraOveredBoost: 0, UseEiraEraseCutter: 0, UseEiraXenoSlasher: 0,
+          UseBayeriSteinWand: 3, UseBayeriHailegeStar: 3,
+          DynamicBossMode: 1, BossAutoMobCount: 1, BossUseGraniticArmor: 0, BossPriorityOnly: 1,
+          BossCastReact: 1, BossCastReactCastle: 1, BossCastReactSteinWand: 1, BossCastReactSilentBreeze: 0,
+          DynamicSPScale: 1, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
+          SmartPyroclastic: 0, PyroclasticCustomDuration: 0, SmartObstacleAvoid: 1,
+          EnableTelemetry: 0, TelemetryInterval: 60000, AttackTimeLimit: 20000, LagReduction: 0, UseDanceAttack: 0
+        }
+      },
+      {
+        id: "eleanor", era: "homuns", icon: "🐾", name: "Eleanor",
+        role: "Combos Corpo-a-Corpo",
+        desc: "Executa sequências automáticas de Sonic Claw, Silvervein Rush e Midnight Frenzy.",
+        defaults: {
+          OldHomunType: 3, AllowKS: 2, AggroHP: 35, AggroSP: 5, UseSkillOnly: 0,
+          UseAttackSkill: 1, OpportunisticTargeting: 1, FollowStayBack: 2,
+          DefendStandby: 1, UseBerserkMobbed: 1, KiteMonsters: 0,
+          UseOffensiveBuff: 3, UseDefensiveBuff: 0, UseAutoHeal: 0,
+          HealSelfHP: 50, HealOwnerHP: 50, UseCastleDefend: 0, CastleDefendThreshold: 4,
+          UseSmartBulwark: 0, LifEscapeLevel: 5, FilirFlitLevel: 5, FilirAccelLevel: 1, AmiBulwarkLevel: 5,
+          AutoMobMode: 0, AutoMobCount: 2, AoEMaximizeTargets: 0, AshMaximizeTargets: 0,
+          ReapplyAttackDebuff: 0, AttackDebuffReapplyDelay: 0, AutoComboMode: 2,
+          UseDieterLavaSlide: 0, DieterLavaSlideLevel: 5, UseDieterVolcanicAsh: 0,
+          UseDieterGraniticArmor: 0, UseDieterPyroclastic: 0, UseDieterMagmaFlow: 0,
+          UseSeraPainkiller: 0, UseSeraParalyze: 0, UseSeraPoisonMist: 0,
+          UseEiraOveredBoost: 0, UseEiraEraseCutter: 0, UseEiraXenoSlasher: 0,
+          UseBayeriSteinWand: 0, UseBayeriHailegeStar: 0,
+          DynamicBossMode: 1, BossAutoMobCount: 1, BossUseGraniticArmor: 0, BossPriorityOnly: 1,
+          BossCastReact: 1, BossCastReactCastle: 0, BossCastReactSteinWand: 0, BossCastReactSilentBreeze: 0,
+          DynamicSPScale: 1, SPScaleMidPercent: 30, SPScaleLowPercent: 15, SPScaleLowLevel: 1,
+          SmartPyroclastic: 0, PyroclasticCustomDuration: 0, SmartObstacleAvoid: 1,
+          EnableTelemetry: 0, TelemetryInterval: 60000, AttackTimeLimit: 20000, LagReduction: 0, UseDanceAttack: 0
+        }
       }
-    };
+    ];
 
     const TACTIC_PACKS = {
       cheffenia: [
@@ -999,6 +1110,7 @@
       ],
       farm: [
         [1152,"Orc Esqueleto"],[1153,"Orc Zumbi"],[1177,"Zenorc"],[1189,"Orc Arqueiro"],
+        [1095,"Andre"],[1105,"Deniro"],[1160,"Piere"],[1176,"Vitata"],[1121,"Giearth"],
         [1366,"Golem de Lava"],[1367,"Labareda"],[1383,"Explosão"],[1384,"Exterminador Terrestre"],[1385,"Exterminador Voador"],[1386,"Pesadelo Sombrio"],
         [1668,"Arquidame"],[1669,"Dimik"],[1676,"Venatu"]
       ]
@@ -1011,13 +1123,18 @@
       [2158,"Legião da Sera (Zangão)"],[2159,"Legião da Sera (Gigante)"],[2160,"Legião da Sera (Vespa)"],[2308,"Clones de Kagerou/Oboro"]
     ];
 
-    let state = Object.assign({}, PRESETS.dieter);
+    let selectedId = "filir";
+    let currentEra = "classic";
+    let state = Object.assign({}, HOMUNCULI[0].defaults);
     let activePreview = "config";
     let customMobs = [];
+    let showAdvanced = false;
 
-    function padKey(k) {
-      return k.padEnd(26, " ");
+    function getPet() {
+      return HOMUNCULI.find(h => h.id === selectedId) || HOMUNCULI[0];
     }
+
+    function padKey(k) { return k.padEnd(26, " "); }
 
     function formatNowBR() {
       const d = new Date();
@@ -1027,11 +1144,12 @@
 
     function generateHConfig() {
       const s = state;
+      const pet = getPet();
       const lines = [
         "---------------------------------------------------------------------",
         "-- AureumAI - Configuração do Homúnculo (H_Config.lua)",
-        "-- Gerado pelo Configurador Visual AureumAI (PT-BR)",
-        `-- Perfil base: ${s.name || "Personalizado"}`,
+        "-- Gerado pelo Configurador Fácil AureumAI (PT-BR)",
+        `-- Homúnculo escolhido: ${pet.name} (${pet.era === "classic" ? "Transclasse" : "Homúnculo S"})`,
         "-- Compatível com Lua 5.0 e Lua 5.1",
         "---------------------------------------------------------------------",
         "",
@@ -1053,8 +1171,8 @@
         `${padKey("IdleWalkDistance")}= 4`,
         `${padKey("RelativeRoute")}= 1`,
         `${padKey("UseCastleRoute")}= 0`,
-        `${padKey("UseCastleDefend")}= 0`,
-        `${padKey("CastleDefendThreshold")}= 4`,
+        `${padKey("UseCastleDefend")}= ${s.UseCastleDefend}`,
+        `${padKey("CastleDefendThreshold")}= ${s.CastleDefendThreshold}`,
         `${padKey("AutoDetectPlant")}= 1`,
         `${padKey("FleeHP")}= 0`,
         `${padKey("RescueOwnerLowHP")}= 0`,
@@ -1080,14 +1198,14 @@
         `${padKey("ForceKite")}= 0`,
         `${padKey("FleeThrottle")}= 500`,
         "",
-        "-- Habilidades e AoE Inteligente",
+        "-- Habilidades, Buffs Clássicos e Cura",
         `${padKey("AttackSkillReserveSP")}= 0`,
         `${padKey("AutoMobMode")}= ${s.AutoMobMode}`,
         `${padKey("AutoMobCount")}= ${s.AutoMobCount}`,
         `${padKey("AutoComboMode")}= ${s.AutoComboMode}`,
         `${padKey("AutoComboSpheres")}= 10`,
-        `${padKey("UseHomunSSkillChase")}= 1`,
-        `${padKey("UseHomunSSkillAttack")}= 1`,
+        `${padKey("UseHomunSSkillChase")}= ${pet.era === "homuns" ? 1 : 0}`,
+        `${padKey("UseHomunSSkillAttack")}= ${pet.era === "homuns" ? 1 : 0}`,
         `${padKey("AutoSkillDelay")}= 400`,
         `${padKey("AoEMaximizeTargets")}= ${s.AoEMaximizeTargets}`,
         `${padKey("AoEReserveSP")}= 0`,
@@ -1100,18 +1218,22 @@
         `${padKey("AutoPushbackThreshold")}= 2`,
         `${padKey("UseHomunSAutoHeal")}= 0`,
         `${padKey("AutoHealHP")}= 70`,
-        `${padKey("UseOffensiveBuff")}= 3`,
-        `${padKey("UseDefensiveBuff")}= 3`,
+        `${padKey("UseOffensiveBuff")}= ${s.UseOffensiveBuff}`,
+        `${padKey("UseDefensiveBuff")}= ${s.UseDefensiveBuff}`,
         `${padKey("DefensiveBuffOwnerMobbed")}= 0`,
         `${padKey("DefensiveBuffOwnerHP")}= 80`,
-        `${padKey("UseSmartBulwark")}= 0`,
-        `${padKey("UseAutoHeal")}= 0`,
-        `${padKey("HealSelfHP")}= 50`,
-        `${padKey("HealOwnerHP")}= 50`,
+        `${padKey("UseSmartBulwark")}= ${s.UseSmartBulwark}`,
+        `${padKey("LifEscapeLevel")}= ${s.LifEscapeLevel}`,
+        `${padKey("FilirFlitLevel")}= ${s.FilirFlitLevel}`,
+        `${padKey("FilirAccelLevel")}= ${s.FilirAccelLevel}`,
+        `${padKey("AmiBulwarkLevel")}= ${s.AmiBulwarkLevel}`,
+        `${padKey("UseAutoHeal")}= ${s.UseAutoHeal}`,
+        `${padKey("HealSelfHP")}= ${s.HealSelfHP}`,
+        `${padKey("HealOwnerHP")}= ${s.HealOwnerHP}`,
         `${padKey("UseAutoAid")}= 0`,
         `${padKey("AutoAidHP")}= 50`,
         "",
-        "-- Habilidades de Homúnculo S",
+        "-- Habilidades de Homúnculo S (ativas apenas quando escolhido Homúnculo S)",
         `${padKey("UseEiraEraseCutter")}= ${s.UseEiraEraseCutter}`,
         `${padKey("EiraEraseCutterLevel")}= 5`,
         `${padKey("UseEiraXenoSlasher")}= ${s.UseEiraXenoSlasher}`,
@@ -1181,7 +1303,7 @@
         `${padKey("PVPmode")}= 0`,
         `${padKey("LagReduction")}= ${s.LagReduction}`,
         "",
-        "-- Recursos Inteligentes AureumAI (Modo Boss, SP Dinâmico, Proteção)",
+        "-- Recursos Inteligentes AureumAI (Modo Boss, SP Dinâmico, Obstáculos)",
         `${padKey("DynamicBossMode")}= ${s.DynamicBossMode}`,
         `${padKey("BossAutoMobCount")}= ${s.BossAutoMobCount}`,
         `${padKey("BossUseGraniticArmor")}= ${s.BossUseGraniticArmor}`,
@@ -1205,13 +1327,16 @@
     }
 
     function generateHTactics() {
+      const pet = getPet();
+      // CLASS_BOTH garante que skills clássicas (Capricho, Pica-Pau) funcionem no Transclasse!
+      const defaultClass = pet.era === "classic" ? "CLASS_BOTH" : "CLASS_S";
+      const mvpDebuff = (pet.id === "dieter" && state.UseDieterVolcanicAsh) ? "DEBUFF_ASH_A" : "DEBUFF_NEVER";
       const seen = new Set();
       const lines = [
         "---------------------------------------------------------------------",
         "-- AureumAI - Táticas do Homúnculo (H_Tactics.lua)",
-        "-- Gerado pelo Configurador Visual AureumAI (PT-BR)",
-        "-- Formato: {TáticaBásica, UsoSkill, Kiting, ReaçãoCast, Pushback,",
-        "--           Debuff, ClasseSkill, Resgate, SPReserva, Snipe, KS, Peso, Perseguição}",
+        "-- Gerado pelo Configurador Fácil AureumAI (PT-BR)",
+        `-- Homúnculo escolhido: ${pet.name} (${pet.era === "classic" ? "Transclasse" : "Homúnculo S"})`,
         "---------------------------------------------------------------------",
         "MyTact = {}",
         "",
@@ -1220,7 +1345,7 @@
         "\tDefaultKS = KS_NEVER",
         "end",
         "",
-        "MyTact[0] = {TACT_ATTACK_H,SKILL_ALWAYS,KITE_NEVER,CAST_REACT,PUSH_NEVER,DEBUFF_NEVER,CLASS_S,RESCUE_NEVER,-1,SNIPE_DISABLE,DefaultKS,1,CHASE_ALWAYS} -- Padrão"
+        `MyTact[0] = {TACT_ATTACK_H,SKILL_ALWAYS,KITE_NEVER,CAST_REACT,PUSH_NEVER,DEBUFF_NEVER,${defaultClass},RESCUE_NEVER,-1,SNIPE_DISABLE,DefaultKS,1,CHASE_ALWAYS} -- Padrão`
       ];
 
       if (document.getElementById("pack-base").checked) {
@@ -1233,10 +1358,10 @@
       }
 
       const packs = [
-        ["pack-cheffenia", "Cheffênia (MVPs)", TACTIC_PACKS.cheffenia, true],
+        ["pack-farm", "Farm e UP Clássico", TACTIC_PACKS.farm, false],
+        ["pack-cheffenia", "MVPs Clássicos / Cheffênia", TACTIC_PACKS.cheffenia, true],
         ["pack-biolab", "BioLab 3, 4 e 5 (MVPs)", TACTIC_PACKS.biolab, true],
-        ["pack-instancias", "Instâncias (Bosses)", TACTIC_PACKS.instancias, true],
-        ["pack-farm", "Farm AFK / UP", TACTIC_PACKS.farm, false]
+        ["pack-instancias", "Instâncias (Bosses)", TACTIC_PACKS.instancias, true]
       ];
 
       for (const [elId, title, entries, isMvp] of packs) {
@@ -1246,9 +1371,9 @@
           if (seen.has(id)) continue;
           seen.add(id);
           if (isMvp) {
-            lines.push(`MyTact[${id}] = {TACT_ATTACK_TOP,SKILL_ALWAYS,KITE_NEVER,CAST_REACT,PUSH_NEVER,DEBUFF_ASH_A,CLASS_S,RESCUE_NEVER,-1,SNIPE_DISABLE,DefaultKS,3,CHASE_ALWAYS} -- ${name}`);
+            lines.push(`MyTact[${id}] = {TACT_ATTACK_TOP,SKILL_ALWAYS,KITE_NEVER,CAST_REACT,PUSH_NEVER,${mvpDebuff},${defaultClass},RESCUE_NEVER,-1,SNIPE_DISABLE,DefaultKS,3,CHASE_ALWAYS} -- ${name}`);
           } else {
-            lines.push(`MyTact[${id}] = {TACT_ATTACK_H,SKILL_ALWAYS,KITE_NEVER,CAST_REACT,PUSH_NEVER,DEBUFF_NEVER,CLASS_S,RESCUE_NEVER,-1,SNIPE_DISABLE,DefaultKS,1.5,CHASE_ALWAYS} -- ${name}`);
+            lines.push(`MyTact[${id}] = {TACT_ATTACK_H,SKILL_ALWAYS,KITE_NEVER,CAST_REACT,PUSH_NEVER,DEBUFF_NEVER,${defaultClass},RESCUE_NEVER,-1,SNIPE_DISABLE,DefaultKS,1.5,CHASE_ALWAYS} -- ${name}`);
           }
         }
       }
@@ -1257,8 +1382,13 @@
         lines.push("", "-- Monstros / MVPs Personalizados");
         for (const mob of customMobs) {
           const safeName = String(mob.name || "Custom").replace(/[\r\n]/g, " ");
-          const weight = mob.basic === "TACT_ATTACK_TOP" ? 3 : 1;
-          lines.push(`MyTact[${mob.id}] = {${mob.basic},SKILL_ALWAYS,KITE_NEVER,CAST_REACT,PUSH_NEVER,${mob.debuff},CLASS_S,RESCUE_NEVER,-1,SNIPE_DISABLE,DefaultKS,${weight},CHASE_ALWAYS} -- ${safeName}`);
+          if (mob.action === "ignore") {
+            lines.push(`MyTact[${mob.id}] = {TACT_REACT_L,SKILL_NEVER,KITE_NEVER,CAST_REACT,PUSH_NEVER,DEBUFF_NEVER,CLASS_BOTH,RESCUE_NEVER,-1,SNIPE_OK,KS_NEVER,0,CHASE_NORMAL} -- ${safeName}`);
+          } else if (mob.action === "mvp") {
+            lines.push(`MyTact[${mob.id}] = {TACT_ATTACK_TOP,SKILL_ALWAYS,KITE_NEVER,CAST_REACT,PUSH_NEVER,${mvpDebuff},${defaultClass},RESCUE_NEVER,-1,SNIPE_DISABLE,DefaultKS,3,CHASE_ALWAYS} -- ${safeName}`);
+          } else {
+            lines.push(`MyTact[${mob.id}] = {TACT_ATTACK_H,SKILL_ALWAYS,KITE_NEVER,CAST_REACT,PUSH_NEVER,DEBUFF_NEVER,${defaultClass},RESCUE_NEVER,-1,SNIPE_DISABLE,DefaultKS,1,CHASE_ALWAYS} -- ${safeName}`);
+          }
         }
       }
 
@@ -1266,7 +1396,133 @@
       return lines.join("\n") + "\n";
     }
 
-    function syncInputsFromState() {
+    // === RENDERIZAÇÃO LÚDICA DOS CARTÕES DE HOMÚNCULO ===
+    function renderHomunCards() {
+      const classicGrid = document.getElementById("grid-classic");
+      const sGrid = document.getElementById("grid-homuns");
+      classicGrid.innerHTML = "";
+      sGrid.innerHTML = "";
+      for (const h of HOMUNCULI) {
+        const card = document.createElement("div");
+        card.className = "homun-card" + (h.id === selectedId ? " selected" : "");
+        card.innerHTML = `
+          <div class="homun-icon">${h.icon}</div>
+          <h3>${h.name}</h3>
+          <div class="homun-role">${h.role}</div>
+          <p>${h.desc}</p>
+        `;
+        card.addEventListener("click", () => selectHomunculus(h.id));
+        (h.era === "classic" ? classicGrid : sGrid).appendChild(card);
+      }
+    }
+
+    function setEraTab(era) {
+      currentEra = era;
+      document.getElementById("eraClassicBtn").classList.toggle("active", era === "classic");
+      document.getElementById("eraSBtn").classList.toggle("active", era === "homuns");
+      document.getElementById("grid-classic").classList.toggle("hidden", era !== "classic");
+      document.getElementById("panel-homuns").classList.toggle("hidden", era !== "homuns");
+    }
+
+    function selectHomunculus(id) {
+      const pet = HOMUNCULI.find(h => h.id === id);
+      if (!pet) return;
+      selectedId = id;
+      const keepKS = state.AllowKS;
+      state = Object.assign({}, pet.defaults, { AllowKS: keepKS });
+      renderHomunCards();
+      renderPetSkills();
+      syncInputs();
+      updateSummaryAndPreview();
+      showToast(`${pet.icon} Perfil carregado: ${pet.name}!`);
+    }
+
+    // === HABILIDADES ESPECÍFICAS DO HOMÚNCULO ATUAL (SEM POLUIR A TELA) ===
+    function renderPetSkills() {
+      const pet = getPet();
+      document.getElementById("petSkillsTitle").textContent = `${pet.icon} Habilidades exclusivas: ${pet.name}`;
+      const wrap = document.getElementById("petSkillsContainer");
+      wrap.innerHTML = "";
+
+      const addToggle = (title, desc, key, onVal = 1, offVal = 0) => {
+        const div = document.createElement("div");
+        div.className = "toggle-card";
+        const checked = Number(state[key]) !== offVal;
+        div.innerHTML = `
+          <div><strong>${title}</strong><p>${desc}</p></div>
+          <label class="switch"><input type="checkbox" ${checked ? "checked" : ""} /><span class="slider"></span></label>
+        `;
+        div.querySelector("input").addEventListener("change", (e) => {
+          state[key] = e.target.checked ? onVal : offVal;
+          updateSummaryAndPreview();
+        });
+        wrap.appendChild(div);
+      };
+
+      const addRange = (title, desc, key, min, max, step, suffix) => {
+        const div = document.createElement("div");
+        div.className = "control-box";
+        div.innerHTML = `
+          <label>${title} <span class="val-pill">${state[key]}${suffix}</span></label>
+          <input type="range" min="${min}" max="${max}" step="${step}" value="${state[key]}" />
+          <p>${desc}</p>
+        `;
+        const pill = div.querySelector(".val-pill");
+        div.querySelector("input").addEventListener("input", (e) => {
+          state[key] = parseInt(e.target.value, 10);
+          pill.textContent = `${state[key]}${suffix}`;
+          updateSummaryAndPreview();
+        });
+        wrap.appendChild(div);
+      };
+
+      if (pet.id === "filir") {
+        addToggle("⚡ Voo Frenético automático", "Aumenta ataque e velocidade do Filir automaticamente durante o combate.", "UseOffensiveBuff", 3, 0);
+        addToggle("💨 Voo Acelerado automático", "Aumenta a esquiva do Filir para sobreviver melhor em mapas cheios.", "UseDefensiveBuff", 3, 0);
+        addToggle("🎯 Usar Pica-Pau já perseguindo", "Dispara Pica-Pau enquanto corre atrás de monstros que se afastam.", "UseSkillOnly", -1, 0);
+      } else if (pet.id === "vanilmirth") {
+        addToggle("🔮 Lançar Capricho à distância", "Dispara Capricho tanto perseguindo quanto parado atacando.", "UseSkillOnly", -1, 0);
+        addToggle("💚 Bênção Caótica (Cura automática)", "Tenta curar você ou a si mesmo quando o HP ficar baixo.", "UseAutoHeal", 1, 0);
+        addRange("❤️ Curar quando HP cair abaixo de:", "Porcentagem de vida para o Vanilmirth começar a curar.", "HealOwnerHP", 20, 90, 5, "%");
+      } else if (pet.id === "amistr") {
+        addToggle("🛡️ Fortaleza automática", "Mantém o buff de defesa (Bulwark) sempre ativo para aguentar pancada.", "UseDefensiveBuff", 3, 0);
+        addToggle("🔄 Troca de Lugar (Salvar o dono)", "Puxa os monstros para o Amistr se vários cercarem você.", "UseCastleDefend", 1, 0);
+        addToggle("🚨 Troca de Lugar contra magia de MVP", "Se um MVP começar a conjurar magia em você, troca de lugar para te salvar.", "BossCastReact", 1, 0);
+        addToggle("🩸 Sede de Sangue automática", "Ativa Sede de Sangue (quando disponível) para aumentar o ataque.", "UseOffensiveBuff", 3, 0);
+      } else if (pet.id === "lif") {
+        addToggle("💚 Curar você automaticamente", "Usa Mãos Curativas sempre que sua vida cair em perigo.", "UseAutoHeal", 1, 0);
+        addRange("❤️ Curar quando seu HP cair abaixo de:", "Porcentagem de HP para a Lif te curar automaticamente.", "HealOwnerHP", 20, 95, 5, "%");
+        addToggle("🏃 Esforço Mental (Velocidade)", "Aumenta a velocidade de movimento da Lif e do dono.", "UseDefensiveBuff", 3, 0);
+      } else if (pet.id === "dieter") {
+        addToggle("🌋 Derretimento com Lava (Lava Slide)", "Solta área de fogo otimizada onde houver mais monstros ou no MVP.", "UseDieterLavaSlide", 3, 0);
+        addToggle("🌫️ Cinzas Vulcânicas em MVPs", "Aplica e reaplica Cinzas Vulcânicas automaticamente em lutas longas.", "UseDieterVolcanicAsh", 1, 0);
+        addToggle("🪨 Armadura de Granito contra MVP", "Ativa defesa pesada automaticamente quando um MVP aparece na tela.", "BossUseGraniticArmor", 1, 0);
+        addToggle("🔥 Piroclástico Inteligente", "Só ativa Piroclástico em combate ou contra MVP (evita desperdiçar parado).", "UseDieterPyroclastic", 3, 0);
+      } else if (pet.id === "sera") {
+        addToggle("💊 Analgésico (Painkiller) em você", "Mantém o buff que reduz muito o dano que você recebe.", "UseSeraPainkiller", 3, 0);
+        addToggle("☠️ Névoa Venenosa em área", "Joga névoa tóxica em grupos de monstros.", "UseSeraPoisonMist", 3, 0);
+        addToggle("🪡 Paralisia (Agulha Paralisante)", "Ataca e reduz a movimentação dos inimigos.", "UseSeraParalyze", 3, 0);
+      } else if (pet.id === "eira") {
+        addToggle("⚡ Eraser Cutter (alvo único)", "Dispara ataques mágicos de vento à distância.", "UseEiraEraseCutter", 3, 0);
+        addToggle("🌪️ Xeno Slasher (em área)", "Atinge vários monstros juntos com dano de vento.", "UseEiraXenoSlasher", 3, 0);
+        addToggle("💨 Overed Boost (esquiva/ASPD)", "Aumenta drasticamente esquiva e velocidade de ataque.", "UseEiraOveredBoost", 3, 0);
+        addToggle("🤫 Brisa Silenciosa contra cast de MVP", "Tenta silenciar MVPs quando começam a conjurar.", "BossCastReactSilentBreeze", 1, 0);
+      } else if (pet.id === "bayeri") {
+        addToggle("🧱 Stein Wand (Escudo Mágico)", "Cria parede mágica de proteção quando cercado ou em MVP.", "UseBayeriSteinWand", 3, 0);
+        addToggle("⭐ Hailege Star (dano sagrado AoE)", "Habilidade de área sagrada ao redor dos inimigos.", "UseBayeriHailegeStar", 3, 0);
+        addToggle("🔄 Troca de Lugar em MVP", "Salva você se o MVP conjurar magia (caso tenha vindo de Amistr).", "BossCastReactCastle", 1, 0);
+      } else if (pet.id === "eleanor") {
+        addToggle("🥊 Combos Automáticos (Sonic + Silvervein + Midnight)", "Emenda a sequência completa de combos automaticamente.", "AutoComboMode", 2, 0);
+        addToggle("⚡ Voo Frenético (se veio de Filir)", "Ativa buff de velocidade/ataque da forma anterior.", "UseOffensiveBuff", 3, 0);
+      }
+    }
+
+    function syncInputs() {
+      // KS cards
+      document.querySelectorAll("#ksChoices .choice-card").forEach(el => {
+        el.classList.toggle("selected", Number(el.dataset.ks) === Number(state.AllowKS));
+      });
+      // Regular checkboxes, selects, ranges
       document.querySelectorAll("[data-key]").forEach(el => {
         const key = el.dataset.key;
         if (!(key in state)) return;
@@ -1274,31 +1530,38 @@
           el.checked = Number(state[key]) !== 0;
         } else {
           el.value = String(state[key]);
+          if (el.dataset.label) {
+            const lbl = document.getElementById(el.dataset.label);
+            if (lbl) lbl.textContent = state[key] + (el.dataset.suffix || "");
+          }
         }
       });
     }
 
-    function renderPreview() {
-      const code = activePreview === "config" ? generateHConfig() : generateHTactics();
-      document.getElementById("luaPreview").textContent = code;
+    function updateSummaryAndPreview() {
+      const pet = getPet();
+      const ksText = state.AllowKS === 2 ? "KS Liberado Total" : (state.AllowKS === 1 ? "KS em Mobs Comuns" : "Proteção Anti-KS");
+      const eraLabel = pet.era === "classic" ? "Transclasse" : "Homúnculo S";
+      document.getElementById("summaryTitle").textContent = `Configurado para: ${pet.icon} ${pet.name} (${eraLabel})`;
+      document.getElementById("summarySub").textContent = `${ksText} • Pronto para baixar e colocar em AI\\USER_AI`;
+
+      if (!document.getElementById("codeSection").classList.contains("hidden")) {
+        document.getElementById("luaPreview").textContent = activePreview === "config" ? generateHConfig() : generateHTactics();
+      }
     }
 
     function renderCustomMobs() {
+      const wrap = document.getElementById("customMobWrap");
       const tbody = document.querySelector("#customMobTable tbody");
       tbody.innerHTML = "";
-      if (customMobs.length === 0) {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `<td colspan="5" style="color:var(--muted);text-align:center;">Nenhum monstro customizado adicionado ainda.</td>`;
-        tbody.appendChild(tr);
-        return;
-      }
+      wrap.classList.toggle("hidden", customMobs.length === 0);
+      const labels = { mvp: "👑 MVP (Prioridade Máxima)", attack: "⚔️ Atacar normalmente", ignore: "🚫 Ignorar" };
       customMobs.forEach((mob, idx) => {
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td><code>${mob.id}</code></td>
           <td>${mob.name.replace(/</g, "&lt;")}</td>
-          <td><code>${mob.basic}</code></td>
-          <td><code>${mob.debuff}</code></td>
+          <td>${labels[mob.action] || mob.action}</td>
           <td><button type="button" class="danger" data-rm="${idx}">Remover</button></td>
         `;
         tbody.appendChild(tr);
@@ -1307,7 +1570,7 @@
         btn.addEventListener("click", () => {
           customMobs.splice(Number(btn.dataset.rm), 1);
           renderCustomMobs();
-          renderPreview();
+          updateSummaryAndPreview();
         });
       });
     }
@@ -1317,7 +1580,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.remove("show"), 2200);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
     }
 
     function downloadFile(filename, content) {
@@ -1332,30 +1595,21 @@
       URL.revokeObjectURL(url);
     }
 
-    // Event bindings
-    document.querySelectorAll("[data-preset]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll("[data-preset]").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        state = Object.assign({}, PRESETS[btn.dataset.preset]);
-        syncInputsFromState();
-        renderPreview();
-        showToast(`Preset carregado: ${btn.textContent}`);
-      });
+    // === EVENTOS ===
+    document.getElementById("eraClassicBtn").addEventListener("click", () => {
+      setEraTab("classic");
+      if (getPet().era !== "classic") selectHomunculus("filir");
+    });
+    document.getElementById("eraSBtn").addEventListener("click", () => {
+      setEraTab("homuns");
+      if (getPet().era !== "homuns") selectHomunculus("dieter");
     });
 
-    document.querySelectorAll(".tab-btn[data-tab]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".tab-btn[data-tab]").forEach(b => b.classList.remove("active"));
-        document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
-        if (btn.dataset.tab === "taticas") {
-          activePreview = "tactics";
-          document.getElementById("prevTacticsBtn").classList.add("active");
-          document.getElementById("prevConfigBtn").classList.remove("active");
-          renderPreview();
-        }
+    document.querySelectorAll("#ksChoices .choice-card").forEach(card => {
+      card.addEventListener("click", () => {
+        state.AllowKS = parseInt(card.dataset.ks, 10);
+        syncInputs();
+        updateSummaryAndPreview();
       });
     });
 
@@ -1367,81 +1621,97 @@
         } else {
           const val = parseInt(el.value, 10);
           state[key] = isNaN(val) ? 0 : val;
+          if (el.dataset.label) {
+            const lbl = document.getElementById(el.dataset.label);
+            if (lbl) lbl.textContent = state[key] + (el.dataset.suffix || "");
+          }
         }
-        renderPreview();
+        updateSummaryAndPreview();
       };
       el.addEventListener("input", handler);
       el.addEventListener("change", handler);
     });
 
-    ["pack-base","pack-cheffenia","pack-biolab","pack-instancias","pack-farm"].forEach(id => {
-      document.getElementById(id).addEventListener("change", renderPreview);
+    document.querySelectorAll(".pack-card input").forEach(cb => {
+      cb.addEventListener("change", () => {
+        cb.closest(".pack-card").classList.toggle("checked", cb.checked);
+        updateSummaryAndPreview();
+      });
     });
 
     document.getElementById("addMobBtn").addEventListener("click", () => {
       const id = parseInt(document.getElementById("mobId").value, 10);
       const name = document.getElementById("mobName").value.trim() || ("Monstro " + id);
-      const basic = document.getElementById("mobBasic").value;
-      const debuff = document.getElementById("mobDebuff").value;
+      const action = document.getElementById("mobAction").value;
       if (!id || id < 1) {
-        showToast("Informe um ID de monstro válido.");
+        showToast("Digite um ID numérico válido (ex: 1039).");
         return;
       }
       customMobs = customMobs.filter(m => m.id !== id);
-      customMobs.push({ id, name, basic, debuff });
+      customMobs.push({ id, name, action });
       document.getElementById("mobId").value = "";
       document.getElementById("mobName").value = "";
       renderCustomMobs();
-      renderPreview();
-      showToast(`Monstro ${id} adicionado!`);
+      updateSummaryAndPreview();
+      showToast(`Monstro ${name} (${id}) adicionado!`);
+    });
+
+    document.getElementById("toggleAdvancedBtn").addEventListener("click", (e) => {
+      showAdvanced = !showAdvanced;
+      document.getElementById("advancedSection").classList.toggle("hidden", !showAdvanced);
+      e.target.textContent = showAdvanced ? "⚙️ Modo Avançado: Ligado" : "⚙️ Modo Avançado: Desligado";
+      e.target.classList.toggle("active-pill", showAdvanced);
+    });
+
+    document.getElementById("toggleCodeBtn").addEventListener("click", () => {
+      const sec = document.getElementById("codeSection");
+      sec.classList.toggle("hidden");
+      if (!sec.classList.contains("hidden")) {
+        updateSummaryAndPreview();
+        sec.scrollIntoView({ behavior: "smooth" });
+      }
+    });
+    document.getElementById("closeCodeBtn").addEventListener("click", () => {
+      document.getElementById("codeSection").classList.add("hidden");
     });
 
     document.getElementById("prevConfigBtn").addEventListener("click", () => {
       activePreview = "config";
-      document.getElementById("prevConfigBtn").classList.add("active");
-      document.getElementById("prevTacticsBtn").classList.remove("active");
-      renderPreview();
+      document.getElementById("prevConfigBtn").classList.add("active-pill");
+      document.getElementById("prevTacticsBtn").classList.remove("active-pill");
+      updateSummaryAndPreview();
     });
-
     document.getElementById("prevTacticsBtn").addEventListener("click", () => {
       activePreview = "tactics";
-      document.getElementById("prevTacticsBtn").classList.add("active");
-      document.getElementById("prevConfigBtn").classList.remove("active");
-      renderPreview();
+      document.getElementById("prevTacticsBtn").classList.add("active-pill");
+      document.getElementById("prevConfigBtn").classList.remove("active-pill");
+      updateSummaryAndPreview();
     });
 
     document.getElementById("copyBtn").addEventListener("click", () => {
-      const text = document.getElementById("luaPreview").textContent;
+      const text = activePreview === "config" ? generateHConfig() : generateHTactics();
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => showToast("Código copiado!"));
-      } else {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        ta.remove();
-        showToast("Código copiado!");
       }
     });
 
-    document.getElementById("downloadCurrentBtn").addEventListener("click", () => {
-      const fn = activePreview === "config" ? "H_Config.lua" : "H_Tactics.lua";
-      const content = activePreview === "config" ? generateHConfig() : generateHTactics();
-      downloadFile(fn, content);
-      showToast(`${fn} baixado!`);
+    document.getElementById("dlConfigOnlyBtn").addEventListener("click", () => {
+      downloadFile("H_Config.lua", generateHConfig());
+      showToast("H_Config.lua baixado! Salve em AI\\USER_AI");
     });
-
+    document.getElementById("dlTacticsOnlyBtn").addEventListener("click", () => {
+      downloadFile("H_Tactics.lua", generateHTactics());
+      showToast("H_Tactics.lua baixado! Salve em AI\\USER_AI");
+    });
     document.getElementById("downloadBothBtn").addEventListener("click", () => {
       downloadFile("H_Config.lua", generateHConfig());
-      setTimeout(() => downloadFile("H_Tactics.lua", generateHTactics()), 250);
-      showToast("H_Config.lua e H_Tactics.lua baixados!");
+      setTimeout(() => downloadFile("H_Tactics.lua", generateHTactics()), 260);
+      showToast("2 arquivos baixados! Cole em AI\\USER_AI e troque de mapa.");
     });
 
     document.getElementById("importBtn").addEventListener("click", () => {
       document.getElementById("importFile").click();
     });
-
     document.getElementById("importFile").addEventListener("change", (ev) => {
       const file = ev.target.files[0];
       if (!file) return;
@@ -1456,17 +1726,31 @@
             imported++;
           }
         }
-        syncInputsFromState();
-        renderPreview();
-        showToast(`${imported} opções importadas de ${file.name}!`);
+        // Detecta automaticamente o homúnculo clássico se não houver skill S ativada
+        const hasS = state.UseDieterLavaSlide || state.UseSeraPainkiller || state.UseEiraEraseCutter || state.UseBayeriSteinWand || state.AutoComboMode;
+        if (!hasS) {
+          const mapClassic = { 1: "lif", 2: "amistr", 3: "filir", 4: "vanilmirth" };
+          if (mapClassic[state.OldHomunType]) {
+            selectedId = mapClassic[state.OldHomunType];
+            setEraTab("classic");
+          }
+        }
+        renderHomunCards();
+        renderPetSkills();
+        syncInputs();
+        updateSummaryAndPreview();
+        showToast(`${imported} ajustes importados de ${file.name}!`);
       };
       reader.readAsText(file);
       ev.target.value = "";
     });
 
-    syncInputsFromState();
-    renderCustomMobs();
-    renderPreview();
+    // Inicialização
+    setEraTab("classic");
+    renderHomunCards();
+    renderPetSkills();
+    syncInputs();
+    updateSummaryAndPreview();
   </script>
 </body>
 </html>
