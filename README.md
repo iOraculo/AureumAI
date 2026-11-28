@@ -82,17 +82,18 @@ Você precisa da instalação base do **AzzyAI 1.56 original** (`AI.lua`, `Const
 2. Dê um duplo clique em **`instalar.bat`**.
 3. Escolha a pasta do Ragnarok Online, o **preset do Homúnculo S**, a política de **KS (`AllowKS`)** e os **pacotes de táticas**.
    - Um backup automático de `AI\USER_AI` será salvo com data e hora antes da cópia.
+   - O configurador visual também é copiado automaticamente para **`AI\USER_AI\AureumAIConfig.html`**.
 
 ### Opção 2 — Instalação Manual
 1. Instale o [AzzyAI original](https://github.com/SpenceKonde/AzzyAI) em `<Pasta do RO>\AI\USER_AI\`.
 2. Copie todos os arquivos da pasta `USER_AI/` deste repositório para `<Pasta do RO>\AI\USER_AI\`, substituindo os arquivos existentes.
-3. *(Opcional)* Copie um preset de `presets/` para `USER_AI/H_Config.lua` ou gere tudo visualmente abrindo `docs/index.html` no navegador.
+3. *(Opcional)* Copie um preset de `presets/` para `USER_AI/H_Config.lua` ou abra **`AureumAIConfig.html`** (ou `docs/index.html`) no navegador.
 
 ---
 
-## 🎨 Configurador Web Visual (`docs/index.html`)
+## 🎨 Configurador Web Visual (`AureumAIConfig.html` / `docs/index.html`)
 
-Basta abrir **`docs/index.html`** diretamente no seu navegador (não precisa de internet nem servidor) ou publicar via **GitHub Pages** (`Settings > Pages > Branch: main / Folder: /docs`):
+Basta dar um duplo clique em **`AI\USER_AI\AureumAIConfig.html`** (instalado automaticamente) ou abrir **`docs/index.html`** no navegador — não precisa de internet nem servidor — ou publicar via **GitHub Pages** (`Settings > Pages > Branch: main / Folder: /docs`):
 
 - Alterne presets com 1 clique (**Dieter**, **Sera**, **Eira**, **Bayeri**, **Eleanor**).
 - Configure `AllowKS`, **Modo Boss**, **Reação a Cast**, **SP Dinâmico**, **Piroclástico**, **Telemetria** e **Pacotes de MVPs**.

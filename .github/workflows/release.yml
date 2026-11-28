@@ -53,6 +53,7 @@ jobs:
         run: |
           mkdir -p dist/AureumAI
           cp -r USER_AI presets docs instalar.bat instalar.ps1 README.md dist/AureumAI/
+          cp docs/index.html dist/AureumAI/USER_AI/AureumAIConfig.html
           (cd dist && zip -r "../${{ steps.meta.outputs.zip_name }}" AureumAI)
           ls -lh "${{ steps.meta.outputs.zip_name }}"
 
@@ -67,7 +68,7 @@ jobs:
           ### Como instalar
           1. Extraia \`${ZIP}\`.
           2. Execute \`instalar.bat\` (Windows) **ou** copie o conteúdo de \`USER_AI/\` para \`<Pasta do RO>/AI/USER_AI/\`.
-          3. Opcional: abra \`docs/index.html\` no navegador para personalizar \`H_Config.lua\` e \`H_Tactics.lua\` visualmente.
+          3. Para personalizar visualmente, abra \`AureumAIConfig.html\` diretamente dentro de \`AI/USER_AI/\`.
           4. No jogo, digite \`/hoai\` (e \`/merai\` para assistentes)."
 
           if gh release view "$TAG" >/dev/null 2>&1; then

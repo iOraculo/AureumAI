@@ -181,6 +181,13 @@ Get-ChildItem -LiteralPath $SourceUserAI | ForEach-Object {
 }
 Write-Host "[OK] Arquivos principais copiados para $DestUserAI" -ForegroundColor Green
 
+# Copia o Configurador Visual diretamente para dentro de AI\USER_AI\AureumAIConfig.html
+$WebConfigSrc = [System.IO.Path]::Combine([System.IO.Path]::Combine($ScriptDir, "docs"), "index.html")
+if ([System.IO.File]::Exists($WebConfigSrc)) {
+    Copy-Item -LiteralPath $WebConfigSrc -Destination ([System.IO.Path]::Combine($DestUserAI, "AureumAIConfig.html")) -Force
+    Write-Host "[OK] Configurador Visual instalado em: $([System.IO.Path]::Combine($DestUserAI, 'AureumAIConfig.html'))" -ForegroundColor Green
+}
+
 # Garante pasta data\ para telemetria e amizade automática
 $DataDir = [System.IO.Path]::Combine($DestUserAI, "data")
 if (-not [System.IO.Directory]::Exists($DataDir)) {
@@ -256,4 +263,4 @@ if ($Missing.Count -gt 0) {
 
 Write-Header "Instalação Concluída!"
 Write-Host "No jogo, digite /hoai para ativar a IA customizada do Homúnculo (e /merai para Assistente)." -ForegroundColor Cyan
-Write-Host "Dica: abra docs\index.html no navegador para personalizar tudo visualmente." -ForegroundColor DarkGray
+Write-Host "Dica: abra AureumAIConfig.html dentro de AI\USER_AI para personalizar tudo visualmente." -ForegroundColor DarkGray
