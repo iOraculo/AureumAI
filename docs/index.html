@@ -1048,11 +1048,11 @@
 
   <script>
     const HOMUNCULI = [
-      // === TRANSCLASSE (CLÁSSICOS) ===
+      // === TRANSCLASSE (CLÁSSICOS — REFORMULADOS AUREUMRO) ===
       {
         id: "filir", era: "classic", icon: "🐦", name: "Filir",
-        role: "Ataque Rápido & Dano",
-        desc: "Bate super rápido com Pica-Pau e Voo Frenético. Ótimo para upar solo e limpar mapas.",
+        role: "Dano Físico & Crítico 100",
+        desc: "S.B.R.44 (5400% ATQ sem perda de lealdade), Pica-Pau 3× e crítico 100. Passiva: -15% recarga e +10% ASPD no dono.",
         defaults: {
           OldHomunType: 3, AllowKS: 2, AggroHP: 35, AggroSP: 0, UseSkillOnly: 0,
           UseAttackSkill: 1, OpportunisticTargeting: 1, FollowStayBack: 2,
@@ -1076,8 +1076,8 @@
       },
       {
         id: "vanilmirth", era: "classic", icon: "🫧", name: "Vanilmirth",
-        role: "Mágico & Versátil",
-        desc: "Lança Capricho à distância (4 elementos) e usa Bênção Caótica para curar você ou a si mesmo.",
+        role: "Mago à Distância (Alcance 9)",
+        desc: "Bioexplosão 9×9 (1500% ATQM sem morrer/perder lealdade) como prioridade #1 + Capricho. Passiva: Bomba Ácida +30%.",
         defaults: {
           OldHomunType: 4, AllowKS: 2, AggroHP: 35, AggroSP: 0, UseSkillOnly: -1,
           UseAttackSkill: 1, OpportunisticTargeting: 1, FollowStayBack: 2,
@@ -1101,8 +1101,8 @@
       },
       {
         id: "amistr", era: "classic", icon: "🐑", name: "Amistr",
-        role: "Tanque & Protetor",
-        desc: "Aguenta muito dano com Fortaleza e puxa os monstros para longe de você usando Troca de Lugar.",
+        role: "Tanque (35.000 HP + Provocar)",
+        desc: "Muro com defesa máxima contra mobs, provocação automática e Troca de Lugar. Passiva: +10 DEF/DEFM e +10% HP.",
         defaults: {
           OldHomunType: 2, AllowKS: 2, AggroHP: 25, AggroSP: 0, UseSkillOnly: 0,
           UseAttackSkill: 1, OpportunisticTargeting: 1, FollowStayBack: 1,
@@ -1126,14 +1126,14 @@
       },
       {
         id: "lif", era: "classic", icon: "🌿", name: "Lif",
-        role: "Curandeira & Suporte",
-        desc: "Cura você automaticamente em perigo e dá velocidade extra com Esforço Mental.",
+        role: "Curandeira (2× Cura a cada 1s)",
+        desc: "Cura pelas Mãos dobrada a cada 1s sem gastar poção! Passiva: Arremessar Poção cura +50%.",
         defaults: {
           OldHomunType: 1, AllowKS: 2, AggroHP: 45, AggroSP: 10, UseSkillOnly: 0,
           UseAttackSkill: 1, OpportunisticTargeting: 1, FollowStayBack: 2,
           DefendStandby: 1, UseBerserkMobbed: 0, KiteMonsters: 0,
           UseOffensiveBuff: 0, UseDefensiveBuff: 3, UseAutoHeal: 1,
-          HealSelfHP: 50, HealOwnerHP: 70, UseCastleDefend: 0, CastleDefendThreshold: 3,
+          HealSelfHP: 70, HealOwnerHP: 85, UseCastleDefend: 0, CastleDefendThreshold: 3,
           UseSmartBulwark: 0, LifEscapeLevel: 5, FilirFlitLevel: 1, FilirAccelLevel: 1, AmiBulwarkLevel: 5,
           AutoMobMode: 0, AutoMobCount: 2, AoEMaximizeTargets: 0, AshMaximizeTargets: 0,
           ReapplyAttackDebuff: 0, AttackDebuffReapplyDelay: 0, AutoComboMode: 0,
@@ -1425,6 +1425,9 @@
       SurvivalRetreatHP: 0,
       SurvivalResumeHP: 55,
       AssistOwnerMode: 0,
+      UseVanilBioExplosion: 1,
+      UseFilirSBR44: 1,
+      AureumLifFastHeal: 1,
       StationaryAggroDist: 12,
       MobileAggroDist: 7,
       StationaryMoveBounds: 14,
@@ -1638,6 +1641,15 @@
         `${padKey("SurvivalRetreatHP")}= ${s.SurvivalRetreatHP || 0}`,
         `${padKey("SurvivalResumeHP")}= ${s.SurvivalResumeHP || 55}`,
         `${padKey("AssistOwnerMode")}= ${s.AssistOwnerMode || 0}`,
+        "",
+        "-- Habilidades Reformuladas AureumRO (Bioexplosão 9x9, S.B.R.44 5400%, Cura da Lif 1s)",
+        `${padKey("UseVanilBioExplosion")}= ${s.UseVanilBioExplosion !== undefined ? s.UseVanilBioExplosion : 1}`,
+        `${padKey("VanilBioExplosionLevel")}= 3`,
+        `${padKey("VanilBioExplosionCooldown")}= 10000`,
+        `${padKey("UseFilirSBR44")}= ${s.UseFilirSBR44 !== undefined ? s.UseFilirSBR44 : 1}`,
+        `${padKey("FilirSBR44Level")}= 3`,
+        `${padKey("FilirSBR44Cooldown")}= 10000`,
+        `${padKey("AureumLifFastHeal")}= ${s.AureumLifFastHeal !== undefined ? s.AureumLifFastHeal : 1}`,
         `${padKey("EnableTelemetry")}= ${s.EnableTelemetry}`,
         `${padKey("TelemetryInterval")}= ${s.TelemetryInterval}`,
         `${padKey("LastSavedDate")}= "${formatNowBR()}"`
@@ -2021,11 +2033,13 @@
       };
 
       if (pet.id === "filir") {
+        addToggle("💥 S.B.R.44 como Skill Primária (AureumRO)", "Dispara S.B.R.44 (5400% ATQ + crítico, recarga 10s, reseta ao telar) como prioridade #1! Não gasta lealdade no AureumRO.", "UseFilirSBR44", 1, 0);
         addToggle("⚡ Voo Frenético automático", "Aumenta ataque e velocidade do Filir automaticamente durante o combate.", "UseOffensiveBuff", 3, 0);
         addToggle("💨 Voo Acelerado automático", "Aumenta a esquiva do Filir para sobreviver melhor em mapas cheios.", "UseDefensiveBuff", 3, 0);
-        addToggle("🎯 Usar Pica-Pau já perseguindo", "Dispara Pica-Pau enquanto corre atrás de monstros que se afastam.", "UseSkillOnly", -1, 0);
+        addToggle("🎯 Usar Pica-Pau já perseguindo", "Dispara Pica-Pau (dano 3× no AureumRO) enquanto corre atrás de monstros.", "UseSkillOnly", -1, 0);
       } else if (pet.id === "vanilmirth") {
-        addToggle("🔮 Lançar Capricho à distância", "Dispara Capricho tanto perseguindo quanto parado atacando.", "UseSkillOnly", -1, 0);
+        addToggle("💥 Bioexplosão como Skill Primária (AureumRO)", "Dispara Bioexplosão (1500% ATQM em área 9×9, alcance 9, recarga 10s, reseta ao telar) como prioridade #1! Não mata nem gasta lealdade no AureumRO.", "UseVanilBioExplosion", 1, 0);
+        addToggle("🔮 Lançar Capricho à distância", "Dispara Capricho entre uma Bioexplosão e outra (tanto perseguindo quanto atacando).", "UseSkillOnly", -1, 0);
         addToggle("💚 Bênção Caótica (Cura automática)", "Tenta curar você ou a si mesmo quando o HP ficar baixo.", "UseAutoHeal", 1, 0);
         addRange("❤️ Curar quando HP cair abaixo de:", "Porcentagem de vida para o Vanilmirth começar a curar.", "HealOwnerHP", 20, 90, 5, "%");
       } else if (pet.id === "amistr") {
@@ -2034,9 +2048,10 @@
         addToggle("🚨 Troca de Lugar contra magia de MVP", "Se um MVP começar a conjurar magia em você, troca de lugar para te salvar.", "BossCastReact", 1, 0);
         addToggle("🩸 Sede de Sangue automática", "Ativa Sede de Sangue (quando disponível) para aumentar o ataque.", "UseOffensiveBuff", 3, 0);
       } else if (pet.id === "lif") {
-        addToggle("💚 Curar você automaticamente", "Usa Mãos Curativas sempre que sua vida cair em perigo.", "UseAutoHeal", 1, 0);
+        addToggle("💚 Curar você automaticamente", "Usa Cura pelas Mãos (dobrada e sem poção no AureumRO!) sempre que sua vida cair.", "UseAutoHeal", 1, 0);
+        addToggle("⚡ Cura Rápida (Recarga 1s — AureumRO)", "Ajusta o tempo de recarga da Cura pelas Mãos para 1 segundo conforme a reformulação do AureumRO.", "AureumLifFastHeal", 1, 0);
         addRange("❤️ Curar quando seu HP cair abaixo de:", "Porcentagem de HP para a Lif te curar automaticamente.", "HealOwnerHP", 20, 95, 5, "%");
-        addToggle("🏃 Esforço Mental (Velocidade)", "Aumenta a velocidade de movimento da Lif e do dono.", "UseDefensiveBuff", 3, 0);
+        addToggle("🏃 Velocidade (Urgent Escape)", "Aumenta a velocidade de movimento da Lif e do dono automaticamente.", "UseDefensiveBuff", 3, 0);
       } else if (pet.id === "merc_archer") {
         addToggle("🏹 Rapidez com Arco automática", "Mantém velocidade de ataque alta durante o combate.", "UseOffensiveBuff", 3, 0);
         addToggle("💨 Empurrar inimigos próximos", "Usa Flecha Repulsora / Armadilha quando monstros encostarem.", "UseAutoPushback", 1, 0);

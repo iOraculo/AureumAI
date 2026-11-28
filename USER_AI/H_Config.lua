@@ -218,6 +218,14 @@ AvoidMVPMode              = 0     -- 0 = ataca MVPs normalmente, 1 = congela tot
 SurvivalRetreatHP         = 0     -- 0 = off; >0 = recua para junto do dono e prioriza cura se HP cair abaixo desta % (protege lealdade)
 SurvivalResumeHP          = 55    -- % de HP para sair do modo sobrevivência e voltar a atacar
 AssistOwnerMode           = 0     -- 1 = Modo Guarda-Costas: só ataca o alvo do dono ou monstros que atacarem vocês
+-- Habilidades Reformuladas AureumRO (Bioexplosão 9x9, S.B.R.44 5400%, Cura da Lif 1s)
+UseVanilBioExplosion      = 1     -- 1 = Bioexplosão (8016) como prioridade #1 no Vanilmirth evoluído (reseta ao telar)
+VanilBioExplosionLevel    = 3
+VanilBioExplosionCooldown = 10000 -- 10s de recarga (resetada automaticamente ao telar)
+UseFilirSBR44             = 1     -- 1 = S.B.R.44 (8012) como prioridade #1 no Filir evoluído (reseta ao telar)
+FilirSBR44Level           = 3
+FilirSBR44Cooldown        = 10000 -- 10s de recarga (resetada automaticamente ao telar)
+AureumLifFastHeal         = 1     -- 1 = Cura pelas Mãos da Lif com recarga de 1s (sem poção no AureumRO)
 EnableTelemetry           = 0     -- 1 = grava relatório leve de diagnóstico em data/AureumStats_H.txt
 TelemetryInterval         = 60000 -- Intervalo (ms) entre gravações de telemetria (mínimo 5000)
 

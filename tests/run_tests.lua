@@ -167,6 +167,7 @@ SkillInfo[MH_VOLCANIC_ASH] = {"Volcanic Ash",{7,7,7,7,7},{60,65,70,75,80},{1000,
 SkillInfo[MH_HEILIGE_STANGE] = {"Heilige Stange",{9,9,9,9,9},{60,68,76,84,100},{1800,1600,1400,1200,1000},{200,400,600,800,1000},{5000,5000,5000,5000,5000},1,{0,0,0,0,0},{0,0,0,0,0}}
 SkillInfo[MH_PAIN_KILLER] = {"Painkiller",{1,1,1,1,1},{48,52,56,60,64},{1200,1000,800,600,400},{1000,1200,1400,1600,1800},{1000,1000,1000,1000,1000},1,{59000,59000,59000,59000,59000}}
 SkillInfo[HVAN_CAPRICE] = {"Capricho",{9,9,9,9,9},{22,24,26,28,30},{0,0,0,0,0},{0,0,0,0,0},{2000,2000,2000,2000,2000},1,{0,0,0,0,0}}
+SkillInfo[HLIF_HEAL] = {"Cura pelas Mãos",{9,9,9,9,9},{13,16,19,22,25},{0,0,0,0,0},{0,0,0,0,0},{20000,20000,20000,20000,20000},1,{20000,20000,20000,20000,20000}}
 
 SkillAOEInfo = {}
 SkillAOEInfo[MH_LAVA_SLIDE] = {{7,7,7,7,7,7,7,7,7,7},0}
@@ -347,8 +348,11 @@ end
 function GetHealingSkill() return 0,0 end
 function GetPushbackSkill() return 0,0 end
 function GetAtkSkill(id)
-	if id ~= nil and GetV(V_HOMUNTYPE,id)==VANILMIRTH then
-		return HVAN_CAPRICE, 5
+	if id ~= nil then
+		local ht = GetV(V_HOMUNTYPE,id)
+		if ht == VANILMIRTH or ht == 8 or ht == 12 or ht == 16 then
+			return HVAN_CAPRICE, 5
+		end
 	end
 	return 0,0
 end
@@ -1031,6 +1035,81 @@ end
 verificar("Pós-teleporte (0ms, monstro corpo-a-corpo): dispara Attack + Capricho no 1º tick",
 	tpSkillNear and tpAtkNear)
 actors_db[TP_OWNER] = nil; actors_db[TP_VANIL] = nil; actors_db[TP_MOB_NEAR] = nil
+
+-- Teste 25: Habilidades Reformuladas do AureumRO (Bioexplosão 9x9, S.B.R.44 5400%, Cura da Lif 1s)
+local AU_OWNER, AU_VANIL_H, AU_FILIR_H = 2000020, 110003001, 110003002
+local AU_MOB_A, AU_MOB_B, AU_MOB_ISO, AU_MOB_TP = 110003010, 110003011, 110003012, 110003013
+dofile("presets/Vanilmirth_Transclasse_Config.lua")
+dofile("USER_AI/H_Tactics.lua")
+OwnerPosX, OwnerPosY = {0,0,0,0,0,0,0,0,0,0}, {0,0,0,0,0,0,0,0,0,0}
+actors_db[AU_OWNER]   = {x=100, y=100, motion=MOTION_STAND, hp=10000, maxhp=10000, sp=1000, maxsp=1000, isMonster=0}
+actors_db[AU_VANIL_H] = {owner=AU_OWNER, x=101, y=100, motion=MOTION_STAND, range=9, hp=5960, maxhp=5960, sp=991, maxsp=991, homunType=12, isMonster=0} -- 12 = VANILMIRTH_H
+actors_db[AU_MOB_ISO] = {x=102, y=100, motion=MOTION_STAND, hp=8000, maxhp=8000, homunType=1002, target=0, isMonster=1}
+actors_db[AU_MOB_A]   = {x=108, y=100, motion=MOTION_STAND, hp=8000, maxhp=8000, homunType=1002, target=0, isMonster=1}
+actors_db[AU_MOB_B]   = {x=109, y=100, motion=MOTION_STAND, hp=8000, maxhp=8000, homunType=1002, target=0, isMonster=1}
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
+AutoSkillTimeout = 0; GuardTimeout = 400000; SDefensiveTimeout = 400000
+tick = 180000
+actions = {}
+AI(AU_VANIL_H)
+local usouBio1, bioAlvoGrupo, usouCapricho1 = false, false, false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == HVAN_EXPLOSION and a[3] == 3 then
+		usouBio1 = true
+		if a[5] == AU_MOB_A or a[5] == AU_MOB_B then bioAlvoGrupo = true end
+	end
+	if a[1] == "SkillObject" and a[4] == HVAN_CAPRICE then usouCapricho1 = true end
+end
+verificar("AureumRO Vanilmirth evoluído: Bioexplosão (8016 Nv.3) tem prioridade #1 sobre Capricho e mira o grupo 9x9",
+	usouBio1 and bioAlvoGrupo and not usouCapricho1)
+
+-- Dentro dos 10s de recarga (3s depois): usa Capricho normalmente e não repete Bioexplosão
+tick = 183000; AutoSkillTimeout = 0
+actions = {}
+AI(AU_VANIL_H)
+local usouBioCd, usouCaprichoCd = false, false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == HVAN_EXPLOSION then usouBioCd = true end
+	if a[1] == "SkillObject" and a[4] == HVAN_CAPRICE then usouCaprichoCd = true end
+end
+verificar("AureumRO Vanilmirth evoluído: respeita recarga de 10s da Bioexplosão e usa Capricho no intervalo",
+	not usouBioCd and usouCaprichoCd)
+
+-- Ao telar (Asa de Mosca apenas 2s depois, antes dos 10s!): recarga reseta e dispara Bioexplosão na hora!
+actors_db[AU_MOB_ISO] = nil; actors_db[AU_MOB_A] = nil; actors_db[AU_MOB_B] = nil
+actors_db[AU_OWNER].x, actors_db[AU_OWNER].y = 300, 300
+actors_db[AU_VANIL_H].x, actors_db[AU_VANIL_H].y = 301, 300
+actors_db[AU_MOB_TP] = {x=306, y=300, motion=MOTION_STAND, hp=8000, maxhp=8000, homunType=1002, target=0, isMonster=1}
+tick = 185000; AutoSkillTimeout = 0
+actions = {}
+AI(AU_VANIL_H)
+local bioAposTeleporte = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == HVAN_EXPLOSION and a[5] == AU_MOB_TP then bioAposTeleporte = true end
+end
+verificar("AureumRO Vanilmirth evoluído: teleporte reseta delay da Bioexplosão e dispara imediatamente no 1º tick",
+	bioAposTeleporte)
+actors_db[AU_VANIL_H] = nil
+
+-- Filir evoluído (11 = FILIR_H): S.B.R.44 (8012 Nv.3) como prioridade #1 + reset ao telar
+dofile("presets/Filir_Transclasse_Config.lua")
+actors_db[AU_FILIR_H] = {owner=AU_OWNER, x=305, y=300, motion=MOTION_STAND, range=1, hp=7440, maxhp=7440, sp=613, maxsp=613, homunType=11, isMonster=0}
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
+AutoSkillTimeout = 0; GuardTimeout = 400000; SDefensiveTimeout = 400000
+tick = 190000
+actions = {}
+AI(AU_FILIR_H)
+local usouSBR = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == HFLI_SBR44 and a[3] == 3 and a[5] == AU_MOB_TP then usouSBR = true end
+end
+verificar("AureumRO Filir evoluído: S.B.R.44 (8012 Nv.3) dispara como prioridade #1 em combate", usouSBR)
+
+-- Lif: Cura pelas Mãos ajustada para recarga de 1000 ms (1s) no doInit
+verificar("AureumRO Lif: Cura pelas Mãos (HLIF_HEAL) ajustada para recarga de 1s (1000ms)",
+	SkillInfo[HLIF_HEAL][6][5] == 1000 and SkillInfo[HLIF_HEAL][8][5] == 1000)
+
+actors_db[AU_OWNER] = nil; actors_db[AU_FILIR_H] = nil; actors_db[AU_MOB_TP] = nil
 
 -- ==================================================================
 -- 4. Validação de Presets, Pacotes Modulares de Táticas e Assistente

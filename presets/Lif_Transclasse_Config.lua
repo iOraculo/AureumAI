@@ -101,8 +101,8 @@ LifEscapeLevel           = 5
 FilirFlitLevel           = 1
 FilirAccelLevel          = 1
 AmiBulwarkLevel          = 5
-HealSelfHP               = 50
-HealOwnerHP              = 70    -- Cura o dono automaticamente abaixo de 70% HP
+HealSelfHP               = 70
+HealOwnerHP              = 85    -- Cura 2x a cada 1s sem poção no AureumRO (abaixo de 85% HP)
 UseAutoHeal              = 1     -- Mãos Curativas ativa
 HealOwnerBreeze          = 0
 
@@ -174,6 +174,14 @@ AvoidMVPMode              = 0
 SurvivalRetreatHP         = 0
 SurvivalResumeHP          = 55
 AssistOwnerMode           = 0
+-- Habilidades Reformuladas AureumRO (Bioexplosão 9x9, S.B.R.44 5400%, Cura da Lif 1s)
+UseVanilBioExplosion      = 1     -- 1 = Bioexplosão (8016) como prioridade #1 no Vanilmirth evoluído (reseta ao telar)
+VanilBioExplosionLevel    = 3
+VanilBioExplosionCooldown = 10000 -- 10s de recarga (resetada automaticamente ao telar)
+UseFilirSBR44             = 1     -- 1 = S.B.R.44 (8012) como prioridade #1 no Filir evoluído (reseta ao telar)
+FilirSBR44Level           = 3
+FilirSBR44Cooldown        = 10000 -- 10s de recarga (resetada automaticamente ao telar)
+AureumLifFastHeal         = 1     -- 1 = Cura pelas Mãos da Lif com recarga de 1s (sem poção no AureumRO)
 EnableTelemetry           = 0
 TelemetryInterval         = 60000
 

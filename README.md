@@ -1,19 +1,23 @@
 # ✨ AureumAI — IA Completa, Otimizada e em PT-BR para Ragnarok Online
 
-![Versão](https://img.shields.io/badge/versão-v2.5.2-f5b932?style=flat-square)
+![Versão](https://img.shields.io/badge/versão-v2.6.0-f5b932?style=flat-square)
 ![Lua](https://img.shields.io/badge/Lua-5.0%20%26%205.1-38bdf8?style=flat-square)
-![Testes](https://img.shields.io/badge/testes-108%2F108%20passando-22c55e?style=flat-square)
+![Testes](https://img.shields.io/badge/testes-113%2F113%20passando-22c55e?style=flat-square)
 ![Idioma](https://img.shields.io/badge/idioma-PT--BR-c084fc?style=flat-square)
 
-O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em português (PT-BR) e pronta para **Homúnculos Transclasse**, **Mercenários / Assistentes (`/merai`)** e **Homúnculos S** no Ragnarok Online — com foco em praticidade para jogadores comuns, compatibilidade total com servidores **rAthena / Hercules** (Pre-Renewal, Transclasse e Renewal) e clientes rodando **Lua 5.0** ou **Lua 5.1**.
+O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em português (PT-BR) e pronta para **Homúnculos Transclasse**, **Mercenários / Assistentes (`/merai`)** e **Homúnculos S** no Ragnarok Online — com suporte nativo às **habilidades reformuladas do AureumRO** (Bioexplosão 9×9, S.B.R.44 5400%, Cura da Lif 1s), compatibilidade total com servidores **rAthena / Hercules** e clientes rodando **Lua 5.0** ou **Lua 5.1**.
 
-> **Destaques:** Instalador automático para Windows (`instalar.bat`), **Configurador Fácil Visual** com **salvamento direto em `AI\USER_AI`** (sem precisar copiar de Downloads), ataque + skill instantâneos ao telar (**0 ms** inclusive em monstros afastados), Dance Attack para ASPD, Proteção Pós-Teleporte contra MVPs, Proteção de Lealdade e Modo Guarda-Costas.
+> **Destaques:** Instalador automático para Windows (`instalar.bat`), **Configurador Fácil Visual** com **salvamento direto em `AI\USER_AI`**, **Bioexplosão / S.B.R.44 como prioridade #1 com reset de recarga ao telar**, ataque + skill instantâneos ao telar (**0 ms**), Dance Attack para ASPD, Proteção Pós-Teleporte contra MVPs, Proteção de Lealdade e Modo Guarda-Costas.
 
 ---
 
 ## 🚀 Principais Implementações
 
-### ⚡ Combate, Agilidade e Compatibilidade Private
+### ⚡ Combate, Habilidades Reformuladas (AureumRO) e Compatibilidade Private
+- **💥 Bioexplosão (Vanilmirth) & S.B.R.44 (Filir) como Prioridade #1 (`UseVanilBioExplosion` + `UseFilirSBR44`)**:
+  - **Vanilmirth evoluído**: dispara **Bioexplosão (`8016`, Nv. 3 — 1500% ATQM em área 9×9, alcance 9)** como prioridade #1 escolhendo automaticamente o alvo que atinge **mais monstros no 9×9**; respeita a recarga de 10 s usando *Capricho* no intervalo e **reseta o delay automaticamente ao telar**!
+  - **Filir evoluído**: dispara **S.B.R.44 (`8012`, Nv. 3 — até 5400% ATQ + crítico)** como prioridade #1 a cada 10 s e imediatamente ao telar!
+  - **Lif (`AureumLifFastHeal = 1`)**: ajusta a recarga da **Cura pelas Mãos (`HLIF_HEAL`)** para **1 segundo** (cura dobrada e sem consumo de poção).
 - **Ataque + Skill Instantâneos ao Telar (`SpawnDelay = 0` + `FastChange` + Sync Pós-Teleporte)**: elimina o atraso de 500–1000 ms após usar Asa de Mosca, Teleporte ou trocar de mapa, e corrige o bug clássico do AzzyAI em que `OwnerPosX[1..10]` ficava preso em `MobileAggroDist` por 10 ticks (~1,5 s) após telar — garantindo engajamento imediato no **1º ciclo (0 ms)** tanto em monstros colados quanto afastados (até o raio completo de caça).
 - **💃 Dance Attack para ASPD (`UseDanceAttack = 1` + `Berserk_Dance = 1`)**: dá 1 passo lateral entre golpes básicos corpo-a-corpo para cancelar a animação de ataque e aumentar a velocidade de ataque (já ativado por padrão para Filir, Vanilmirth, Amistr e Homúnculos S, com botão liga/desliga no configurador).
 - **Correção Crítica para Servidores rAthena / Hercules**: monstros com GID `>= 110.000.000` não são mais confundidos com jogadores (`IsPlayer` / `GetTargetClass`), garantindo detecção e ataque automático imediato em emuladores modernos.
@@ -62,7 +66,7 @@ Interface amigável e lúdica (`docs/index.html`, instalada automaticamente como
 
 > **Pré-requisito:** tenha a base do **AzzyAI 1.56** (`AI.lua`, `Const_.lua`, `AzzyUtil.lua`, `Defaults.lua`, `H_SkillList.lua`) instalada em `<Pasta do RO>\AI\USER_AI\`.
 
-1. Baixe o arquivo **`AureumAI-v2.5.2.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia.
+1. Baixe o arquivo **`AureumAI-v2.6.0.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia.
 2. Dê um duplo clique em **`instalar.bat`**.
 3. Siga os passos na tela:
    - Informe (ou selecione na janela gráfica) a pasta do seu Ragnarok Online — um **backup automático** de `AI\USER_AI` é criado com data e hora.
@@ -108,7 +112,7 @@ AureumAI/
 ├── instalar.bat                            # Atalho do Instalador Automático para Windows
 ├── instalar.ps1                            # Instalador Interativo PowerShell 5.1 / 7+ (UTF-8 BOM)
 ├── tests/
-│   └── run_tests.lua                       # Suíte com 108 testes automatizados (sintaxe Lua 5.0/5.1 + simulação)
+│   └── run_tests.lua                       # Suíte com 113 testes automatizados (sintaxe Lua 5.0/5.1 + simulação)
 ├── CHANGELOG.md                            # Histórico completo de versões e implementações
 └── .github/workflows/
     ├── lua-ci.yml                          # CI automático de sintaxe e testes a cada push/PR
@@ -119,7 +123,7 @@ AureumAI/
 
 ## 🛠️ Testes Automatizados & CI
 
-Todos os arquivos Lua são validados quanto à sintaxe, compatibilidade estrita com **Lua 5.0 e Lua 5.1** (sem `#`, `%`, `string.gmatch` ou `...`) e comportamento em combate através de **108 testes automatizados**:
+Todos os arquivos Lua são validados quanto à sintaxe, compatibilidade estrita com **Lua 5.0 e Lua 5.1** (sem `#`, `%`, `string.gmatch` ou `...`) e comportamento em combate através de **113 testes automatizados**:
 
 ```bash
 lua5.1 tests/run_tests.lua
@@ -129,7 +133,7 @@ lua5.1 tests/run_tests.lua
 
 ## 📋 Histórico de Versões
 
-Consulte o arquivo completo [**CHANGELOG.md**](CHANGELOG.md) para ver todas as novidades de cada versão (`v2.0.0` até `v2.5.2`).
+Consulte o arquivo completo [**CHANGELOG.md**](CHANGELOG.md) para ver todas as novidades de cada versão (`v2.0.0` até `v2.6.0`).
 
 ---
 

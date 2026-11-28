@@ -4,6 +4,17 @@ Todas as implementações, melhorias e correções relevantes do **AureumAI** or
 
 ---
 
+## [v2.6.0] — 2026-11-28
+### Adicionado
+- **Suporte nativo às Habilidades Reformuladas do AureumRO ([wiki.aureumro.com/wiki/Homúnculos](https://wiki.aureumro.com/wiki/Hom%C3%BAnculos))**:
+  - **💥 Vanilmirth evoluído — Bioexplosão (`HVAN_EXPLOSION = 8016`, Prioridade #1)**: dispara Bioexplosão Nv. 3 (1500% ATQM em área 9×9, alcance 9, sem morte nem perda de lealdade) antes do Capricho, escolhendo automaticamente o alvo que maximiza monstros atingidos na explosão 9×9. Respeita recarga de 10 s (usando Capricho no intervalo) e **reseta o delay automaticamente ao telar / usar Asa de Mosca**!
+  - **💥 Filir evoluído — S.B.R.44 (`HFLI_SBR44 = 8012`, Prioridade #1)**: dispara S.B.R.44 Nv. 3 (5400% ATQ + crítico, sem perda de lealdade) como prioridade #1 a cada 10 s e **reseta o delay automaticamente ao telar**!
+  - **⚡ Lif — Cura Rápida (`AureumLifFastHeal = 1`)**: ajusta a recarga da Cura pelas Mãos (`HLIF_HEAL`) para **1 segundo** (cura dobrada e sem poção), com limiar padrão otimizado (`HealOwnerHP = 85`, `HealSelfHP = 70`).
+  - Novos botões dedicados no Configurador Fácil ([docs/index.html](docs/index.html)) e descrições atualizadas dos 4 Homúnculos Transclasse.
+  - Adicionado **Teste 25** em `tests/run_tests.lua` (**113/113 testes passando**).
+
+---
+
 ## [v2.5.3] — 2026-11-28
 ### Corrigido
 - **Salvamento Direto em `AI\USER_AI` ([docs/AureumAIConfigServer.ps1](docs/AureumAIConfigServer.ps1), [docs/index.html](docs/index.html), [instalar.ps1](instalar.ps1))**:

@@ -37,6 +37,11 @@ local AttackDebuffLastEnemy = 0
 BossPresent                 = 0
 BossTargetID                = 0
 SurvivalMode                = 0
+AureumBioExpTimeout         = 0
+AureumSBR44Timeout          = 0
+
+if HVAN_EXPLOSION == nil then HVAN_EXPLOSION = 8016 end
+if HFLI_SBR44 == nil then HFLI_SBR44 = 8012 end
 
 ResCmdList			= List.new()
 -- Variáveis globais principais são inicializadas em Const_.lua
@@ -55,6 +60,91 @@ local function ResetEnemyPos()
 		EnemyPosX[i]=0
 		EnemyPosY[i]=0
 	end
+end
+
+-- Prioridade #1 para habilidades reformuladas do AureumRO:
+-- * Vanilmirth evoluído (12/16): Bioexplosão (8016, alcance 9, área 9x9, 1500% ATQM, 10s, sem perda de lealdade/morte, reseta ao telar)
+-- * Filir evoluído (11/15): S.B.R.44 (8012, até 5400% ATQ + crítico, 10s, sem perda de lealdade, reseta ao telar)
+local function TryAureumSpecialSkill(myid, enemy)
+	if IsHomun(myid) ~= 1 or UseAttackSkill ~= 1 or enemy == nil or enemy == 0 then
+		return 0
+	end
+	if IsMonster(enemy) ~= 1 or GetV(V_MOTION, enemy) == MOTION_DEAD then
+		return 0
+	end
+	if GetTact(TACT_SKILL, enemy) == SKILL_NEVER then
+		return 0
+	end
+	if AvoidMVPMode >= 1 and GetTact(TACT_BASIC, enemy) == TACT_ATTACK_TOP then
+		return 0
+	end
+	local now = GetTick()
+	if now < AutoSkillTimeout then
+		return 0
+	end
+	local htype = GetV(V_HOMUNTYPE, myid)
+
+	-- 1) Vanilmirth evoluído: Bioexplosão (HVAN_EXPLOSION = 8016, alvo selecionado, alcance 9, explosão 9x9)
+	if UseVanilBioExplosion == 1 and (htype == 12 or htype == 16) and now >= AureumBioExpTimeout then
+		local bioRange = 9
+		local distEnemy = GetDistanceA(myid, enemy)
+		if distEnemy ~= -1 and distEnemy <= bioRange then
+			-- Escolhe o alvo dentro de 9 células que maximiza monstros atingidos na explosão 9x9 (raio 4)
+			local bestTarget = enemy
+			local bestHits = 0
+			local mx, my = GetV(V_POSITION, myid)
+			for cand, _ in pairs(Targets) do
+				if IsMonster(cand) == 1 and GetV(V_MOTION, cand) ~= MOTION_DEAD and not (AvoidMVPMode >= 1 and GetTact(TACT_BASIC, cand) == TACT_ATTACK_TOP) then
+					local cx, cy = GetV(V_POSITION, cand)
+					if cx ~= -1 and mx ~= -1 and math_max(math_abs(mx - cx), math_abs(my - cy)) <= bioRange then
+						local hits = 0
+						for other, _ in pairs(Targets) do
+							if IsMonster(other) == 1 and GetV(V_MOTION, other) ~= MOTION_DEAD then
+								local ox2, oy2 = GetV(V_POSITION, other)
+								if ox2 ~= -1 and math_max(math_abs(cx - ox2), math_abs(cy - oy2)) <= 4 then
+									hits = hits + 1
+								end
+							end
+						end
+						if hits > bestHits or (hits == bestHits and cand == enemy) then
+							bestHits = hits
+							bestTarget = cand
+						end
+					end
+				end
+			end
+			local lvl = VanilBioExplosionLevel or 3
+			if lvl < 1 then lvl = 1 elseif lvl > 3 then lvl = 3 end
+			SkillObject(myid, lvl, HVAN_EXPLOSION, bestTarget)
+			AureumBioExpTimeout = now + (VanilBioExplosionCooldown or 10000)
+			AutoSkillTimeout = now + (AutoSkillDelay or 300)
+			AutoSkillCastTimeout = now + (AutoSkillDelay or 300)
+			TraceAI("AureumRO: Bioexplosão (8016 Nv."..lvl..") disparada em "..bestTarget.." (hits 9x9: "..bestHits..")")
+			return 1
+		end
+	end
+
+	-- 2) Filir evoluído: S.B.R.44 (HFLI_SBR44 = 8012, 5400% ATQ, recarga 10s, sem perda de lealdade)
+	if UseFilirSBR44 == 1 and (htype == 11 or htype == 15) and now >= AureumSBR44Timeout then
+		local sbrRange = 1
+		local rawRange = GetV(V_SKILLATTACKRANGE, myid, HFLI_SBR44)
+		if rawRange ~= nil and rawRange > 1 then
+			sbrRange = rawRange
+		end
+		local distEnemy = GetDistanceA(myid, enemy)
+		if distEnemy ~= -1 and distEnemy <= sbrRange then
+			local lvl = FilirSBR44Level or 3
+			if lvl < 1 then lvl = 1 elseif lvl > 3 then lvl = 3 end
+			SkillObject(myid, lvl, HFLI_SBR44, enemy)
+			AureumSBR44Timeout = now + (FilirSBR44Cooldown or 10000)
+			AutoSkillTimeout = now + (AutoSkillDelay or 300)
+			AutoSkillCastTimeout = now + (AutoSkillDelay or 300)
+			TraceAI("AureumRO: S.B.R.44 (8012 Nv."..lvl..") disparada em "..enemy)
+			return 1
+		end
+	end
+
+	return 0
 end
 
 -- Reduz dinamicamente o nível de habilidades ofensivas/AoE quando o SP está baixo,
@@ -143,6 +233,17 @@ function doInit(myid)
 	if EnableTelemetry == nil then EnableTelemetry = 0 end
 	if TelemetryInterval == nil then TelemetryInterval = 60000 end
 	if SpawnDelay == nil then SpawnDelay = 0 end
+	-- Habilidades reformuladas do servidor AureumRO (Bioexplosão 9x9, S.B.R.44 5400%, Cura da Lif 1s)
+	if UseVanilBioExplosion == nil then UseVanilBioExplosion = 1 end
+	if VanilBioExplosionLevel == nil then VanilBioExplosionLevel = 3 end
+	if VanilBioExplosionCooldown == nil then VanilBioExplosionCooldown = 10000 end
+	if UseFilirSBR44 == nil then UseFilirSBR44 = 1 end
+	if FilirSBR44Level == nil then FilirSBR44Level = 3 end
+	if FilirSBR44Cooldown == nil then FilirSBR44Cooldown = 10000 end
+	if AureumLifFastHeal == nil then AureumLifFastHeal = 1 end
+	-- Delay de Bioexplosão / S.B.R.44 reseta ao telar / trocar de mapa
+	AureumBioExpTimeout = 0
+	AureumSBR44Timeout = 0
 	-- Garante transição instantânea de estados (IDLE -> CHASE -> ATTACK no mesmo tick ao telar)
 	if FastChange_I2C == nil or FastChange_I2C == 0 then FastChange_I2C = 1 end
 	if FastChange_C2A == nil or FastChange_C2A == 0 then FastChange_C2A = 1 end
@@ -172,6 +273,11 @@ function doInit(myid)
 	-- Evita spam em AAI_ERROR.log a cada conjuração de Cinzas Vulcânicas e corrige AshTimeout.
 	if SkillInfo ~= nil and MH_VOLCANIC_ASH ~= nil and SkillInfo[MH_VOLCANIC_ASH] ~= nil and SkillInfo[MH_VOLCANIC_ASH][9] == nil then
 		SkillInfo[MH_VOLCANIC_ASH][9] = SkillInfo[MH_VOLCANIC_ASH][8] or {12000,14000,16000,18000,20000}
+	end
+	-- Cura pelas Mãos da Lif no AureumRO: recarga de 1 segundo e sem poção
+	if AureumLifFastHeal == 1 and SkillInfo ~= nil and HLIF_HEAL ~= nil and SkillInfo[HLIF_HEAL] ~= nil then
+		SkillInfo[HLIF_HEAL][6] = {1000,1000,1000,1000,1000}
+		SkillInfo[HLIF_HEAL][8] = {1000,1000,1000,1000,1000}
 	end
 
 	if (UseAttackSkill==0 and UseSkillOnly==1) then
@@ -933,6 +1039,8 @@ function	OnCHASE_ST ()
 			return OnATTACK_ST()
 		end
 		return
+	elseif TryAureumSpecialSkill(MyID, MyEnemy) == 1 then
+		-- Prioridade #1 AureumRO (Bioexplosão / S.B.R.44) disparada durante perseguição
 	elseif UseSkillOnly == -1 and (now >= AutoSkillTimeout) then
 		local tact_skill,tact_debuff,tact_sp,tact_skillclass=GetTact(TACT_SKILL,MyEnemy),GetTact(TACT_DEBUFF,MyEnemy),GetTact(TACT_SP,MyEnemy),GetTact(TACT_SKILLCLASS,MyEnemy)
 		local skilltouse={-1,0,0}
@@ -1293,7 +1401,11 @@ function OnATTACK_ST ()
 		end
 	end
 
+	local usedAureumSpecial = 0
 	if (MySkill==0 and UseAttackSkill == 1 and now >= AutoSkillTimeout) then
+		usedAureumSpecial = TryAureumSpecialSkill(MyID, MyEnemy)
+	end
+	if (usedAureumSpecial == 0 and MySkill==0 and UseAttackSkill == 1 and now >= AutoSkillTimeout) then
 		if (tact_skill < 0) then		-- Valor negativo de TACT_SKILL -> 1 conjuração da skill
 			skill_level=tact_skill*-1	-- com nível igual ao valor absoluto
 			tact_skill=1				-- do campo TACT_SKILL.
@@ -3509,6 +3621,8 @@ function AI(myid)
 			end
 		end
 		ResetEnemyPos()
+		AureumBioExpTimeout = 0
+		AureumSBR44Timeout = 0
 		if isTeleportJump and (MyState == CHASE_ST or MyState == ATTACK_ST or MyState == FOLLOW_ST or MyState == IDLEWALK_ST) then
 			MyState = IDLE_ST
 			MyEnemy = 0
