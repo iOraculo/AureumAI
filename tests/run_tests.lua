@@ -280,8 +280,12 @@ function GetDistanceAR(id1,id2) local x1,y1=GetV(V_POSITION,id1); local x2,y2=Ge
 function GetDistanceAPR(id1,x2,y2) local x1,y1=GetV(V_POSITION,id1); if x1==-1 or x2==-1 then return 999 end return math.max(math.abs(x1-x2),math.abs(y1-y2)) end
 function GetDistanceRect(id1,id2) return GetDistanceAR(id1,id2) end
 function GetDistanceFromOwner(id) return GetDistance2(GetV(V_OWNER,id),id) end
-function GetMoveBounds() return StationaryMoveBounds end
-function GetAggroDist() return StationaryAggroDist end
+function GetMoveBounds()
+	if OwnerPosX[1]==OwnerPosX[10] and OwnerPosY[1]==OwnerPosY[10] then return StationaryMoveBounds else return MobileMoveBounds end
+end
+function GetAggroDist()
+	if OwnerPosX[1]==OwnerPosX[10] and OwnerPosY[1]==OwnerPosY[10] then return StationaryAggroDist else return MobileAggroDist end
+end
 function IsOutOfSight(id1,id2) local x1,y1=GetV(V_POSITION,id1); local x2,y2=GetV(V_POSITION,id2); return (x1==-1 or x2==-1 or math.max(math.abs(x1-x2),math.abs(y1-y2)) > 20) end
 function GetSkillInfo(skill,info,level)
 	if SkillInfo[skill] and SkillInfo[skill][info] then
@@ -973,30 +977,47 @@ verificar("UseDanceAttack=0 ataca parado sem executar passos de Dance Attack", n
 UseAttackSkill = 1
 actors_db[DANCE_MOB] = nil
 
--- Teste 24: Ataque + Skill instantâneos no 1º tick após telar (SpawnDelay = 0 + FastChange)
-local TP_OWNER, TP_VANIL, TP_MOB_FAR, TP_MOB_NEAR = 2000010, 110002001, 110002010, 110002011
+-- Teste 24: Ataque + Skill instantâneos no 1º tick após telar (SpawnDelay = 0 + FastChange + Fix MobileAggroDist)
+local TP_OWNER, TP_VANIL, TP_MOB_MID, TP_MOB_DISTANT, TP_MOB_NEAR = 2000010, 110002001, 110002010, 110002012, 110002011
 dofile("presets/Vanilmirth_Transclasse_Config.lua")
 dofile("USER_AI/H_Tactics.lua")
+OwnerPosX, OwnerPosY = {0,0,0,0,0,0,0,0,0,0}, {0,0,0,0,0,0,0,0,0,0}
 actors_db[TP_OWNER]   = {x=100, y=100, motion=MOTION_STAND, hp=10000, maxhp=10000, sp=1000, maxsp=1000, isMonster=0}
 actors_db[TP_VANIL]   = {owner=TP_OWNER, x=101, y=100, motion=MOTION_STAND, range=1, hp=3000, maxhp=3000, sp=250, maxsp=250, homunType=VANILMIRTH, isMonster=0}
-actors_db[TP_MOB_FAR] = {x=105, y=100, motion=MOTION_STAND, hp=8000, maxhp=8000, homunType=1002, target=0, isMonster=1}
+actors_db[TP_MOB_MID] = {x=105, y=100, motion=MOTION_STAND, hp=8000, maxhp=8000, homunType=1002, target=0, isMonster=1}
 DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
 AutoSkillTimeout = 0; GuardTimeout = 300000; SDefensiveTimeout = 300000
 tick = 170000
 actions = {}
 AI(TP_VANIL) -- 1º tick exato pós-teleporte (0ms)!
-local tpSkillFar, tpAtkFar, tpMoveCancel = false, false, false
+local tpSkillMid, tpMoveMid = false, false
 for _, a in ipairs(actions) do
-	if a[1] == "SkillObject" and a[4] == HVAN_CAPRICE and a[5] == TP_MOB_FAR then tpSkillFar = true end
-	if a[1] == "Attack" and a[3] == TP_MOB_FAR then tpAtkFar = true end
-	if a[1] == "Move" then tpMoveCancel = true end
+	if a[1] == "SkillObject" and a[4] == HVAN_CAPRICE and a[5] == TP_MOB_MID then tpSkillMid = true end
+	if a[1] == "Move" then tpMoveMid = true end
 end
-verificar("Pós-teleporte (0ms, monstro a 4 células): dispara Capricho + Attack no 1º tick sem cancelar com Move",
-	SpawnDelay == 0 and tpSkillFar and tpAtkFar and not tpMoveCancel)
+verificar("Pós-teleporte (0ms, monstro a 4 células): dispara Capricho + já inicia aproximação (Move) no 1º tick",
+	SpawnDelay == 0 and tpSkillMid and tpMoveMid)
+
+-- Asa de Mosca / Teleporte no MESMO mapa durante combate: salta para (250,250) com monstro a 10 células (> MobileAggroDist=7)!
+actors_db[TP_MOB_MID] = nil
+actors_db[TP_OWNER].x, actors_db[TP_OWNER].y = 250, 250
+actors_db[TP_VANIL].x, actors_db[TP_VANIL].y = 251, 250
+actors_db[TP_MOB_DISTANT] = {x=260, y=250, motion=MOTION_STAND, hp=8000, maxhp=8000, homunType=1002, target=0, isMonster=1}
+MyState = ATTACK_ST; MyEnemy = 999999 -- simula combate antigo interrompido pela Asa de Mosca
+AutoSkillTimeout = 0
+tick = 170500
+actions = {}
+AI(TP_VANIL)
+local tpMovedDistant = false
+for _, a in ipairs(actions) do
+	if a[1] == "Move" then tpMovedDistant = true end
+end
+verificar("Asa de Mosca no mesmo mapa: sincroniza OwnerPosX e engaja monstro afastado (10 células) no 1º tick sem esperar 10 ciclos",
+	GetAggroDist() == StationaryAggroDist and MyEnemy == TP_MOB_DISTANT and tpMovedDistant)
 
 -- Mesmo teste com monstro colado (1 célula): IDLE -> CHASE -> ATTACK no 1º tick!
-actors_db[TP_MOB_FAR] = nil
-actors_db[TP_MOB_NEAR] = {x=102, y=100, motion=MOTION_STAND, hp=8000, maxhp=8000, homunType=1002, target=0, isMonster=1}
+actors_db[TP_MOB_DISTANT] = nil
+actors_db[TP_MOB_NEAR] = {x=252, y=250, motion=MOTION_STAND, hp=8000, maxhp=8000, homunType=1002, target=0, isMonster=1}
 DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
 AutoSkillTimeout = 0
 tick = 171000

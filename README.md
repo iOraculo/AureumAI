@@ -1,36 +1,77 @@
-# AureumAI — IA Otimizada, Inteligente e em PT-BR para Ragnarok Online
+# ✨ AureumAI — IA Completa, Otimizada e em PT-BR para Ragnarok Online
 
-Este repositório contém uma versão **otimizada, corrigida, expandida e 100% traduzida para português (PT-BR)** do **AzzyAI 1.56** para Homúnculos e Assistentes no Ragnarok Online — com foco em **Dieter** (**Errupção de Magma / Lava Slide**, **Cinzas Vulcânicas / Volcanic Ash**, **Armadura de Granito** e **Piroclástico**), presets prontos para todos os Homúnculos S, pacotes modulares de MVPs, **Configurador Web Visual** e **Instalador Automático para Windows**.
+![Versão](https://img.shields.io/badge/versão-v2.5.2-f5b932?style=flat-square)
+![Lua](https://img.shields.io/badge/Lua-5.0%20%26%205.1-38bdf8?style=flat-square)
+![Testes](https://img.shields.io/badge/testes-108%2F108%20passando-22c55e?style=flat-square)
+![Idioma](https://img.shields.io/badge/idioma-PT--BR-c084fc?style=flat-square)
 
-Compatível com clientes Ragnarok Online rodando **Lua 5.0** e **Lua 5.1** (servidores clássicos, renewal e private).
+O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em português (PT-BR) e pronta para **Homúnculos Transclasse**, **Mercenários / Assistentes (`/merai`)** e **Homúnculos S** no Ragnarok Online — com foco em praticidade para jogadores comuns, compatibilidade total com servidores **rAthena / Hercules** (Pre-Renewal, Transclasse e Renewal) e clientes rodando **Lua 5.0** ou **Lua 5.1**.
+
+> **Destaques:** Instalador automático para Windows (`instalar.bat`), **Configurador Fácil Visual** com **salvamento direto em `AI\USER_AI`** (sem precisar copiar de Downloads), ataque + skill instantâneos ao telar (**0 ms** inclusive em monstros afastados), Dance Attack para ASPD, Proteção Pós-Teleporte contra MVPs, Proteção de Lealdade e Modo Guarda-Costas.
 
 ---
 
-## ✨ Principais Recursos
+## 🚀 Principais Implementações
 
-### Combate Inteligente & MVP
-- **Modo Boss Dinâmico (`DynamicBossMode`)**: detecta MVPs (`TACT_ATTACK_TOP`) na tela automaticamente, reduz o limiar de AoE (`BossAutoMobCount = 1`), trava foco no MVP evitando troca oportunista para minions (`BossPriorityOnly`) e pode ativar **Armadura de Granito** automaticamente no Dieter (`BossUseGraniticArmor`).
-- **Reação Defensiva a Conjuração de MVP (`BossCastReact`)**: reage instantaneamente quando um MVP inicia conjuração (*cast*) usando **Troca de Lugar / Castling** (Amistr), **Stein Wand** (Bayeri) ou **Brisa Silenciosa** (Eira).
-- **Gestão Dinâmica de SP (`DynamicSPScale`)**: reduz automaticamente o nível de habilidades ofensivas/AoE quando o SP cai abaixo de `SPScaleMidPercent` / `SPScaleLowPercent`, preservando debuffs críticos como **Cinzas Vulcânicas** e buffs.
-- **Piroclástico Inteligente (`SmartPyroclastic` + `PyroclasticCustomDuration`)**: conjura Piroclástico do Dieter apenas quando o dono está em combate ou há MVP na tela, com suporte a duração customizada (ms) para servidores private.
-- **Reaplicação Automática de Debuffs (`ReapplyAttackDebuff`)**: reaplica **Cinzas Vulcânicas (Volcanic Ash)** automaticamente em lutas longas contra MVPs.
-- **Desvio Inteligente de Obstáculos (`SmartObstacleAvoid`)**: realiza passos laterais perpendiculares (`AdjustCW`/`AdjustCCW`) quando o homúnculo trava em colunas/paredes antes de desistir do alvo.
-- **Proteção contra MVPs ao Telar (`AvoidMVPMode`)**: `0` = combate normal, `1` = congela totalmente ao avistar MVP (sem andar, atacar ou conjurar, preservando a invulnerabilidade pós-teleporte), `2` = apenas ignora MVPs e continua caçando monstros comuns.
-- **Proteção de Lealdade / Modo Sobrevivência (`SurvivalRetreatHP` + `SurvivalResumeHP`)**: quando o HP cai abaixo de `SurvivalRetreatHP%`, interrompe o ataque, corre para perto do dono e prioriza cura/defesa até recuperar para `SurvivalResumeHP%`.
-- **Modo Guarda-Costas / Foco Sincronizado (`AssistOwnerMode`)**: não puxa monstros passivos aleatórios; foca imediatamente o alvo que o dono está atacando ou monstros que encostarem no dono/companheiro.
+### ⚡ Combate, Agilidade e Compatibilidade Private
+- **Ataque + Skill Instantâneos ao Telar (`SpawnDelay = 0` + `FastChange` + Sync Pós-Teleporte)**: elimina o atraso de 500–1000 ms após usar Asa de Mosca, Teleporte ou trocar de mapa, e corrige o bug clássico do AzzyAI em que `OwnerPosX[1..10]` ficava preso em `MobileAggroDist` por 10 ticks (~1,5 s) após telar — garantindo engajamento imediato no **1º ciclo (0 ms)** tanto em monstros colados quanto afastados (até o raio completo de caça).
+- **💃 Dance Attack para ASPD (`UseDanceAttack = 1` + `Berserk_Dance = 1`)**: dá 1 passo lateral entre golpes básicos corpo-a-corpo para cancelar a animação de ataque e aumentar a velocidade de ataque (já ativado por padrão para Filir, Vanilmirth, Amistr e Homúnculos S, com botão liga/desliga no configurador).
+- **Correção Crítica para Servidores rAthena / Hercules**: monstros com GID `>= 110.000.000` não são mais confundidos com jogadores (`IsPlayer` / `GetTargetClass`), garantindo detecção e ataque automático imediato em emuladores modernos.
+- **Suporte Nativo a Transclasse (`CLASS_BOTH` + `AttackSkillReserveSP = 0`)**: habilidades clássicas (*Capricho*, *Pica-Pau*, *Bênção Caótica*, *Mãos Curativas*, *Fortaleza*, *Troca de Lugar*, *Voo Frenético/Acelerado*) funcionam prontamente sem exigir evolução para Homúnculo S.
 - **Controle Configurável de KS (`AllowKS`)**:
-  - `AllowKS = 0` — Proteção anti-KS ativada (`KS_NEVER` no padrão, servidores oficiais).
-  - `AllowKS = 1` — KS liberado para monstros comuns (`KS_ALWAYS` no padrão), respeitando exceções de MVPs.
-  - `AllowKS = 2` — KS liberado globalmente em **todos os monstros** (inclusive MVPs, ideal para servidores private sem restrição de KS).
+  - `AllowKS = 2` — **Liberado Total (Private)**: ataca qualquer monstro na tela, inclusive MVPs, sem travar por KS.
+  - `AllowKS = 1` — **Só Monstros Comuns**: ataca monstros comuns livremente, respeitando outros jogadores em MVPs.
+  - `AllowKS = 0` — **Proteção Anti-KS**: nunca ataca um monstro que já esteja sendo enfrentado por outro jogador.
 
-### Performance, Ferramentas & Diagnóstico
-- **Otimização AoE em `O(1)` por célula (`USER_AI/H_Extra.lua`)**: `GetBestAoECoord` com **Soma de Prefixos 2D** para posicionar *Lava Slide*, *Volcanic Ash*, *Poison Mist* e *Xeno Slasher* no ponto de maior concentração sem queda de FPS.
-- **Cache por Ciclo (`OnAIstart`)**: cache de posições (`AureumGetPos`) e de táticas (`GetTact`) limpo automaticamente a cada tick.
-- **Modo Telemetria / Diagnóstico Opcional (`EnableTelemetry`)**: desativado por padrão (`0`). Quando ativado (`1`), grava estatísticas leves em `USER_AI/data/AureumStats_<H/M>.txt` (ciclos, atraso médio/máximo, conjurações, falhas, alvos inalcançáveis e detecções de MVP).
-- **Configurador Web Visual (`docs/index.html`)**: página offline em PT-BR com abas separadas para **Homúnculos Transclasse**, **Mercenários / Assistentes (`/merai`)** e **Homúnculos S**, seletor de **Raio de Caça** (Curto/Médio/Largo), **Busca de Monstros por Nome**, **Perfis Salvos no navegador (`localStorage`) + Restaurar Padrão**, e download de `H_Config.lua`/`H_Tactics.lua` ou `M_Config.lua`/`M_Tactics.lua`.
-- **Instalador Automático para Windows (`instalar.bat` + `instalar.ps1`)**: detecta a pasta do Ragnarok Online, faz backup automático de `AI\USER_AI`, aplica o preset escolhido, ajusta `AllowKS` e vincula os pacotes de táticas.
-- **Pacotes Modulares de Táticas (`presets/taticas/`)**: Cheffênia, BioLab 3/4/5, Instâncias e Farm AFK.
-- **Release ZIP Automática (`.github/workflows/release.yml`)**: cria automaticamente pacotes prontos para extração ao publicar tags `v*`.
+### 🛡️ Sobrevivência, Proteção e Controle Tático
+- **🥶 Proteção Pós-Teleporte contra MVPs (`AvoidMVPMode`)**:
+  - `0` — Combate normal contra MVPs (prioridade máxima + Modo Boss).
+  - `1` — **Congelar ao ver MVP (Seguro ao Telar!)**: ao detectar qualquer MVP vivo na tela, congela totalmente ações automáticas (não anda, não ataca, não usa skill nem cura), preservando a invulnerabilidade pós-teleporte até você telar novamente.
+  - `2` — **Apenas Ignorar MVPs**: nunca encosta em MVPs, mas continua caçando monstros comuns normalmente.
+- **❤️ Proteção de Lealdade / Modo Sobrevivência (`SurvivalRetreatHP` + `SurvivalResumeHP`)**: quando o HP cai abaixo do limite escolhido (ex.: `20%`), interrompe o ataque, prioriza autocura/defesa, recua para perto de você e só retorna ao combate ao recuperar para `SurvivalResumeHP` (ex.: `55%`), evitando oscilações e perda de lealdade.
+- **🤝 Modo Guarda-Costas / Foco Sincronizado (`AssistOwnerMode`)**: não sai puxando monstros passivos aleatórios — foca imediatamente **o mesmo alvo em que você bater** ou qualquer monstro que atacar você/ele.
+- **🧭 Desvio Inteligente de Obstáculos (`SmartObstacleAvoid`)**: realiza passos laterais perpendiculares (`AdjustCW`/`AdjustCCW`) quando o companheiro trava em colunas ou paredes antes de desistir do alvo.
+- **⚡ Gestão Dinâmica de SP (`DynamicSPScale`)**: reduz automaticamente o nível de habilidades ofensivas/AoE quando o SP cai abaixo de `SPScaleMidPercent` / `SPScaleLowPercent`, preservando buffs e debuffs críticos.
+
+### 🌋 Recursos Avançados de Boss & Homúnculos S (Prontos para Expansão)
+- **Modo Boss Dinâmico (`DynamicBossMode`)**: detecta MVPs (`TACT_ATTACK_TOP`), reduz o limiar de AoE (`BossAutoMobCount = 1`), trava foco no MVP evitando troca oportunista para minions (`BossPriorityOnly`) e ativa **Armadura de Granito** automaticamente no Dieter (`BossUseGraniticArmor`).
+- **Reação Defensiva a Conjuração de MVP (`BossCastReact`)**: reage ao *cast* de MVPs usando **Troca de Lugar** (Amistr), **Stein Wand** (Bayeri) ou **Brisa Silenciosa** (Eira).
+- **Piroclástico Inteligente (`SmartPyroclastic` + `PyroclasticCustomDuration`)**: conjura apenas em combate ou com MVP presente, com suporte a duração customizada (ms).
+- **Reaplicação Automática de Debuffs (`ReapplyAttackDebuff`)**: reaplica **Cinzas Vulcânicas** automaticamente em lutas longas contra MVPs.
+- **Otimização AoE em `O(1)` por célula (`USER_AI/H_Extra.lua`)**: `GetBestAoECoord` com **Soma de Prefixos 2D** + **Cache por Ciclo (`OnAIstart`)** + **Telemetria Opcional (`EnableTelemetry`)**.
+
+### 🎨 Configurador Fácil Visual & Salvamento Direto em `AI\USER_AI`
+Interface amigável e lúdica (`docs/index.html`, instalada automaticamente como `AI\USER_AI\AureumAIConfig.html` + `Abrir_Configurador.bat`):
+- **💾 Salvamento Direto com 1 Clique (`Abrir_Configurador.bat` + `AureumAIConfigServer.ps1`)**: servidor local leve em `127.0.0.1` (PowerShell nativo, sem precisar de Administrador) que grava `H_Config.lua`, `H_Tactics.lua`, `M_Config.lua` e `M_Tactics.lua` **direto na pasta `AI\USER_AI`** informada na instalação — sem passar por Downloads!
+- **🌟 Abas Separadas por Categoria**:
+  - **Homúnculos Transclasse (`/hoai`)**: `Filir`, `Vanilmirth`, `Amistr` e `Lif`.
+  - **Mercenários / Assistentes (`/merai`)**: `Arqueiro`, `Espadachim`, `Lanceiro` e `Suporte` (gera `M_Config.lua` e `M_Tactics.lua`).
+  - **Homúnculos S (Expansão Futura)**: `Dieter`, `Sera`, `Eira`, `Bayeri` e `Eleanor`.
+- **📏 Seletor Visual de Raio de Caça**: Curto (`6 células`), Médio (`10 células`) ou Largo (`14 células`).
+- **🔎 Busca de Monstros por Nome (sem precisar saber ID)**: pesquisa sem acento (ex.: `bafome`, `orc arqueiro`, `ghostring`, `anubis`, `raydric`) com **4 ações claras e sem ambiguidade**:
+  - `🎯 Focar Primeiro (Prioridade Alta)` — `TACT_ATTACK_H` (foca antes de monstros comuns, sem nunca acionar congelamento de MVP)
+  - `⚔️ Atacar normalmente` — `TACT_ATTACK_M`
+  - `🚫 Ignorar este monstro` — `TACT_REACT_L` + `SKILL_NEVER`
+  - `👑 / 🥶 / 🚫 É MVP` — `TACT_ATTACK_TOP` com texto dinâmico que reflete automaticamente a regra de MVP escolhida no Passo 2
+- **💾 Múltiplos Perfis Salvos (`localStorage`) + ↺ Restaurar Padrão**: salve diferentes perfis no navegador (ex.: *Vanil UP Seguro*, *Filir Farm*, *Mercenário Arqueiro*) e alterne com 1 clique.
+- **📂 Importar Configuração Existente**: abra qualquer `H_Config.lua` ou `M_Config.lua` atual para editar visualmente.
+
+---
+
+## 📦 Como Instalar (Windows — Recomendado)
+
+> **Pré-requisito:** tenha a base do **AzzyAI 1.56** (`AI.lua`, `Const_.lua`, `AzzyUtil.lua`, `Defaults.lua`, `H_SkillList.lua`) instalada em `<Pasta do RO>\AI\USER_AI\`.
+
+1. Baixe o arquivo **`AureumAI-v2.5.2.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia.
+2. Dê um duplo clique em **`instalar.bat`**.
+3. Siga os passos na tela:
+   - Informe (ou selecione na janela gráfica) a pasta do seu Ragnarok Online — um **backup automático** de `AI\USER_AI` é criado com data e hora.
+   - Escolha seu **Homúnculo Transclasse** (`Filir`, `Vanilmirth`, `Amistr` ou `Lif`), ou acesse o submenu de **Homúnculos S** (`[5]`), ou escolha **`[6]`** para manter seu `H_Config.lua` atual ao apenas atualizar a IA.
+   - Escolha a regra de **KS** e os **pacotes de táticas**.
+   - Ao final, pressione **Enter** para abrir o **Configurador Visual** já conectado à sua pasta `AI\USER_AI`!
+4. No jogo, digite `/hoai` (para Homúnculo) ou `/merai` (para Mercenário/Assistente) e **troque de mapa** (ou invoque novamente).
+
+Sempre que quiser mudar alguma opção depois, basta dar um duplo clique em **`Abrir_Configurador.bat`** dentro da pasta `AI\USER_AI` do seu jogo, ajustar e clicar em **`💾 Salvar direto em AI\USER_AI`**.
 
 ---
 
@@ -38,109 +79,61 @@ Compatível com clientes Ragnarok Online rodando **Lua 5.0** e **Lua 5.1** (serv
 
 ```text
 AureumAI/
-├── USER_AI/                         # Arquivos principais para copiar em AI\USER_AI do jogo
-│   ├── AI_main.lua                  # Motor principal otimizado, corrigido e traduzido
-│   ├── H_Config.lua                 # Configuração padrão do Homúnculo (Dieter MVP)
-│   ├── H_Tactics.lua                # Táticas base de monstros e MVPs
-│   ├── H_Extra.lua                  # Otimizações AoE 2D, cache por tick e telemetria
-│   ├── M_Config.lua                 # Configuração do Assistente / Mercenário
-│   ├── M_Tactics.lua                # Táticas do Assistente / Mercenário
-│   └── M_Extra.lua                  # Extensão para Assistente (reutiliza H_Extra.lua)
-├── presets/                         # Configurações prontas por Homúnculo S
+├── USER_AI/                                # Núcleo da IA copiado para AI\USER_AI
+│   ├── AI_main.lua                         # Motor principal otimizado, corrigido e traduzido (Lua 5.0/5.1)
+│   ├── H_Config.lua                        # Configuração padrão do Homúnculo
+│   ├── H_Tactics.lua                       # Táticas base de monstros e MVPs
+│   ├── H_Extra.lua                         # AoE 2D O(1), cache por tick, fix GID rAthena/Hercules e telemetria
+│   ├── M_Config.lua                        # Configuração do Assistente / Mercenário (/merai)
+│   ├── M_Tactics.lua                       # Táticas do Assistente / Mercenário
+│   └── M_Extra.lua                         # Extensão para Assistente (reutiliza H_Extra.lua)
+├── presets/                                # Presets prontos (Transclasse + Homúnculos S)
+│   ├── Filir_Transclasse_Config.lua
+│   ├── Vanilmirth_Transclasse_Config.lua
+│   ├── Amistr_Transclasse_Config.lua
+│   ├── Lif_Transclasse_Config.lua
 │   ├── Dieter_MVP_Config.lua
 │   ├── Sera_Suporte_Config.lua
 │   ├── Eira_Ofensivo_Config.lua
 │   ├── Bayeri_Tank_Config.lua
 │   ├── Eleanor_Combo_Config.lua
-│   └── taticas/                     # Pacotes modulares de táticas (Cheffênia, BioLab, Instâncias, Farm)
-│       ├── Cheffenia_Tactics.lua
-│       ├── BioLab_Tactics.lua
-│       ├── Instancias_Tactics.lua
-│       └── Farm_AFK_Tactics.lua
+│   └── taticas/                            # Pacotes modulares de táticas
+│       ├── Cheffenia_Tactics.lua           # 45 MVPs clássicos / Cheffênia
+│       ├── BioLab_Tactics.lua              # MVPs de BioLab 3, 4 e 5
+│       ├── Instancias_Tactics.lua          # Chefes de instâncias
+│       └── Farm_AFK_Tactics.lua            # Prioridades de mapas clássicos de UP/Farm
 ├── docs/
-│   └── index.html                   # Configurador Web Visual em PT-BR (offline / GitHub Pages)
-├── instalar.bat                     # Atalho do Instalador Automático para Windows
-├── instalar.ps1                     # Script PowerShell do Instalador Interativo
+│   ├── index.html                          # Configurador Fácil Visual (offline / local / GitHub Pages)
+│   └── AureumAIConfigServer.ps1            # Servidor local 127.0.0.1 para salvamento direto em AI\USER_AI
+├── instalar.bat                            # Atalho do Instalador Automático para Windows
+├── instalar.ps1                            # Instalador Interativo PowerShell 5.1 / 7+ (UTF-8 BOM)
 ├── tests/
-│   └── run_tests.lua                # Suíte de 91 testes automatizados (Lua 5.0/5.1)
+│   └── run_tests.lua                       # Suíte com 108 testes automatizados (sintaxe Lua 5.0/5.1 + simulação)
+├── CHANGELOG.md                            # Histórico completo de versões e implementações
 └── .github/workflows/
-    ├── lua-ci.yml                   # CI de sintaxe e testes
-    └── release.yml                  # Publicação automática de Release ZIP em tags v*
+    ├── lua-ci.yml                          # CI automático de sintaxe e testes a cada push/PR
+    └── release.yml                         # Empacotamento e publicação automática de Release ZIP em tags v*
 ```
 
 ---
 
-## ✅ Requisitos
+## 🛠️ Testes Automatizados & CI
 
-Você precisa da instalação base do **AzzyAI 1.56 original** (`AI.lua`, `Const_.lua`, `AzzyUtil.lua`, `Defaults.lua`, `H_SkillList.lua`, etc.) dentro da pasta `AI\USER_AI` do seu Ragnarok Online antes de aplicar o AureumAI.
-
-- AzzyAI base: [https://github.com/SpenceKonde/AzzyAI](https://github.com/SpenceKonde/AzzyAI)
-
----
-
-## 📦 Instalação
-
-### Opção 1 — Instalador Automático (Windows — Recomendado)
-1. Baixe a versão mais recente (ZIP da aba **Releases** ou `Code > Download ZIP`) e extraia.
-2. Dê um duplo clique em **`instalar.bat`**.
-3. Escolha a pasta do Ragnarok Online, o **preset do Homúnculo S**, a política de **KS (`AllowKS`)** e os **pacotes de táticas**.
-   - Um backup automático de `AI\USER_AI` será salvo com data e hora antes da cópia.
-   - O configurador visual também é copiado automaticamente para **`AI\USER_AI\AureumAIConfig.html`**.
-
-### Opção 2 — Instalação Manual
-1. Instale o [AzzyAI original](https://github.com/SpenceKonde/AzzyAI) em `<Pasta do RO>\AI\USER_AI\`.
-2. Copie todos os arquivos da pasta `USER_AI/` deste repositório para `<Pasta do RO>\AI\USER_AI\`, substituindo os arquivos existentes.
-3. *(Opcional)* Copie um preset de `presets/` para `USER_AI/H_Config.lua` ou abra **`AureumAIConfig.html`** (ou `docs/index.html`) no navegador.
-
----
-
-## 🎨 Configurador Web Visual (`AureumAIConfig.html` / `docs/index.html`)
-
-Basta dar um duplo clique em **`AI\USER_AI\AureumAIConfig.html`** (instalado automaticamente) ou abrir **`docs/index.html`** no navegador — não precisa de internet nem servidor — ou publicar via **GitHub Pages** (`Settings > Pages > Branch: main / Folder: /docs`):
-
-- Alterne entre **Homúnculos Transclasse** (`Lif`, `Amistr`, `Filir`, `Vanilmirth`), **Mercenários / Assistentes** (`Arqueiro`, `Espadachim`, `Lanceiro`, `Suporte`) e **Homúnculos S** (`Dieter`, `Sera`, `Eira`, `Bayeri`, `Eleanor`).
-- Configure `AllowKS`, **Proteção contra MVPs (`AvoidMVPMode`)**, **Raio de Caça** (Curto/Médio/Largo), **Modo Guarda-Costas**, **Proteção de Lealdade (HP baixo)** e pacotes de táticas.
-- Pesquise monstros pelo nome (sem precisar decorar IDs) e salve múltiplos perfis no navegador (`localStorage`) com botão **Restaurar Padrão**.
-- Importe seu `H_Config.lua` ou `M_Config.lua` atual e baixe os arquivos prontos em Lua 5.0/5.1.
-
----
-
-## ⚙️ Ativando no Jogo
-
-No chat do Ragnarok Online, digite:
-
-```text
-/hoai
-```
-
-Para assistentes (mercenários), digite também:
-
-```text
-/merai
-```
-
----
-
-## 🛠️ Testes Automatizados e Release
-
-Para rodar a validação de sintaxe, compatibilidade Lua 5.0/5.1 e todos os testes unitários/funcionais localmente:
+Todos os arquivos Lua são validados quanto à sintaxe, compatibilidade estrita com **Lua 5.0 e Lua 5.1** (sem `#`, `%`, `string.gmatch` ou `...`) e comportamento em combate através de **108 testes automatizados**:
 
 ```bash
 lua5.1 tests/run_tests.lua
 ```
 
-Para gerar uma nova Release ZIP automaticamente via GitHub Actions, crie e envie uma tag `v*` (ex.: `git tag v2.0.0 && git push origin v2.0.0`) ou execute o workflow **Publicar Release AureumAI (ZIP)** manualmente na aba Actions.
+---
+
+## 📋 Histórico de Versões
+
+Consulte o arquivo completo [**CHANGELOG.md**](CHANGELOG.md) para ver todas as novidades de cada versão (`v2.0.0` até `v2.5.2`).
 
 ---
 
-## 🤝 Créditos
+## 🤝 Créditos & Licença
 
-- AzzyAI original criado por [Dr. Azzy (Spence Konde)](https://github.com/SpenceKonde/AzzyAI)
-- Configuração funcional (Lava Slide) ajustada sem afetar as funcionalidades da AzzyAI **[Eukanhart]**
-
----
-
-## 📜 Licença
-
-Distribuído sob a licença [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
-Você pode compartilhar e modificar, **mas é proibido o uso comercial** deste conteúdo.
+- Baseado no **AzzyAI 1.56** por [Dr. Azzy (Spence Konde)](https://github.com/SpenceKonde/AzzyAI).
+- Distribuído sob a licença [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) (uso não comercial).

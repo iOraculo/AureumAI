@@ -1019,14 +1019,10 @@ function	OnCHASE_ST ()
 			end
 			slvl = ScaleSkillLevelBySP(skilltouse[2], slvl, skilltouse[1])
 			DoSkill(skilltouse[2],slvl,MyEnemy)
-			if UseSkillOnly ~= 1 then
-				Attack(MyID,MyEnemy)
-			end
 			if skilltouse[1] == DEBUFF_ATK then
 				ChaseDebuffUsed=1
 			end
 			MySkillUsedCount=MySkillUsedCount+1
-			return
 		end
 	else
 		TraceAI("Fora de alcance e sem habilidade de perseguição disponível")
@@ -3500,6 +3496,27 @@ function AI(myid)
 		ex,ey=GetV(V_POSITION,MyEnemy)
 	end
 	local myMotion = GetV(V_MOTION,MyID)
+	-- Detecta inicialização ou teleporte (Asa de Mosca / Teleporte no mesmo mapa: salto > 8 células em 1 tick).
+	-- Sincroniza o histórico imediatamente para evitar 10 ticks (~1,5s) preso em MobileAggroDist!
+	local isTeleportJump = (ox ~= nil and ox > 0 and OwnerPosX[1] ~= 0 and (math_abs(ox - OwnerPosX[1]) > 8 or math_abs(oy - OwnerPosY[1]) > 8))
+	if ox ~= nil and ox > 0 and (OwnerPosX[10] == 0 or isTeleportJump) then
+		for v=1,10 do
+			OwnerPosX[v] = ox
+			OwnerPosY[v] = oy
+			if x ~= nil and x > 0 then
+				MyPosX[v] = x
+				MyPosY[v] = y
+			end
+		end
+		ResetEnemyPos()
+		if isTeleportJump and (MyState == CHASE_ST or MyState == ATTACK_ST or MyState == FOLLOW_ST or MyState == IDLEWALK_ST) then
+			MyState = IDLE_ST
+			MyEnemy = 0
+			MySkill = 0
+			MyDestX, MyDestY = 0, 0
+		end
+		TraceAI("Teleporte/spawn detectado ("..ox..","..oy.."): histórico sincronizado para aggro imediato.")
+	end
 	for v=10,2,-1 do
 		MyASAPBuffs[v],MyPosX[v],MyPosY[v],OwnerPosX[v],OwnerPosY[v],EnemyPosX[v],EnemyPosY[v],MyMotions[v],MyStates[v],MyEnemies[v]=MyASAPBuffs[v-1],MyPosX[v-1],MyPosY[v-1],OwnerPosX[v-1],OwnerPosY[v-1],EnemyPosX[v-1],EnemyPosY[v-1],MyMotions[v-1],MyStates[v-1],MyEnemies[v-1]
 	end

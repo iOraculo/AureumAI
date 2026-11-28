@@ -52,7 +52,7 @@ jobs:
       - name: Montar pacote pronto para extração
         run: |
           mkdir -p dist/AureumAI
-          cp -r USER_AI presets docs instalar.bat instalar.ps1 README.md dist/AureumAI/
+          cp -r USER_AI presets docs instalar.bat instalar.ps1 README.md CHANGELOG.md dist/AureumAI/
           cp docs/index.html dist/AureumAI/USER_AI/AureumAIConfig.html
           (cd dist && zip -r "../${{ steps.meta.outputs.zip_name }}" AureumAI)
           ls -lh "${{ steps.meta.outputs.zip_name }}"
@@ -63,13 +63,15 @@ jobs:
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
           ZIP="${{ steps.meta.outputs.zip_name }}"
-          NOTES="Release **AureumAI ${TAG}** (PT-BR, compatível com Lua 5.0 e Lua 5.1).
+          NOTES="Release **AureumAI ${TAG}** (PT-BR, compatível com Lua 5.0 e Lua 5.1 — Transclasse, Mercenários e Homúnculos S).
 
           ### Como instalar
           1. Extraia \`${ZIP}\`.
           2. Execute \`instalar.bat\` (Windows) **ou** copie o conteúdo de \`USER_AI/\` para \`<Pasta do RO>/AI/USER_AI/\`.
-          3. Para personalizar visualmente, abra \`AureumAIConfig.html\` diretamente dentro de \`AI/USER_AI/\`.
-          4. No jogo, digite \`/hoai\` (e \`/merai\` para assistentes)."
+          3. Para personalizar visualmente e salvar direto na pasta do jogo, abra \`Abrir_Configurador.bat\` dentro de \`AI/USER_AI/\` (ou \`AureumAIConfig.html\`).
+          4. No jogo, digite \`/hoai\` (Homúnculo) ou \`/merai\` (Mercenário/Assistente) e troque de mapa.
+
+          Consulte o [CHANGELOG.md](https://github.com/iOraculo/AureumAI/blob/main/CHANGELOG.md) para ver todas as novidades."
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$ZIP" --clobber

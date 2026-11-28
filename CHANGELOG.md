@@ -1,0 +1,129 @@
+# 📋 Changelog — AureumAI
+
+Todas as implementações, melhorias e correções relevantes do **AureumAI** organizadas por versão.
+
+---
+
+## [v2.5.2] — 2026-11-28
+### Corrigido
+- **Resposta instantânea em monstros afastados ao telar ([USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:
+  - Corrigido o bug clássico do AzzyAI em que `OwnerPosX[1..10]` ficava dessincronizado por 10 ticks (~1,5 s) após Asa de Mosca, Teleporte no mesmo mapa ou troca de mapa, reduzindo temporariamente o alcance de detecção de `StationaryAggroDist` (12–14 células) para `MobileAggroDist` (5–7 células).
+  - Ao detectar spawn (`OwnerPosX[10] == 0`) ou salto de teleporte (`> 8 células` em 1 tick), o histórico `OwnerPosX/Y` e `MyPosX/Y` é sincronizado imediatamente e estados obsoletos de combate/perseguição são limpos para engajar monstros no novo local já no **1º tick (0 ms)**.
+  - `OnCHASE_ST()` agora dispara a skill à distância (*Capricho* / *Pica-Pau*) e já envia `Move()` no mesmo tick para se aproximar sem esperar o ciclo seguinte.
+### Documentação & GitHub
+- `README.md` totalmente reescrito com todas as implementações (Transclasse, Mercenários, Homúnculos S, Configurador com salvamento direto e 108 testes).
+- Criado `CHANGELOG.md` completo (`v2.0.0` até `v2.5.2`) e atualizados os metadados do repositório no GitHub.
+
+---
+
+## [v2.5.1] — 2026-11-28
+### Corrigido / Melhorado
+- **Seletor de Monstros sem ambiguidade ([docs/index.html](docs/index.html))**:
+  - Separada a opção **`🎯 Focar Primeiro (Prioridade Alta)`** (`TACT_ATTACK_H`, peso `2`) da opção **`É MVP`** (`TACT_ATTACK_TOP`), impedindo que monstros comuns priorizados acionem o congelamento de MVP (`AvoidMVPMode = 1`).
+  - `MyTact[0]` ajustado para `TACT_ATTACK_M` para que monstros priorizados (`TACT_ATTACK_H`) sejam realmente focados antes dos monstros comuns.
+  - O rótulo da opção MVP no seletor e na tabela de monstros customizados agora se adapta dinamicamente ao modo escolhido no Passo 2 (`🥶 É MVP (Congelar ao ver)`, `🚫 É MVP (Ignorar chefe)` ou `👑 É MVP (Foco Máximo + Modo Boss)`).
+  - Monstros comuns selecionados pela busca por nome já vêm pré-selecionados como `🎯 Focar Primeiro (Prioridade Alta)`.
+
+---
+
+## [v2.5.0] — 2026-11-28
+### Adicionado
+- **⚡ Ataque + Skill Instantâneos ao Telar (0 ms)**:
+  - `SpawnDelay` alterado para `0` por padrão em `H_Config.lua`, `M_Config.lua`, todos os presets e no configurador visual.
+  - `doInit()` garante `FastChange_I2C`, `FastChange_C2A`, `FastChange_F2I`, `FastChange_A2C` ativos e `FastChangeLimit >= 3`.
+  - `OnCHASE_ST()` envia `DoSkill()` + `Attack()` juntos sem sobrescrever o cast com `Move()` no mesmo tick.
+  - Adicionado Teste 24 em `tests/run_tests.lua` validando reação em 0 ms pós-teleporte (distância de skill e corpo-a-corpo).
+- **💾 Salvamento Direto na Pasta da Instalação (`AI\USER_AI`)**:
+  - Criado servidor local leve [docs/AureumAIConfigServer.ps1](docs/AureumAIConfigServer.ps1) (`127.0.0.1` via `TcpListener`, sem precisar de permissão de Administrador, com whitelist estrita de arquivos `.lua`).
+  - `instalar.ps1` injeta o caminho da instalação no `AureumAIConfig.html`, gera `Abrir_Configurador.bat` dentro de `AI\USER_AI` e oferece abrir o configurador ao final da instalação.
+  - Botão principal muda automaticamente para **`💾 Salvar direto em AI\USER_AI (2 arquivos)`** quando aberto via `Abrir_Configurador.bat`.
+### Corrigido
+- **🎨 Padronização de Fontes e Quebras de Texto ([docs/index.html](docs/index.html))**:
+  - Corrigidas regras CSS (`.choice-card strong`, `.toggle-card strong`, `.pack-card strong`) que tornavam `<strong>` inline dentro de descrições em blocos com quebra de linha (`20%`, `o mesmo alvo em que você bater`, `Para que serve:`).
+  - Padronizados família tipográfica, suavização de fontes, tamanhos (`0.92rem` títulos / `0.82rem` descrições) e espaçamentos.
+
+---
+
+## [v2.4.2] — 2026-11-28
+### Adicionado
+- **Presets Transclasse prontos em `presets/`**:
+  - `presets/Filir_Transclasse_Config.lua`
+  - `presets/Vanilmirth_Transclasse_Config.lua`
+  - `presets/Amistr_Transclasse_Config.lua`
+  - `presets/Lif_Transclasse_Config.lua`
+- **Instalador atualizado ([instalar.ps1](instalar.ps1))**:
+  - Etapa 2 agora destaca os 4 Homúnculos Transclasse logo de início (`Vanilmirth` como padrão).
+  - Homúnculos S separados no submenu `[5]`.
+  - Opção `[6]` preserva automaticamente o `H_Config.lua` anterior do backup ao atualizar apenas a IA/configurador.
+
+---
+
+## [v2.4.1] — 2026-11-28
+### Adicionado
+- **💃 Dance Attack (ASPD)** ativado por padrão (`UseDanceAttack = 1` e `Berserk_Dance = 1`) em `H_Config.lua`, presets de combate e configurador visual (com botão dedicado no Passo 2, oculto na aba de Mercenários).
+- Adicionado Teste 23 em `tests/run_tests.lua` validando sequência `Move -> Attack -> Move` do Dance Attack.
+
+---
+
+## [v2.4.0] — 2026-11-28
+### Adicionado
+- **❤️ Proteção de Lealdade / Modo Sobrevivência (`SurvivalRetreatHP` + `SurvivalResumeHP`)**: recua para perto do dono quando o HP cai abaixo do limite, prioriza autocura/defesa e só volta a atacar ao recuperar o HP configurado (com histerese).
+- **🤝 Modo Guarda-Costas / Foco Sincronizado (`AssistOwnerMode`)**: impede puxar monstros passivos aleatórios e foca imediatamente o alvo atacado pelo dono ou quem atacar dono/companheiro.
+- **📏 Seletor Visual de Raio de Caça** (Curto: 6 / Médio: 10 / Largo: 14 células) no configurador web.
+- **🔎 Busca de Monstros por Nome** (sem acento e por ID) no Passo 3 do configurador web.
+- **💾 Múltiplos Perfis Salvos no Navegador (`localStorage`) + Botão `↺ Restaurar Padrão`**.
+- Adicionados Testes 21 e 22 em `tests/run_tests.lua`.
+
+---
+
+## [v2.3.1] — 2026-11-28
+### Melhorado
+- Descrições detalhadas em PT-BR no Passo 3 explicando para que serve cada pacote de táticas, com texto dinâmico para pacotes de MVP conforme a opção de `AvoidMVPMode` escolhida no Passo 2.
+- Removido artefato temporário `luac.out` e adicionado `.gitignore`.
+
+---
+
+## [v2.3.0] — 2026-11-28
+### Adicionado
+- **🥶 Proteção Pós-Teleporte contra MVPs (`AvoidMVPMode`)**:
+  - `0` = combate normal contra MVPs.
+  - `1` = congela totalmente ao ver qualquer MVP vivo na tela (0 ações — preserva invulnerabilidade pós-teleporte).
+  - `2` = ignora MVPs e continua caçando monstros comuns.
+- Adicionado Teste 20 em `tests/run_tests.lua`.
+
+---
+
+## [v2.2.1] — 2026-11-28
+### Corrigido
+- **Correção crítica para servidores rAthena / Hercules**: monstros com GID `>= 110.000.000` (`> MagicNumber2`) deixaram de ser classificados como jogadores (`AI_main.lua` + `H_Extra.lua`).
+- `MyTact[0]` atualizado para `CLASS_BOTH` e `AttackSkillReserveSP = 0` para disparo imediato de skills Transclasse (*Capricho*, *Pica-Pau*).
+- Adicionado Teste 19 em `tests/run_tests.lua`.
+
+---
+
+## [v2.2.0] — 2026-11-28
+### Adicionado
+- **Suporte completo a Mercenários / Assistentes (`/merai`)** no configurador visual com 4 perfis (`Arqueiro`, `Espadachim`, `Lanceiro` e `Suporte`) gerando `M_Config.lua` e `M_Tactics.lua`.
+
+---
+
+## [v2.1.0] — 2026-11-28
+### Melhorado
+- Redesign completo do configurador visual ([docs/index.html](docs/index.html)) em modo passo-a-passo lúdico para iniciantes, destacando **Homúnculos Transclasse** (`Filir`, `Vanilmirth`, `Amistr`, `Lif`) e separando **Homúnculos S** para expansão futura.
+- Instalador e workflow de release passam a copiar `docs/index.html` automaticamente como `AI\USER_AI\AureumAIConfig.html`.
+
+---
+
+## [v2.0.1] — 2026-11-27
+### Corrigido
+- Corrigido `DriveNotFoundException` no PowerShell 5.1 em PCs sem unidade `D:` (`instalar.ps1`).
+- Adicionado seletor gráfico de pasta (`-STA` em `instalar.bat`) e codificação UTF-8 BOM + CRLF para acentuação perfeita no Windows.
+
+---
+
+## [v2.0.0] — 2026-11-27
+### Adicionado
+- Tradução completa para PT-BR e otimização do motor AzzyAI 1.56 com compatibilidade estrita Lua 5.0 e Lua 5.1.
+- **Modo Boss Dinâmico (`DynamicBossMode`)**, **Reação a Cast de MVP (`BossCastReact`)**, **Gestão Dinâmica de SP (`DynamicSPScale`)**, **Piroclástico Inteligente (`SmartPyroclastic`)**, **Reaplicação de Debuffs (`ReapplyAttackDebuff`)** e **Desvio Inteligente de Obstáculos (`SmartObstacleAvoid`)**.
+- **AoE 2D em `O(1)` (`GetBestAoECoord`)**, **Cache por Tick (`OnAIstart`)** e **Telemetria Opcional (`EnableTelemetry`)** em `USER_AI/H_Extra.lua`.
+- Pacotes modulares de táticas (`Cheffenia`, `BioLab`, `Instancias`, `Farm_AFK`), presets de Homúnculos S, Configurador Web Visual, Instalador Automático Windows, suíte de testes automatizados e CI/Release ZIP via GitHub Actions.
