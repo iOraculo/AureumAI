@@ -927,6 +927,41 @@ verificar("AssistOwnerMode=1 defende imediatamente quando um monstro ataca o don
 AssistOwnerMode = 0
 actors_db[GUARD_MOB] = nil
 
+-- Teste 23: Dance Attack (UseDanceAttack = 1 cancela animação com passo lateral para aumentar ASPD)
+local DANCE_MOB = 110001111
+actors_db[DANCE_MOB] = {x=102, y=100, motion=MOTION_STAND, hp=5000, maxhp=5000, homunType=1002, target=DIETER_ID, isMonster=1}
+actors_db[OWNER].x, actors_db[OWNER].y, actors_db[OWNER].target = 100, 100, 0
+actors_db[DIETER_ID].x, actors_db[DIETER_ID].y = 101, 100
+UseDanceAttack = 1
+UseAttackSkill = 0 -- força ataque básico (MySkill == 0) para isolar o Dance Attack
+MyAttackStanceX, MyAttackStanceY = 0, 0
+MyState = ATTACK_ST; MyEnemy = DANCE_MOB; MySkill = 0; MyStates[1] = ATTACK_ST
+AttackGiveUpCount = 0
+GuardTimeout = 200000; SDefensiveTimeout = 200000
+tick = 160000; AutoSkillTimeout = tick + 5000; AttackTimeout = tick + 20000
+actions = {}
+OnATTACK_ST()
+local danceMoveOut, danceAtk, danceMoveBack = false, false, false
+for _, a in ipairs(actions) do
+	if a[1] == "Move" and a[3] == 102 and a[4] == 100 then danceMoveOut = true end
+	if danceMoveOut and a[1] == "Attack" and a[3] == DANCE_MOB then danceAtk = true end
+	if danceAtk and a[1] == "Move" and a[3] == 101 and a[4] == 100 then danceMoveBack = true end
+end
+verificar("UseDanceAttack=1 executa Dance Attack (Move lateral -> Attack -> Move de volta)",
+	danceMoveOut and danceAtk and danceMoveBack)
+
+-- Com UseDanceAttack=0 não faz os passos laterais
+UseDanceAttack = 0; BerserkMode = 0
+actions = {}
+OnATTACK_ST()
+local moveuSemDance = false
+for _, a in ipairs(actions) do
+	if a[1] == "Move" then moveuSemDance = true end
+end
+verificar("UseDanceAttack=0 ataca parado sem executar passos de Dance Attack", not moveuSemDance)
+UseAttackSkill = 1
+actors_db[DANCE_MOB] = nil
+
 -- ==================================================================
 -- 4. Validação de Presets, Pacotes Modulares de Táticas e Assistente
 -- ==================================================================

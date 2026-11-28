@@ -11,7 +11,7 @@ UseSkillOnly             = 0
 UseAttackSkill           = 1
 OpportunisticTargeting   = 1
 DoNotChase               = 0
-UseDanceAttack           = 0
+UseDanceAttack           = 1
 SuperPassive             = 0
 FleeHP                   = 0
 RescueOwnerLowHP         = 50
@@ -136,7 +136,7 @@ UseBerserkMobbed         = 3
 UseBerserkSkill          = 1
 UseBerserkAttack         = 0
 Berserk_SkillAlways      = 1
-Berserk_Dance            = 0
+Berserk_Dance            = 1
 Berserk_IgnoreMinSP      = 0
 Berserk_ComboAlways      = 0
 

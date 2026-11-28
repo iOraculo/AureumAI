@@ -14,7 +14,7 @@ UseSkillOnly             = 0     -- 0 = ataque normal + skills, 1 = apenas skill
 UseAttackSkill           = 1     -- 1 = permite usar habilidades ofensivas automaticamente
 OpportunisticTargeting   = 1     -- 1 = troca de alvo se surgir um inimigo prioritário mais próximo
 DoNotChase               = 0     -- 1 = não persegue inimigos (apenas ataca ao alcance)
-UseDanceAttack           = 0     -- 1 = ativa dance attack (movimentação entre ataques)
+UseDanceAttack           = 1     -- 1 = ativa dance attack (passo lateral entre ataques para aumentar ASPD)
 SuperPassive             = 0     -- 1 = modo totalmente passivo (não ataca nada)
 FleeHP                   = 0     -- HP (%) abaixo do qual o homúnculo tenta fugir/kiting
 RescueOwnerLowHP         = 40    -- HP (%) do dono para ativar resgate automático
@@ -174,7 +174,7 @@ UseBerserkMobbed         = 1     -- Ativa modo Berserk ao estar com mais de X mo
 UseBerserkSkill          = 1     -- Ativa modo Berserk ao receber comando manual de skill
 UseBerserkAttack         = 0     -- Ativa modo Berserk ao receber comando manual de ataque
 Berserk_SkillAlways      = 1     -- 1 = ignora limite de usos de skill no modo Berserk
-Berserk_Dance            = 0     -- 1 = ativa dance attack no modo Berserk
+Berserk_Dance            = 1     -- 1 = ativa dance attack no modo Berserk
 Berserk_IgnoreMinSP      = 0     -- 1 = ignora reserva mínima de SP no modo Berserk
 Berserk_ComboAlways      = 0     -- 1 = força uso de combos no modo Berserk
 
