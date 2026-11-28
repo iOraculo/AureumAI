@@ -240,6 +240,43 @@ if AureumOriginalOnAImiddle == nil then
 end
 
 -- ==================================================================
+-- 0.8. Compatibilidade com servidores private (rAthena / Hercules)
+--      Monstros nesses emuladores usam GID >= 110000000 (> MagicNumber2).
+--      Verificar IsMonster(id) == 1 ANTES de comparar com MagicNumber2
+--      impede que monstros sejam tratados como jogadores!
+-- ==================================================================
+function IsPlayer(id)
+	if id == nil or id <= 0 or id == MyID then
+		return 0
+	end
+	if IsMonster(id) == 1 then
+		return 0
+	end
+	if (id > MagicNumber2) then
+		return 1
+	else
+		return 0
+	end
+end
+
+function GetTargetClass(id)
+	-- 0 = sem alvo, 1 = próprio homúnculo, 2 = dono/amigo, -1 = outro monstro, -2 = outro jogador
+	if id == MyID then
+		return 1
+	elseif id == 0 or id == nil then
+		return 0
+	elseif IsMonster(id) == 1 then
+		return -1
+	elseif IsFriendOrSelf(id) == 1 then
+		return 2
+	elseif IsPlayer(id) == 1 then
+		return -2
+	else
+		return 0
+	end
+end
+
+-- ==================================================================
 -- 1. IsNotKS otimizado com suporte direto a AllowKS == 2
 -- ==================================================================
 function IsNotKS(myid,target)

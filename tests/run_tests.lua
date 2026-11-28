@@ -764,6 +764,27 @@ verificar("EnableTelemetry contabiliza ticks/falhas/inalcançáveis/boss e grava
 	AureumStats.ticks >= 2 and AureumStats.skillFails == 1 and AureumStats.unreachables == 1 and AureumStats.bossDetections >= 1 and string.find(statContent, "Relatório de Telemetria") ~= nil)
 EnableTelemetry = 0
 
+-- Teste 19: Servidores Private rAthena / Hercules (GIDs de monstros >= 110000000 > MagicNumber2)
+local PRIV_OWNER, PRIV_VANIL, PRIV_MOB = 2000001, 110000001, 110000500
+actors_db[PRIV_OWNER] = {x=100, y=100, motion=MOTION_STAND, hp=10000, maxhp=10000, sp=1000, maxsp=1000, isMonster=0}
+actors_db[PRIV_VANIL] = {owner=PRIV_OWNER, x=101, y=100, motion=MOTION_STAND, range=1, hp=3000, maxhp=3000, sp=250, maxsp=250, homunType=VANILMIRTH, isMonster=0}
+actors_db[PRIV_MOB]   = {x=102, y=100, motion=MOTION_STAND, hp=10000, maxhp=10000, homunType=1002, target=0, isMonster=1}
+MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
+GuardTimeout = 200000; SDefensiveTimeout = 200000
+tick = 120000; AutoSkillTimeout = 0; AttackTimeout = tick + 20000
+actions = {}
+AI(PRIV_VANIL)
+tick = 120600; AutoSkillTimeout = 0; AttackTimeout = tick + 20000
+actions = {}
+AI(PRIV_VANIL)
+local atacouMobHighGID = false
+for _, a in ipairs(actions) do
+	if a[1] == "Attack" and a[3] == PRIV_MOB then atacouMobHighGID = true end
+end
+verificar("Servidor private (rAthena/Hercules): monstro com GID 110000500 não é confundido com jogador e é atacado automaticamente",
+	IsPlayer(PRIV_MOB) == 0 and Monsters[PRIV_MOB] == 1 and atacouMobHighGID)
+actors_db[PRIV_OWNER] = nil; actors_db[PRIV_VANIL] = nil; actors_db[PRIV_MOB] = nil
+
 -- ==================================================================
 -- 4. Validação de Presets, Pacotes Modulares de Táticas e Assistente
 -- ==================================================================

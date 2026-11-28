@@ -3549,7 +3549,7 @@ function AI(myid)
 						seralegionActive=seralegionActive+1
 					end
 				end
-				if (v > MagicNumber2) then
+				if (isMon~=1 and v > MagicNumber2 and v ~= MyID) then
 					Players[v]=1
 					if MyFriends[v]==FRIEND and owner~=v then -- Recém-apareceu na tela
 						if OldPlayers[v]~=1 or AggressiveAutofriend==1 then

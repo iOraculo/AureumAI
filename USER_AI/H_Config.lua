@@ -40,7 +40,7 @@ CastleDefendThreshold    = 4     -- Peso mínimo de monstros no dono para ativar
 -- ==================================================================
 -- Habilidades Ofensivas, AoE e Combos
 -- ==================================================================
-AttackSkillReserveSP     = 400   -- SP reservado para buffs/emergências antes de usar skills ofensivas
+AttackSkillReserveSP     = 0     -- SP reservado antes de usar skills ofensivas (0 = ideal para Transclasse e S)
 AutoMobMode              = 2     -- 0 = desativado, 1 = conta apenas mobs agressivos, 2 = conta todos os mobs
 AutoMobCount             = 1     -- Quantidade mínima de alvos para disparar skills em área (AoE)
 AutoComboMode            = 0     -- 0 = desativado, 1 = conforme tática, 2 = sempre usar combos (Eleanor)
