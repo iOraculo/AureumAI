@@ -192,13 +192,13 @@
     }
     .step-header small { color: var(--muted); font-size: 0.85rem; display: block; margin-top: 2px; }
 
-    /* ERA TABS (Transclasse vs Homunculo S) */
+    /* ERA TABS (Transclasse vs Mercenários vs Homunculo S) */
     .era-tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
       gap: 10px;
     }
-    @media (max-width: 640px) { .era-tabs { grid-template-columns: 1fr; } }
+    @media (max-width: 820px) { .era-tabs { grid-template-columns: 1fr; } }
     .era-tab {
       text-align: left;
       padding: 14px 16px;
@@ -546,12 +546,12 @@
         <div class="logo">✨</div>
         <div>
           <h1>AureumAI — Configurador Fácil</h1>
-          <p>Personalize seu Homúnculo clicando — sem precisar entender código!</p>
+          <p>Personalize seu Homúnculo ou Mercenário clicando — sem precisar entender código!</p>
         </div>
       </div>
       <div class="top-tools">
         <input type="file" id="importFile" accept=".lua" style="display:none" />
-        <button type="button" id="importBtn">📂 Abrir meu H_Config.lua</button>
+        <button type="button" id="importBtn">📂 Abrir H_Config / M_Config</button>
         <button type="button" id="toggleAdvancedBtn">⚙️ Modo Avançado: Desligado</button>
       </div>
     </div>
@@ -561,47 +561,62 @@
     <!-- BANNER DE BOAS-VINDAS -->
     <section class="welcome-banner">
       <h2>👋 Como funciona em 3 passos simples</h2>
-      <p>Escolha seu homúnculo abaixo, ligue ou desligue o que preferir e clique no botão dourado lá embaixo para baixar os arquivos prontos.</p>
+      <p>Escolha seu Homúnculo ou Mercenário abaixo, ligue ou desligue o que preferir e clique no botão dourado lá embaixo para baixar os arquivos prontos.</p>
       <div class="steps-row">
-        <div class="step-chip"><div class="step-num">1</div><div><strong>Escolha seu Homúnculo</strong><br><span style="color:var(--muted);font-size:0.78rem;">Transclasse (atual) ou S (futuro)</span></div></div>
-        <div class="step-chip"><div class="step-num">2</div><div><strong>Ajuste KS e habilidades</strong><br><span style="color:var(--muted);font-size:0.78rem;">Só aparece o que o seu pet usa</span></div></div>
-        <div class="step-chip"><div class="step-num">3</div><div><strong>Baixe e salve em AI\USER_AI</strong><br><span style="color:var(--muted);font-size:0.78rem;">Depois troque de mapa no jogo</span></div></div>
+        <div class="step-chip"><div class="step-num">1</div><div><strong>Escolha o companheiro</strong><br><span style="color:var(--muted);font-size:0.78rem;">Homúnculo, Mercenário ou Homúnculo S</span></div></div>
+        <div class="step-chip"><div class="step-num">2</div><div><strong>Ajuste KS e habilidades</strong><br><span style="color:var(--muted);font-size:0.78rem;">Só aparece o que ele realmente usa</span></div></div>
+        <div class="step-chip"><div class="step-num">3</div><div><strong>Baixe e salve em AI\USER_AI</strong><br><span style="color:var(--muted);font-size:0.78rem;">Use /hoai ou /merai no jogo</span></div></div>
       </div>
     </section>
 
-    <!-- PASSO 1: ESCOLHER HOMUNCULO -->
+    <!-- PASSO 1: ESCOLHER HOMUNCULO OU MERCENARIO -->
     <section class="step-card">
       <div class="step-header">
         <div>
-          <h2>1️⃣ Qual Homúnculo você está usando?</h2>
-          <small>Os Homúnculos Clássicos (Transclasse) ficam separados dos Homúnculos S para não confundir.</small>
+          <h2>1️⃣ Qual companheiro você quer configurar?</h2>
+          <small>Homúnculos Transclasse e Mercenários (Assistentes) ficam em destaque; Homúnculos S ficam separados para o futuro.</small>
         </div>
       </div>
 
       <div class="era-tabs">
         <button type="button" class="era-tab active" id="eraClassicBtn">
           <div>
-            <strong>🌟 Transclasse (Clássicos)</strong>
+            <strong>🌟 Homúnculos Transclasse</strong>
             <span>Lif, Amistr, Filir e Vanilmirth</span>
           </div>
-          <span class="tag tag-active">Ativo no servidor</span>
+          <span class="tag tag-active">/hoai</span>
+        </button>
+        <button type="button" class="era-tab" id="eraMercBtn">
+          <div>
+            <strong>⚔️ Mercenários / Assistentes</strong>
+            <span>Arqueiro, Espadachim, Lanceiro e Suporte</span>
+          </div>
+          <span class="tag tag-active">/merai</span>
         </button>
         <button type="button" class="era-tab" id="eraSBtn">
           <div>
             <strong>🔥 Homúnculos S (3ª Classe)</strong>
             <span>Dieter, Sera, Eira, Bayeri e Eleanor</span>
           </div>
-          <span class="tag tag-future">Expansão futura</span>
+          <span class="tag tag-future">Futuro</span>
         </button>
       </div>
 
       <!-- LISTA TRANSCLASSE -->
       <div id="grid-classic" class="homun-grid"></div>
 
+      <!-- LISTA MERCENÁRIOS / ASSISTENTES -->
+      <div id="panel-merc" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="howto-box" style="background:rgba(56,189,248,0.10);border-color:rgba(56,189,248,0.38);color:#e0f2fe;">
+          ⚔️ <strong>Modo Mercenário / Assistente:</strong> os arquivos gerados aqui são <code>M_Config.lua</code> e <code>M_Tactics.lua</code>. No jogo, ative com <code>/merai</code> (atalho de descanso: <code>Ctrl+T</code>).
+        </div>
+        <div id="grid-merc" class="homun-grid"></div>
+      </div>
+
       <!-- LISTA HOMUNCULOS S (SEPARADA) -->
       <div id="panel-homuns" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
         <div class="future-notice">
-          🔮 <strong>Área de Expansão Futura:</strong> use estes perfis apenas quando o servidor liberar a evolução para <strong>Homúnculos S</strong>. Se o seu servidor ainda é Transclasse, clique na aba <strong>🌟 Transclasse (Clássicos)</strong> ao lado.
+          🔮 <strong>Área de Expansão Futura:</strong> use estes perfis apenas quando o servidor liberar a evolução para <strong>Homúnculos S</strong>. Se o seu servidor ainda é Transclasse, use as abas <strong>🌟 Homúnculos Transclasse</strong> ou <strong>⚔️ Mercenários / Assistentes</strong>.
         </div>
         <div id="grid-homuns" class="homun-grid"></div>
       </div>
@@ -759,9 +774,9 @@
       <div class="howto-box">
         <strong>📌 Depois de baixar os 2 arquivos, faça só isso:</strong>
         <ol>
-          <li>Pegue os arquivos <code>H_Config.lua</code> e <code>H_Tactics.lua</code> baixados na sua pasta <strong>Downloads</strong>.</li>
+          <li>Pegue os arquivos <code id="howtoCfgFile">H_Config.lua</code> e <code id="howtoTacFile">H_Tactics.lua</code> baixados na sua pasta <strong>Downloads</strong>.</li>
           <li>Cole dentro da pasta <code>AI\USER_AI</code> do seu Ragnarok Online (clique em <strong>Substituir</strong>).</li>
-          <li>No jogo, digite <code>/hoai</code> e <strong>troque de mapa</strong> (ou vaporize e invoque o homúnculo novamente).</li>
+          <li id="howtoCmdLine">No jogo, digite <code>/hoai</code> e <strong>troque de mapa</strong> (ou vaporize e invoque o homúnculo novamente).</li>
         </ol>
       </div>
     </section>
@@ -1078,6 +1093,84 @@
           DynamicSPScale: 1, SPScaleMidPercent: 30, SPScaleLowPercent: 15, SPScaleLowLevel: 1,
           SmartPyroclastic: 0, PyroclasticCustomDuration: 0, SmartObstacleAvoid: 1,
           EnableTelemetry: 0, TelemetryInterval: 60000, AttackTimeLimit: 20000, LagReduction: 0, UseDanceAttack: 0
+        }
+      },
+
+      // === MERCENÁRIOS / ASSISTENTES (/merai) ===
+      {
+        id: "merc_archer", era: "merc", icon: "🏹", name: "Arqueiro (Mercenário)",
+        role: "Ataque à Distância & Kiting",
+        desc: "Ataca de longe com Chuva de Flechas e Rajada, empurra inimigos próximos e usa Magnificat (Nv. 4).",
+        defaults: {
+          AllowKS: 2, AggroHP: 50, AggroSP: 0, UseSkillOnly: -1, UseAttackSkill: 1,
+          OpportunisticTargeting: 1, FollowStayBack: 3, DefendStandby: 1, UseBerserkMobbed: 1,
+          KiteMonsters: 1, AutoMobMode: 2, AutoMobCount: 2, AoEMaximizeTargets: 1,
+          UseAutoPushback: 1, AutoPushbackThreshold: 2, ReapplyAttackDebuff: 1, AttackDebuffReapplyDelay: 0,
+          UseOffensiveBuff: 3, UseDefensiveBuff: 1, UseProvokeOwner: 0, UseProvokeSelf: 0,
+          UseSacrificeOwner: 0, UseAutoMag: 3, UseAutoSight: 1,
+          UseBlessingOwner: 0, UseBlessingSelf: 0, UseIncAgiOwner: 0, UseIncAgiSelf: 0,
+          UseKyrieOwner: 0, UseKyrieSelf: 0, AssumeHomun: 1, AutoDetectPlant: 1,
+          DynamicBossMode: 1, BossAutoMobCount: 1, BossPriorityOnly: 1,
+          DynamicSPScale: 0, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
+          SmartObstacleAvoid: 1, EnableTelemetry: 0, TelemetryInterval: 60000,
+          AttackTimeLimit: 10000, LagReduction: 0, UseDanceAttack: 0
+        }
+      },
+      {
+        id: "merc_sword", era: "merc", icon: "🗡️", name: "Espadachim (Mercenário)",
+        role: "Dano Corpo-a-Corpo & Área",
+        desc: "Bate forte com Impacto de Tyr, Rapidez com Espada, Aparar Golpe e pode usar Provocar no dono.",
+        defaults: {
+          AllowKS: 2, AggroHP: 40, AggroSP: 0, UseSkillOnly: -1, UseAttackSkill: 1,
+          OpportunisticTargeting: 1, FollowStayBack: 2, DefendStandby: 1, UseBerserkMobbed: 1,
+          KiteMonsters: 0, AutoMobMode: 2, AutoMobCount: 2, AoEMaximizeTargets: 1,
+          UseAutoPushback: 0, AutoPushbackThreshold: 2, ReapplyAttackDebuff: 1, AttackDebuffReapplyDelay: 0,
+          UseOffensiveBuff: 3, UseDefensiveBuff: 3, UseProvokeOwner: 0, UseProvokeSelf: 0,
+          UseSacrificeOwner: 0, UseAutoMag: 0, UseAutoSight: 1,
+          UseBlessingOwner: 0, UseBlessingSelf: 0, UseIncAgiOwner: 0, UseIncAgiSelf: 0,
+          UseKyrieOwner: 0, UseKyrieSelf: 0, AssumeHomun: 1, AutoDetectPlant: 1,
+          DynamicBossMode: 1, BossAutoMobCount: 1, BossPriorityOnly: 1,
+          DynamicSPScale: 0, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
+          SmartObstacleAvoid: 1, EnableTelemetry: 0, TelemetryInterval: 60000,
+          AttackTimeLimit: 10000, LagReduction: 0, UseDanceAttack: 0
+        }
+      },
+      {
+        id: "merc_spear", era: "merc", icon: "🔱", name: "Lanceiro (Mercenário)",
+        role: "Tanque & Brandir Lança",
+        desc: "Aguenta dano com Bloqueio/Escudo Refletor, limpa grupos com Brandir Lança e pode dar Redenção.",
+        defaults: {
+          AllowKS: 2, AggroHP: 35, AggroSP: 0, UseSkillOnly: -1, UseAttackSkill: 1,
+          OpportunisticTargeting: 1, FollowStayBack: 1, DefendStandby: 1, UseBerserkMobbed: 1,
+          KiteMonsters: 0, AutoMobMode: 2, AutoMobCount: 2, AoEMaximizeTargets: 1,
+          UseAutoPushback: 0, AutoPushbackThreshold: 2, ReapplyAttackDebuff: 1, AttackDebuffReapplyDelay: 0,
+          UseOffensiveBuff: 3, UseDefensiveBuff: 3, UseProvokeOwner: 0, UseProvokeSelf: 0,
+          UseSacrificeOwner: 0, UseAutoMag: 0, UseAutoSight: 1,
+          UseBlessingOwner: 0, UseBlessingSelf: 0, UseIncAgiOwner: 0, UseIncAgiSelf: 0,
+          UseKyrieOwner: 0, UseKyrieSelf: 0, AssumeHomun: 1, AutoDetectPlant: 1,
+          DynamicBossMode: 1, BossAutoMobCount: 1, BossPriorityOnly: 1,
+          DynamicSPScale: 0, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
+          SmartObstacleAvoid: 1, EnableTelemetry: 0, TelemetryInterval: 60000,
+          AttackTimeLimit: 10000, LagReduction: 0, UseDanceAttack: 0
+        }
+      },
+      {
+        id: "merc_support", era: "merc", icon: "✨", name: "Suporte / Buffs (Assistente)",
+        role: "Bênção, Agilidade & Proteção",
+        desc: "Ideal para assistentes de evento/buffs (Alice, Mímico, Egnigem): mantém Bênção, Agi e Kyrie em você!",
+        defaults: {
+          AllowKS: 2, AggroHP: 60, AggroSP: 0, UseSkillOnly: -1, UseAttackSkill: 1,
+          OpportunisticTargeting: 0, FollowStayBack: 2, DefendStandby: 1, UseBerserkMobbed: 0,
+          KiteMonsters: 0, AutoMobMode: 2, AutoMobCount: 2, AoEMaximizeTargets: 1,
+          UseAutoPushback: 0, AutoPushbackThreshold: 2, ReapplyAttackDebuff: 1, AttackDebuffReapplyDelay: 0,
+          UseOffensiveBuff: 1, UseDefensiveBuff: 1, UseProvokeOwner: 0, UseProvokeSelf: 0,
+          UseSacrificeOwner: 0, UseAutoMag: 1, UseAutoSight: 1,
+          UseBlessingOwner: 3, UseBlessingSelf: 0, UseIncAgiOwner: 3, UseIncAgiSelf: 0,
+          UseKyrieOwner: 3, UseKyrieSelf: 0, AssumeHomun: 1, AutoDetectPlant: 1,
+          DynamicBossMode: 1, BossAutoMobCount: 1, BossPriorityOnly: 0,
+          DynamicSPScale: 0, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
+          SmartObstacleAvoid: 1, EnableTelemetry: 0, TelemetryInterval: 60000,
+          AttackTimeLimit: 10000, LagReduction: 0, UseDanceAttack: 0
         }
       }
     ];
@@ -1396,11 +1489,215 @@
       return lines.join("\n") + "\n";
     }
 
-    // === RENDERIZAÇÃO LÚDICA DOS CARTÕES DE HOMÚNCULO ===
+    function generateMConfig() {
+      const s = state;
+      const pet = getPet();
+      const lines = [
+        "---------------------------------------------------------------------",
+        "-- AureumAI - Configuração do Assistente / Mercenário (M_Config.lua)",
+        "-- Gerado pelo Configurador Fácil AureumAI (PT-BR)",
+        `-- Perfil escolhido: ${pet.name}`,
+        "-- Compatível com Lua 5.0 e Lua 5.1",
+        "---------------------------------------------------------------------",
+        "",
+        "-- Controle de KS (0 = Anti-KS, 1 = KS padrão, 2 = KS global private)",
+        `${padKey("AllowKS")}= ${s.AllowKS}`,
+        "",
+        "-- Opções Gerais de Combate",
+        `${padKey("AggroHP")}= ${s.AggroHP}`,
+        `${padKey("AggroSP")}= ${s.AggroSP}`,
+        `${padKey("OldHomunType")}= 3`,
+        `${padKey("UseSkillOnly")}= ${s.UseSkillOnly}`,
+        `${padKey("UseAttackSkill")}= ${s.UseAttackSkill}`,
+        `${padKey("OpportunisticTargeting")}= ${s.OpportunisticTargeting}`,
+        `${padKey("DoNotChase")}= 0`,
+        `${padKey("UseDanceAttack")}= ${s.UseDanceAttack}`,
+        `${padKey("SuperPassive")}= 0`,
+        `${padKey("AttackLastHPSP")}= 80`,
+        `${padKey("UseIdleWalk")}= 0`,
+        `${padKey("IdleWalkSP")}= 80`,
+        `${padKey("IdleWalkDistance")}= 4`,
+        `${padKey("RelativeRoute")}= 1`,
+        `${padKey("FleeHP")}= 0`,
+        "",
+        "-- Habilidades Ofensivas e AoE",
+        `${padKey("AttackSkillReserveSP")}= 0`,
+        `${padKey("AutoMobMode")}= ${s.AutoMobMode}`,
+        `${padKey("AutoMobCount")}= ${s.AutoMobCount}`,
+        `${padKey("AutoComboMode")}= 1`,
+        `${padKey("AutoComboSkill")}= 0`,
+        `${padKey("AutoComboSpheres")}= 10`,
+        `${padKey("UseAutoPushback")}= ${s.UseAutoPushback || 0}`,
+        `${padKey("AutoPushbackThreshold")}= ${s.AutoPushbackThreshold || 2}`,
+        `${padKey("UseHomunSSkillChase")}= 1`,
+        `${padKey("UseHomunSSkillAttack")}= 1`,
+        `${padKey("AutoSkillDelay")}= 400`,
+        `${padKey("AutoSkillLimit")}= 100`,
+        `${padKey("AoEMaximizeTargets")}= ${s.AoEMaximizeTargets}`,
+        `${padKey("AoEReserveSP")}= 0`,
+        `${padKey("AoEFixedLevel")}= 0`,
+        `${padKey("CastTimeRatio")}= .80`,
+        `${padKey("ReapplyAttackDebuff")}= ${s.ReapplyAttackDebuff}`,
+        `${padKey("AttackDebuffReapplyDelay")}= ${s.AttackDebuffReapplyDelay}`,
+        "",
+        "-- Buffs Automáticos (0=off, 1=ocioso, 2=berserk, 3=ASAP)",
+        `${padKey("UseDefensiveBuff")}= ${s.UseDefensiveBuff || 0}`,
+        `${padKey("UseOffensiveBuff")}= ${s.UseOffensiveBuff || 0}`,
+        `${padKey("UseProvokeOwner")}= ${s.UseProvokeOwner || 0}`,
+        `${padKey("UseProvokeSelf")}= ${s.UseProvokeSelf || 0}`,
+        `${padKey("UseSacrificeOwner")}= ${s.UseSacrificeOwner || 0}`,
+        `${padKey("UseAutoMag")}= ${s.UseAutoMag || 0}`,
+        `${padKey("UseAutoSight")}= ${s.UseAutoSight || 0}`,
+        `${padKey("DefensiveBuffOwnerHP")}= 0`,
+        `${padKey("DefensiveBuffOwnerMobbed")}= 0`,
+        `${padKey("ProvokeOwnerMobbed")}= 0`,
+        `${padKey("UseBlessingOwner")}= ${s.UseBlessingOwner || 0}`,
+        `${padKey("UseBlessingSelf")}= ${s.UseBlessingSelf || 0}`,
+        `${padKey("UseIncAgiSelf")}= ${s.UseIncAgiSelf || 0}`,
+        `${padKey("UseIncAgiOwner")}= ${s.UseIncAgiOwner || 0}`,
+        `${padKey("UseKyrieSelf")}= ${s.UseKyrieSelf || 0}`,
+        `${padKey("UseKyrieOwner")}= ${s.UseKyrieOwner || 0}`,
+        "",
+        "-- Movimentação, Kiting e Standby (Ctrl+T)",
+        `${padKey("FollowStayBack")}= ${s.FollowStayBack}`,
+        `${padKey("StationaryAggroDist")}= 12`,
+        `${padKey("MobileAggroDist")}= 7`,
+        `${padKey("StationaryMoveBounds")}= 14`,
+        `${padKey("MobileMoveBounds")}= 9`,
+        `${padKey("DoNotUseRest")}= 0`,
+        `${padKey("RestXOff")}= -2`,
+        `${padKey("RestYOff")}= 0`,
+        `${padKey("MoveSticky")}= 0`,
+        `${padKey("MoveStickyFight")}= 0`,
+        `${padKey("DoNotAttackMoving")}= 0`,
+        `${padKey("KiteMonsters")}= ${s.KiteMonsters}`,
+        `${padKey("KiteBounds")}= 10`,
+        `${padKey("KiteStep")}= 5`,
+        `${padKey("KiteParanoidStep")}= 2`,
+        `${padKey("KiteThreshold")}= 3`,
+        `${padKey("KiteParanoidThreshold")}= 2`,
+        `${padKey("KiteParanoid")}= 0`,
+        `${padKey("ForceKite")}= 0`,
+        `${padKey("DefendStandby")}= ${s.DefendStandby}`,
+        `${padKey("StickyStandby")}= 1`,
+        `${padKey("SpawnDelay")}= 1000`,
+        `${padKey("AttackTimeLimit")}= ${s.AttackTimeLimit}`,
+        `${padKey("ChaseSPPause")}= 0`,
+        `${padKey("ChaseSPPauseSP")}= 0`,
+        `${padKey("ChaseSPPauseTime")}= 0`,
+        `${padKey("UseBerserkMobbed")}= ${s.UseBerserkMobbed}`,
+        `${padKey("UseBerserkSkill")}= ${s.UseBerserkMobbed}`,
+        `${padKey("UseBerserkAttack")}= 0`,
+        `${padKey("Berserk_SkillAlways")}= ${s.UseBerserkMobbed}`,
+        `${padKey("Berserk_Dance")}= 0`,
+        `${padKey("Berserk_IgnoreMinSP")}= 0`,
+        `${padKey("StandbyFriending")}= 1`,
+        `${padKey("MirAIFriending")}= 1`,
+        `${padKey("TankMonsterLimit")}= 4`,
+        `${padKey("AssumeHomun")}= ${s.AssumeHomun !== undefined ? s.AssumeHomun : 1}`,
+        `${padKey("AutoDetectPlant")}= ${s.AutoDetectPlant !== undefined ? s.AutoDetectPlant : 1}`,
+        `${padKey("RescueOwnerLowHP")}= 0`,
+        `${padKey("AttackLastFullSP")}= 0`,
+        `${padKey("PVPmode")}= 0`,
+        `${padKey("LagReduction")}= ${s.LagReduction}`,
+        `${padKey("LiveMobID")}= 0`,
+        "",
+        "-- Recursos Inteligentes AureumAI",
+        `${padKey("DynamicBossMode")}= ${s.DynamicBossMode}`,
+        `${padKey("BossAutoMobCount")}= ${s.BossAutoMobCount}`,
+        `${padKey("BossPriorityOnly")}= ${s.BossPriorityOnly}`,
+        `${padKey("SmartObstacleAvoid")}= ${s.SmartObstacleAvoid}`,
+        `${padKey("EnableTelemetry")}= ${s.EnableTelemetry}`,
+        `${padKey("TelemetryInterval")}= ${s.TelemetryInterval}`,
+        `${padKey("LastSavedDate")}= "${formatNowBR()}"`
+      ];
+      return lines.join("\n") + "\n";
+    }
+
+    function generateMTactics() {
+      const pet = getPet();
+      const pushFlag = state.UseAutoPushback ? "PUSH_SELF" : "PUSH_NEVER";
+      const kiteFlag = state.KiteMonsters ? "KITE_REACT" : "KITE_NEVER";
+      const seen = new Set([10, 11]);
+      const lines = [
+        "---------------------------------------------------------------------",
+        "-- AureumAI - Táticas do Assistente / Mercenário (M_Tactics.lua)",
+        "-- Gerado pelo Configurador Fácil AureumAI (PT-BR)",
+        `-- Perfil escolhido: ${pet.name}`,
+        "---------------------------------------------------------------------",
+        "MyTact = {}",
+        "",
+        "local DefaultKS = KS_NEVER",
+        "if AllowKS == 1 or AllowKS == 2 then",
+        "\tDefaultKS = KS_ALWAYS",
+        "end",
+        "",
+        `MyTact[0] = {TACT_ATTACK_M,SKILL_ALWAYS,${kiteFlag},CAST_REACT,${pushFlag},DEBUFF_NEVER,CLASS_BOTH,RESCUE_RETAINER,-1,SNIPE_OK,DefaultKS,1,CHASE_NORMAL} -- Padrão`,
+        `MyTact[10] = {TACT_REACT_M,SKILL_ALWAYS,KITE_REACT,CAST_REACT,${pushFlag},DEBUFF_NEVER,CLASS_BOTH,RESCUE_NEVER,-1,SNIPE_OK,KS_NEVER,1,CHASE_NORMAL} -- Invocação Padrão`,
+        "MyTact[11] = {TACT_REACT_M,SKILL_NEVER,KITE_NEVER,CAST_PASSIVE,PUSH_NEVER,DEBUFF_NEVER,CLASS_BOTH,RESCUE_NEVER,-1,SNIPE_OK,KS_NEVER,1,CHASE_NORMAL} -- Planta Detectada Automaticamente"
+      ];
+
+      if (document.getElementById("pack-base").checked) {
+        lines.push("", "-- Plantas, Baús e Invocações (Ignorar)");
+        for (const [id, name] of IGNORE_BASE) {
+          if (seen.has(id)) continue;
+          seen.add(id);
+          lines.push(`MyTact[${id}] = {TACT_REACT_L,SKILL_NEVER,KITE_NEVER,CAST_REACT,PUSH_NEVER,DEBUFF_NEVER,CLASS_BOTH,RESCUE_NEVER,-1,SNIPE_OK,KS_NEVER,0,CHASE_NORMAL} -- ${name}`);
+        }
+      }
+
+      const packs = [
+        ["pack-farm", "Farm e UP Clássico", TACTIC_PACKS.farm, false],
+        ["pack-cheffenia", "MVPs Clássicos / Cheffênia", TACTIC_PACKS.cheffenia, true],
+        ["pack-biolab", "BioLab 3, 4 e 5 (MVPs)", TACTIC_PACKS.biolab, true],
+        ["pack-instancias", "Instâncias (Bosses)", TACTIC_PACKS.instancias, true]
+      ];
+
+      for (const [elId, title, entries, isMvp] of packs) {
+        if (!document.getElementById(elId).checked) continue;
+        lines.push("", `-- Pacote: ${title}`);
+        for (const [id, name] of entries) {
+          if (seen.has(id)) continue;
+          seen.add(id);
+          if (isMvp) {
+            lines.push(`MyTact[${id}] = {TACT_ATTACK_TOP,SKILL_ALWAYS,${kiteFlag},CAST_REACT,${pushFlag},DEBUFF_NEVER,CLASS_BOTH,RESCUE_NEVER,-1,SNIPE_OK,DefaultKS,3,CHASE_ALWAYS} -- ${name}`);
+          } else {
+            lines.push(`MyTact[${id}] = {TACT_ATTACK_H,SKILL_ALWAYS,${kiteFlag},CAST_REACT,${pushFlag},DEBUFF_NEVER,CLASS_BOTH,RESCUE_NEVER,-1,SNIPE_OK,DefaultKS,1.5,CHASE_ALWAYS} -- ${name}`);
+          }
+        }
+      }
+
+      if (customMobs.length > 0) {
+        lines.push("", "-- Monstros / MVPs Personalizados");
+        for (const mob of customMobs) {
+          const safeName = String(mob.name || "Custom").replace(/[\r\n]/g, " ");
+          if (mob.action === "ignore") {
+            lines.push(`MyTact[${mob.id}] = {TACT_REACT_L,SKILL_NEVER,KITE_NEVER,CAST_REACT,PUSH_NEVER,DEBUFF_NEVER,CLASS_BOTH,RESCUE_NEVER,-1,SNIPE_OK,KS_NEVER,0,CHASE_NORMAL} -- ${safeName}`);
+          } else if (mob.action === "mvp") {
+            lines.push(`MyTact[${mob.id}] = {TACT_ATTACK_TOP,SKILL_ALWAYS,${kiteFlag},CAST_REACT,${pushFlag},DEBUFF_NEVER,CLASS_BOTH,RESCUE_NEVER,-1,SNIPE_OK,DefaultKS,3,CHASE_ALWAYS} -- ${safeName}`);
+          } else {
+            lines.push(`MyTact[${mob.id}] = {TACT_ATTACK_H,SKILL_ALWAYS,${kiteFlag},CAST_REACT,${pushFlag},DEBUFF_NEVER,CLASS_BOTH,RESCUE_NEVER,-1,SNIPE_OK,DefaultKS,1,CHASE_ALWAYS} -- ${safeName}`);
+          }
+        }
+      }
+
+      lines.push("", `TactLastSavedDate = "${formatNowBR()}"`);
+      return lines.join("\n") + "\n";
+    }
+
+    function isMercSelected() { return getPet().era === "merc"; }
+    function getConfigFilename() { return isMercSelected() ? "M_Config.lua" : "H_Config.lua"; }
+    function getTacticsFilename() { return isMercSelected() ? "M_Tactics.lua" : "H_Tactics.lua"; }
+    function generateCurrentConfig() { return isMercSelected() ? generateMConfig() : generateHConfig(); }
+    function generateCurrentTactics() { return isMercSelected() ? generateMTactics() : generateHTactics(); }
+
+    // === RENDERIZAÇÃO LÚDICA DOS CARTÕES DE HOMÚNCULO E MERCENÁRIO ===
     function renderHomunCards() {
       const classicGrid = document.getElementById("grid-classic");
+      const mercGrid = document.getElementById("grid-merc");
       const sGrid = document.getElementById("grid-homuns");
       classicGrid.innerHTML = "";
+      mercGrid.innerHTML = "";
       sGrid.innerHTML = "";
       for (const h of HOMUNCULI) {
         const card = document.createElement("div");
@@ -1412,15 +1709,18 @@
           <p>${h.desc}</p>
         `;
         card.addEventListener("click", () => selectHomunculus(h.id));
-        (h.era === "classic" ? classicGrid : sGrid).appendChild(card);
+        const target = h.era === "classic" ? classicGrid : (h.era === "merc" ? mercGrid : sGrid);
+        target.appendChild(card);
       }
     }
 
     function setEraTab(era) {
       currentEra = era;
       document.getElementById("eraClassicBtn").classList.toggle("active", era === "classic");
+      document.getElementById("eraMercBtn").classList.toggle("active", era === "merc");
       document.getElementById("eraSBtn").classList.toggle("active", era === "homuns");
       document.getElementById("grid-classic").classList.toggle("hidden", era !== "classic");
+      document.getElementById("panel-merc").classList.toggle("hidden", era !== "merc");
       document.getElementById("panel-homuns").classList.toggle("hidden", era !== "homuns");
     }
 
@@ -1437,7 +1737,7 @@
       showToast(`${pet.icon} Perfil carregado: ${pet.name}!`);
     }
 
-    // === HABILIDADES ESPECÍFICAS DO HOMÚNCULO ATUAL (SEM POLUIR A TELA) ===
+    // === HABILIDADES ESPECÍFICAS DO COMPANHEIRO ATUAL (SEM POLUIR A TELA) ===
     function renderPetSkills() {
       const pet = getPet();
       document.getElementById("petSkillsTitle").textContent = `${pet.icon} Habilidades exclusivas: ${pet.name}`;
@@ -1493,6 +1793,31 @@
         addToggle("💚 Curar você automaticamente", "Usa Mãos Curativas sempre que sua vida cair em perigo.", "UseAutoHeal", 1, 0);
         addRange("❤️ Curar quando seu HP cair abaixo de:", "Porcentagem de HP para a Lif te curar automaticamente.", "HealOwnerHP", 20, 95, 5, "%");
         addToggle("🏃 Esforço Mental (Velocidade)", "Aumenta a velocidade de movimento da Lif e do dono.", "UseDefensiveBuff", 3, 0);
+      } else if (pet.id === "merc_archer") {
+        addToggle("🏹 Rapidez com Arco automática", "Mantém velocidade de ataque alta durante o combate.", "UseOffensiveBuff", 3, 0);
+        addToggle("💨 Empurrar inimigos próximos", "Usa Flecha Repulsora / Armadilha quando monstros encostarem.", "UseAutoPushback", 1, 0);
+        addToggle("🌧️ Chuva de Flechas / Tiro em área", "Usa habilidades de área quando houver grupos de monstros.", "AutoMobMode", 2, 0);
+        addToggle("✨ Magnificat automático (Arqueiro Nv. 4)", "Mantém regeneração de SP dobrada quando disponível.", "UseAutoMag", 3, 0);
+        addToggle("🤝 Reconhecer meu Homúnculo como amigo", "Evita conflito de KS quando usa Homúnculo + Mercenário juntos.", "AssumeHomun", 1, 0);
+      } else if (pet.id === "merc_sword") {
+        addToggle("⚔️ Rapidez com Espada automática", "Aumenta velocidade de ataque do Espadachim automaticamente.", "UseOffensiveBuff", 3, 0);
+        addToggle("🛡️ Aparar Golpe / Bloqueio automático", "Ativa defesa automática para sobreviver a mais dano.", "UseDefensiveBuff", 3, 0);
+        addToggle("💥 Impacto de Tyr em grupos", "Dispara ataques em área quando houver vários inimigos.", "AutoMobMode", 2, 0);
+        addToggle("🔥 Provocar em você (+ATQ)", "Lança Provocar no dono para aumentar seu ataque físico.", "UseProvokeOwner", 1, 0);
+        addToggle("🤝 Reconhecer meu Homúnculo como amigo", "Evita conflito de KS quando usa Homúnculo + Mercenário juntos.", "AssumeHomun", 1, 0);
+      } else if (pet.id === "merc_spear") {
+        addToggle("🛡️ Bloqueio / Escudo Refletor automático", "Mantém a defesa de tanque sempre ligada.", "UseDefensiveBuff", 3, 0);
+        addToggle("⚡ Rapidez com Lança automática", "Acelera os golpes com lança automaticamente.", "UseOffensiveBuff", 3, 0);
+        addToggle("🌀 Brandir Lança em área", "Usa Brandir Lança otimizado quando houver grupos de monstros.", "AutoMobMode", 2, 0);
+        addToggle("💛 Redenção em você (Sacrifice)", "Absorve o dano recebido por você quando disponível.", "UseSacrificeOwner", 1, 0);
+        addToggle("🤝 Reconhecer meu Homúnculo como amigo", "Evita conflito de KS quando usa Homúnculo + Mercenário juntos.", "AssumeHomun", 1, 0);
+      } else if (pet.id === "merc_support") {
+        addToggle("🙏 Bênção automática em você", "Mantém Bênção sempre ativa no seu personagem.", "UseBlessingOwner", 3, 0);
+        addToggle("💨 Aumentar Agilidade em você", "Mantém Agilidade / velocidade sempre ativa em você.", "UseIncAgiOwner", 3, 0);
+        addToggle("🫧 Kyrie Eleison em você", "Cria barreira de proteção contra ataques físicos.", "UseKyrieOwner", 3, 0);
+        addToggle("✨ Magnificat automático", "Dobra sua regeneração de SP quando disponível.", "UseAutoMag", 1, 0);
+        addToggle("🔥 Chama Reveladora automática", "Revela monstros escondidos/furtivos ao redor.", "UseAutoSight", 1, 0);
+        addToggle("🤝 Reconhecer meu Homúnculo como amigo", "Evita conflito de KS quando usa Homúnculo + Mercenário juntos.", "AssumeHomun", 1, 0);
       } else if (pet.id === "dieter") {
         addToggle("🌋 Derretimento com Lava (Lava Slide)", "Solta área de fogo otimizada onde houver mais monstros ou no MVP.", "UseDieterLavaSlide", 3, 0);
         addToggle("🌫️ Cinzas Vulcânicas em MVPs", "Aplica e reaplica Cinzas Vulcânicas automaticamente em lutas longas.", "UseDieterVolcanicAsh", 1, 0);
@@ -1540,13 +1865,33 @@
 
     function updateSummaryAndPreview() {
       const pet = getPet();
+      const cfgName = getConfigFilename();
+      const tacName = getTacticsFilename();
       const ksText = state.AllowKS === 2 ? "KS Liberado Total" : (state.AllowKS === 1 ? "KS em Mobs Comuns" : "Proteção Anti-KS");
-      const eraLabel = pet.era === "classic" ? "Transclasse" : "Homúnculo S";
+      const eraLabel = pet.era === "classic" ? "Transclasse" : (pet.era === "merc" ? "Mercenário / Assistente" : "Homúnculo S");
+      const cmd = isMercSelected() ? "/merai" : "/hoai";
+
       document.getElementById("summaryTitle").textContent = `Configurado para: ${pet.icon} ${pet.name} (${eraLabel})`;
-      document.getElementById("summarySub").textContent = `${ksText} • Pronto para baixar e colocar em AI\\USER_AI`;
+      document.getElementById("summarySub").textContent = `${ksText} • Gera ${cfgName} + ${tacName} (${cmd})`;
+
+      document.getElementById("dlConfigOnlyBtn").textContent = cfgName;
+      document.getElementById("dlTacticsOnlyBtn").textContent = tacName;
+      document.getElementById("prevConfigBtn").textContent = cfgName;
+      document.getElementById("prevTacticsBtn").textContent = tacName;
+
+      const howCfg = document.getElementById("howtoCfgFile");
+      const howTac = document.getElementById("howtoTacFile");
+      const howCmd = document.getElementById("howtoCmdLine");
+      if (howCfg) howCfg.textContent = cfgName;
+      if (howTac) howTac.textContent = tacName;
+      if (howCmd) {
+        howCmd.innerHTML = isMercSelected()
+          ? "No jogo, digite <code>/merai</code> e <strong>troque de mapa</strong> (ou invoque o Mercenário novamente; <code>Ctrl+T</code> alterna descanso)."
+          : "No jogo, digite <code>/hoai</code> e <strong>troque de mapa</strong> (ou vaporize e invoque o homúnculo novamente; <code>Alt+T</code> alterna descanso).";
+      }
 
       if (!document.getElementById("codeSection").classList.contains("hidden")) {
-        document.getElementById("luaPreview").textContent = activePreview === "config" ? generateHConfig() : generateHTactics();
+        document.getElementById("luaPreview").textContent = activePreview === "config" ? generateCurrentConfig() : generateCurrentTactics();
       }
     }
 
@@ -1599,6 +1944,10 @@
     document.getElementById("eraClassicBtn").addEventListener("click", () => {
       setEraTab("classic");
       if (getPet().era !== "classic") selectHomunculus("filir");
+    });
+    document.getElementById("eraMercBtn").addEventListener("click", () => {
+      setEraTab("merc");
+      if (getPet().era !== "merc") selectHomunculus("merc_archer");
     });
     document.getElementById("eraSBtn").addEventListener("click", () => {
       setEraTab("homuns");
@@ -1689,24 +2038,28 @@
     });
 
     document.getElementById("copyBtn").addEventListener("click", () => {
-      const text = activePreview === "config" ? generateHConfig() : generateHTactics();
+      const text = activePreview === "config" ? generateCurrentConfig() : generateCurrentTactics();
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => showToast("Código copiado!"));
       }
     });
 
     document.getElementById("dlConfigOnlyBtn").addEventListener("click", () => {
-      downloadFile("H_Config.lua", generateHConfig());
-      showToast("H_Config.lua baixado! Salve em AI\\USER_AI");
+      const fn = getConfigFilename();
+      downloadFile(fn, generateCurrentConfig());
+      showToast(`${fn} baixado! Salve em AI\\USER_AI`);
     });
     document.getElementById("dlTacticsOnlyBtn").addEventListener("click", () => {
-      downloadFile("H_Tactics.lua", generateHTactics());
-      showToast("H_Tactics.lua baixado! Salve em AI\\USER_AI");
+      const fn = getTacticsFilename();
+      downloadFile(fn, generateCurrentTactics());
+      showToast(`${fn} baixado! Salve em AI\\USER_AI`);
     });
     document.getElementById("downloadBothBtn").addEventListener("click", () => {
-      downloadFile("H_Config.lua", generateHConfig());
-      setTimeout(() => downloadFile("H_Tactics.lua", generateHTactics()), 260);
-      showToast("2 arquivos baixados! Cole em AI\\USER_AI e troque de mapa.");
+      const fn1 = getConfigFilename();
+      const fn2 = getTacticsFilename();
+      downloadFile(fn1, generateCurrentConfig());
+      setTimeout(() => downloadFile(fn2, generateCurrentTactics()), 260);
+      showToast(`${fn1} e ${fn2} baixados! Cole em AI\\USER_AI e troque de mapa.`);
     });
 
     document.getElementById("importBtn").addEventListener("click", () => {
@@ -1715,9 +2068,15 @@
     document.getElementById("importFile").addEventListener("change", (ev) => {
       const file = ev.target.files[0];
       if (!file) return;
+      const isMFile = /^m_/i.test(file.name);
       const reader = new FileReader();
       reader.onload = () => {
         const text = String(reader.result || "");
+        if (isMFile && !isMercSelected()) {
+          selectedId = "merc_archer";
+          setEraTab("merc");
+          state = Object.assign({}, getPet().defaults);
+        }
         let imported = 0;
         for (const line of text.split(/\r?\n/)) {
           const m = line.match(/^\s*([A-Za-z0-9_]+)\s*=\s*(-?\d+)/);
@@ -1726,13 +2085,14 @@
             imported++;
           }
         }
-        // Detecta automaticamente o homúnculo clássico se não houver skill S ativada
-        const hasS = state.UseDieterLavaSlide || state.UseSeraPainkiller || state.UseEiraEraseCutter || state.UseBayeriSteinWand || state.AutoComboMode;
-        if (!hasS) {
-          const mapClassic = { 1: "lif", 2: "amistr", 3: "filir", 4: "vanilmirth" };
-          if (mapClassic[state.OldHomunType]) {
-            selectedId = mapClassic[state.OldHomunType];
-            setEraTab("classic");
+        if (!isMFile) {
+          const hasS = state.UseDieterLavaSlide || state.UseSeraPainkiller || state.UseEiraEraseCutter || state.UseBayeriSteinWand || state.AutoComboMode;
+          if (!hasS) {
+            const mapClassic = { 1: "lif", 2: "amistr", 3: "filir", 4: "vanilmirth" };
+            if (mapClassic[state.OldHomunType]) {
+              selectedId = mapClassic[state.OldHomunType];
+              setEraTab("classic");
+            }
           }
         }
         renderHomunCards();
