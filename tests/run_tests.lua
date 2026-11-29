@@ -1536,6 +1536,73 @@ AureumIsMercContext = saved_MercCtx_30
 IsHomun = saved_IsHomun_30
 actors_db = saved_actors_30
 
+-- Teste 31: Confirmação real de Self-Buffs (Magnificat pós-ACD de Agi + Caminho do Vento em Espírito untargetable)
+local saved_actors_31 = actors_db
+local saved_TypeString_31 = TypeString
+local saved_IsHomun_31 = IsHomun
+local M31_OWNER, M31_UNIT = 2000080, 110008101
+actors_db = {}
+actors_db[M31_OWNER] = {x=100, y=100, motion=MOTION_STAND, hp=10000, maxhp=10000, sp=1000, maxsp=1000, isMonster=0}
+actors_db[M31_UNIT]  = {owner=M31_OWNER, x=101, y=100, motion=MOTION_STAND, range=1, hp=5000, maxhp=5000, sp=1200, maxsp=1200, merType=99, isMonster=0}
+dofile("USER_AI/M_Config.lua")
+dofile("USER_AI/M_Tactics.lua")
+TypeString = "M"
+AureumSpiritType = 4; SuperPassive = 1; UseAttackSkill = 0
+SpiritPriestHeal = 0; SpiritPriestSanctuary = 0; SpiritPriestBlessing = 1; SpiritPriestIncAgi = 1; SpiritPriestMagnificat = 1
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0; AutoSkillTimeout = 0
+
+-- 31a) Sacerdote: Bênção -> Agi (respeita ACD 1.3s!) -> Magnificat (alterna 74 -> 8208 -> owner sem travar 60s!)
+tick = 280000; actions = {}; AI(M31_UNIT) -- Bênção
+local b31_bless = false
+for _, a in ipairs(actions) do if a[1] == "SkillObject" and a[4] == AL_BLESSING and a[5] == M31_OWNER then b31_bless = true end end
+actors_db[M31_UNIT].sp = 1136 -- SP caiu -> confirma Bênção (180s)!
+tick = 280800; actions = {}; AI(M31_UNIT) -- Agi (deve impor ACD 1300ms -> AutoSkillTimeout = 282100)
+local b31_agi = false
+for _, a in ipairs(actions) do if a[1] == "SkillObject" and a[4] == AL_INCAGI and a[5] == M31_OWNER then b31_agi = true end end
+actors_db[M31_UNIT].sp = 1091 -- SP caiu -> confirma Agi!
+tick = 281400; actions = {}; AI(M31_UNIT) -- apenas 600ms pós-Agi: NÃO dispara Mag durante o ACD da Agi!
+local b31_prematureMag = false
+for _, a in ipairs(actions) do if a[1] == "SkillObject" and (a[4] == PR_MAGNIFICAT or a[4] == MER_MAGNIFICAT) then b31_prematureMag = true end end
+tick = 282200; actions = {}; AI(M31_UNIT) -- pós-ACD: tenta PR_MAGNIFICAT(74) em myid
+local b31_mag1Sid, b31_mag1Targ = 0, 0
+for _, a in ipairs(actions) do if a[1] == "SkillObject" then b31_mag1Sid, b31_mag1Targ = a[4], a[5] end end
+-- Simula falha em (74, myid): SP permanece 1091 -> após confirmDeadline (~1400ms) avança rápido para MER_MAGNIFICAT(8208)!
+tick = 283800; actions = {}; AI(M31_UNIT) -- detecta falha sem travar 60s
+tick = 284800; actions = {}; AI(M31_UNIT) -- dispara candidato #2: MER_MAGNIFICAT(8208)
+local b31_mag2Sid = 0
+for _, a in ipairs(actions) do if a[1] == "SkillObject" then b31_mag2Sid = a[4] end end
+-- Simula falha em (8208, myid): SP permanece 1091 -> avança rápido para (PR_MAGNIFICAT=74, alvo=owner)!
+tick = 286400; actions = {}; AI(M31_UNIT)
+tick = 287400; actions = {}; AI(M31_UNIT)
+local b31_mag3Sid, b31_mag3Targ = 0, 0
+for _, a in ipairs(actions) do if a[1] == "SkillObject" then b31_mag3Sid, b31_mag3Targ = a[4], a[5] end end
+verificar("Espírito do Sacerdote: respeita ACD de Agi (1.3s) e sonda Magnificat (74/myid -> 8208/myid -> 74/owner) sem travar 60s",
+	b31_bless and b31_agi and not b31_prematureMag and b31_mag1Sid == PR_MAGNIFICAT and b31_mag1Targ == M31_UNIT and b31_mag2Sid == MER_MAGNIFICAT and b31_mag3Sid == PR_MAGNIFICAT and b31_mag3Targ == M31_OWNER)
+
+-- 31b) Espírito do Caçador (Caminho do Vento): falha em alvo untargetable (myid) -> alterna rápido para alvo owner e confirma 240s quando SP cai
+AureumSpiritType = 5; SuperPassive = 1; UseAttackSkill = 0; SpiritHunterWindWalk = 1
+actors_db[M31_UNIT].sp = 500; actors_db[M31_UNIT].maxsp = 500
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0; AutoSkillTimeout = 0
+tick = 290000; actions = {}; AI(M31_UNIT) -- candidato #1: (SN_WINDWALK, 10, myid)
+local b31_ww1Targ = 0
+for _, a in ipairs(actions) do if a[1] == "SkillObject" and a[4] == SN_WINDWALK then b31_ww1Targ = a[5] end end
+-- SP continua 500 (myid untargetable rejeitado) -> após confirmDeadline (~500ms) avança para owner em vez de esperar 240s!
+tick = 290600; actions = {}; AI(M31_UNIT)
+tick = 291600; actions = {}; AI(M31_UNIT) -- candidato #2: (SN_WINDWALK, 10, owner)!
+local b31_ww2Targ = 0
+for _, a in ipairs(actions) do if a[1] == "SkillObject" and a[4] == SN_WINDWALK then b31_ww2Targ = a[5] end end
+-- Agora SP cai (500 -> 400): confirma e grava a duração real de 240s!
+actors_db[M31_UNIT].sp = 400
+tick = 291800; actions = {}; AI(M31_UNIT)
+local b31_wwConfirmed = (AureumSpiritTimers["windwalk"] ~= nil and AureumSpiritTimers["windwalk"] >= 291600 + 200000)
+verificar("Espírito do Caçador (Caminho do Vento): alterna rápido myid -> owner quando untargetable e só grava 240s após SP cair",
+	b31_ww1Targ == M31_UNIT and b31_ww2Targ == M31_OWNER and b31_wwConfirmed)
+
+AureumSpiritType = 0; SuperPassive = 0
+TypeString = saved_TypeString_31
+IsHomun = saved_IsHomun_31
+actors_db = saved_actors_31
+
 -- ==================================================================
 -- 4. Validação de Presets, Pacotes Modulares de Táticas e Assistente
 -- ==================================================================

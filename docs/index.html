@@ -1088,7 +1088,7 @@
         <div>
           <div class="brand-title-row">
             <h1>AUREUMAI</h1>
-            <span class="brand-version">v3.1.1</span>
+            <span class="brand-version">v3.1.2</span>
           </div>
           <p>Alquimia de Combate para Homúnculos &amp; Mercenários — AureumRO</p>
         </div>
@@ -1243,7 +1243,7 @@
         </div>
       </div>
 
-      <div>
+      <div id="ksBlock">
         <strong class="sub-heading">🎯 Regra de KS (atacar monstros perto de outros jogadores)</strong>
         <div class="choice-grid" id="ksChoices">
           <div class="choice-card" data-ks="2">
@@ -1279,7 +1279,7 @@
         </div>
       </div>
 
-      <div>
+      <div id="radiusBlock">
         <strong class="sub-heading">📏 Raio de Caça (até onde ele pode se afastar de você)</strong>
         <div class="choice-grid" id="radiusChoices">
           <div class="choice-card" data-radius="short">
@@ -1297,7 +1297,7 @@
         </div>
       </div>
 
-      <div>
+      <div id="pvpBlock">
         <strong class="sub-heading">🏴 Combate contra Players — Bandeira de Facções / <code>@pk</code></strong>
         <div class="choice-grid" id="pvpChoices">
           <div class="choice-card" data-pvp="0">
@@ -1306,33 +1306,33 @@
           </div>
           <div class="choice-card" data-pvp="1">
             <strong>🛡️ Apenas Defesa / Revidar (<code>@pk</code>)</strong>
-            <p>Só ataca players se alguém bater em você/homúnculo ou se <strong>você</strong> mirar no rival. Evita testar ataque em aliados da mesma facção ou em cidades!</p>
+            <p>Só ataca players se alguém bater em você/companheiro ou se <strong>você</strong> mirar no rival. Evita testar ataque em aliados da mesma facção ou em cidades!</p>
           </div>
           <div class="choice-card" data-pvp="2">
             <strong>🏴 Agressivo (Ataca Rivais na Tela)</strong>
-            <p>Ataca proativamente qualquer jogador não-amigo na tela (pausa automaticamente aliados/cidade segura). Contra players usa Capricho/Pica-Pau e golpes básicos.</p>
+            <p>Ataca proativamente qualquer jogador não-amigo na tela (pausa automaticamente aliados/cidade segura). Contra players usa skills de alvo único e golpes básicos.</p>
           </div>
         </div>
       </div>
 
       <div>
-        <strong class="sub-heading">🎮 Comportamento Geral e Sobrevivência</strong>
+        <strong id="behaviorHeading" class="sub-heading">🎮 Comportamento Geral e Sobrevivência</strong>
         <div class="toggle-grid">
-          <div class="toggle-card">
+          <div class="toggle-card" id="defendOwnerCard">
             <div>
               <strong>🎯 Focar quem bate em você primeiro (Auto-Defesa)</strong>
               <p>Sempre prioriza imediatamente qualquer monstro ou rival que estiver batendo em você (protegendo seu cast e HP) antes de ir atrás de monstros passivos.</p>
             </div>
             <label class="switch"><input type="checkbox" data-key="DefendOwnerFirst" /><span class="slider"></span></label>
           </div>
-          <div class="toggle-card">
+          <div class="toggle-card" id="assistOwnerCard">
             <div>
               <strong>🤝 Modo Guarda-Costas (Foco Sincronizado)</strong>
               <p>Não sai puxando monstros aleatórios: ataca <strong>o mesmo alvo em que você bater</strong> ou quem encostar em vocês.</p>
             </div>
             <label class="switch"><input type="checkbox" data-key="AssistOwnerMode" /><span class="slider"></span></label>
           </div>
-          <div class="toggle-card">
+          <div class="toggle-card" id="survivalToggleCard">
             <div>
               <strong>❤️ Proteção de Lealdade (Recuar com HP baixo)</strong>
               <p>Se o HP cair abaixo de <strong id="lblSurvInline">20%</strong>, ele para de atacar, corre até você e só volta à luta ao recuperar para <strong id="lblSurvResumeInline">55%</strong>!</p>
@@ -1346,10 +1346,10 @@
             <input type="range" min="30" max="95" step="5" id="survivalResumeRange" value="55" />
             <p>Mantém pelo menos +15% de folga entre recuar e voltar a atacar (evita efeito ioiô).</p>
           </div>
-          <div class="toggle-card">
+          <div class="toggle-card" id="useAttackSkillCard">
             <div>
               <strong>⚔️ Usar habilidades automaticamente</strong>
-              <p>Permite que o homúnculo use suas magias e golpes especiais sozinho.</p>
+              <p id="useAttackSkillDesc">Permite que o homúnculo use suas magias e golpes especiais sozinho.</p>
             </div>
             <label class="switch"><input type="checkbox" data-key="UseAttackSkill" /><span class="slider"></span></label>
           </div>
@@ -1360,14 +1360,14 @@
             </div>
             <label class="switch"><input type="checkbox" data-key="UseDanceAttack" /><span class="slider"></span></label>
           </div>
-          <div class="toggle-card">
+          <div class="toggle-card" id="defendStandbyCard">
             <div>
               <strong>🛡️ Proteger você mesmo descansando</strong>
-              <p>Mesmo em Standby (<code>Alt+T</code>), defende você se algum monstro atacar.</p>
+              <p id="defendStandbyDesc">Mesmo em Standby (<code>Alt+T</code>), defende você se algum monstro atacar.</p>
             </div>
             <label class="switch"><input type="checkbox" data-key="DefendStandby" /><span class="slider"></span></label>
           </div>
-          <div class="toggle-card">
+          <div class="toggle-card" id="berserkToggleCard">
             <div>
               <strong>🔥 Modo Fúria quando cercado</strong>
               <p>Acelera o uso de habilidades quando vários monstros cercarem vocês.</p>
@@ -1381,14 +1381,14 @@
             </div>
             <label class="switch"><input type="checkbox" data-key="SmartObstacleAvoid" /><span class="slider"></span></label>
           </div>
-          <div class="toggle-card">
+          <div class="toggle-card" id="spScaleToggleCard">
             <div>
               <strong>⚡ Economizar SP automaticamente</strong>
               <p>Quando o SP ficar baixo, reduz o nível das habilidades para não secar o SP.</p>
             </div>
             <label class="switch"><input type="checkbox" data-key="DynamicSPScale" /><span class="slider"></span></label>
           </div>
-          <div class="toggle-card">
+          <div class="toggle-card" id="bossModeCard">
             <div>
               <strong>👑 Foco Inteligente em Chefes (MVP)</strong>
               <p>Ao ver um MVP na tela, mantém o foco nele e ativa proteções automáticas.</p>
@@ -1507,7 +1507,7 @@
         </div>
       </div>
       <div class="toggle-grid">
-        <div class="control-box">
+        <div class="control-box" id="advAggroHpBox">
           <label>Parar de puxar monstros se HP cair abaixo de: <span class="val-pill" id="lblAggroHP">35%</span></label>
           <input type="range" min="0" max="90" step="5" data-key="AggroHP" data-label="lblAggroHP" data-suffix="%" />
           <p>Ajuda a evitar que o homúnculo morra quando está com pouca vida.</p>
@@ -1517,12 +1517,12 @@
           <input type="range" min="1" max="6" step="1" data-key="FollowStayBack" data-label="lblFollow" data-suffix=" células" />
           <p>Quantos quadradinhos atrás de você ele fica ao caminhar.</p>
         </div>
-        <div class="control-box">
+        <div class="control-box" id="advSpMidBox">
           <label>Quando começar a economizar SP: <span class="val-pill" id="lblSPMid">35%</span></label>
           <input type="range" min="10" max="80" step="5" data-key="SPScaleMidPercent" data-label="lblSPMid" data-suffix="%" />
           <p>Abaixo dessa porcentagem, reduz o nível de habilidades ofensivas.</p>
         </div>
-        <div class="control-box">
+        <div class="control-box" id="advSkillModeBox">
           <label>Modo de uso de habilidades</label>
           <select data-key="UseSkillOnly">
             <option value="0">Ataque normal + Habilidades quando perto</option>
@@ -1531,7 +1531,7 @@
           </select>
           <p>Para Filir/Amistr use 0; para Vanilmirth/Dieter/Eira use -1.</p>
         </div>
-        <div class="toggle-card">
+        <div class="toggle-card" id="advKiteCard">
           <div>
             <strong>🏃 Bater e correr (Kiting)</strong>
             <p>Tenta manter distância de monstros corpo-a-corpo.</p>
@@ -1541,7 +1541,7 @@
         <div class="toggle-card">
           <div>
             <strong>📊 Gerar relatório de diagnóstico</strong>
-            <p>Grava estatísticas leves em <code>AI\USER_AI\data\AureumStats_H.txt</code>.</p>
+            <p>Grava estatísticas leves em <code id="advTelemetryPath">AI\USER_AI\data\AureumStats_H.txt</code>.</p>
           </div>
           <label class="switch"><input type="checkbox" data-key="EnableTelemetry" /><span class="slider"></span></label>
         </div>
@@ -1819,17 +1819,17 @@
       // === MERCENÁRIOS / ASSISTENTES (/merai) ===
       {
         id: "merc_archer", era: "merc", icon: "🏹", name: "Arqueiro (Mercenário)",
-        role: "Ataque à Distância & Kiting",
-        desc: "Ataca de longe com Chuva de Flechas e Rajada, empurra inimigos próximos e usa Magnificat (Nv. 4).",
+        role: "Ataque à Distância & Área",
+        desc: "Ataca de longe com Chuva de Flechas e Rajada de Flechas, e ativa Magnificat (Nv. 4) automaticamente.",
         defaults: {
-          AllowKS: 2, AggroHP: 50, AggroSP: 0, UseSkillOnly: -1, UseAttackSkill: 1,
-          OpportunisticTargeting: 1, FollowStayBack: 3, DefendStandby: 1, UseBerserkMobbed: 1,
-          KiteMonsters: 1, AutoMobMode: 2, AutoMobCount: 2, AoEMaximizeTargets: 1,
-          UseAutoPushback: 1, AutoPushbackThreshold: 2, ReapplyAttackDebuff: 1, AttackDebuffReapplyDelay: 0,
-          UseOffensiveBuff: 3, UseDefensiveBuff: 1, UseProvokeOwner: 0, UseProvokeSelf: 0,
+          AllowKS: 2, AggroHP: 0, AggroSP: 0, UseSkillOnly: -1, UseAttackSkill: 1,
+          OpportunisticTargeting: 1, FollowStayBack: 3, DefendStandby: 1, UseBerserkMobbed: 0,
+          KiteMonsters: 0, AutoMobMode: 2, AutoMobCount: 2, AoEMaximizeTargets: 1,
+          UseAutoPushback: 0, AutoPushbackThreshold: 2, ReapplyAttackDebuff: 1, AttackDebuffReapplyDelay: 0,
+          UseOffensiveBuff: 3, UseDefensiveBuff: 0, UseProvokeOwner: 0, UseProvokeSelf: 0,
           UseSacrificeOwner: 0, UseAutoMag: 3, UseAutoSight: 1,
           UseBlessingOwner: 0, UseBlessingSelf: 0, UseIncAgiOwner: 0, UseIncAgiSelf: 0,
-          UseKyrieOwner: 0, UseKyrieSelf: 0, AssumeHomun: 1, AutoDetectPlant: 1,
+          UseKyrieOwner: 0, UseKyrieSelf: 0, AssumeHomun: 1, AutoDetectPlant: 0,
           DynamicBossMode: 1, BossAutoMobCount: 1, BossPriorityOnly: 1,
           DynamicSPScale: 0, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
           SmartObstacleAvoid: 1, EnableTelemetry: 0, TelemetryInterval: 60000,
@@ -1842,14 +1842,14 @@
         role: "Dano Corpo-a-Corpo & Área",
         desc: "Bate forte com Impacto de Tyr, Rapidez com Espada, Aparar Golpe e pode usar Provocar no dono.",
         defaults: {
-          AllowKS: 2, AggroHP: 40, AggroSP: 0, UseSkillOnly: -1, UseAttackSkill: 1,
-          OpportunisticTargeting: 1, FollowStayBack: 2, DefendStandby: 1, UseBerserkMobbed: 1,
+          AllowKS: 2, AggroHP: 0, AggroSP: 0, UseSkillOnly: -1, UseAttackSkill: 1,
+          OpportunisticTargeting: 1, FollowStayBack: 2, DefendStandby: 1, UseBerserkMobbed: 0,
           KiteMonsters: 0, AutoMobMode: 2, AutoMobCount: 2, AoEMaximizeTargets: 1,
           UseAutoPushback: 0, AutoPushbackThreshold: 2, ReapplyAttackDebuff: 1, AttackDebuffReapplyDelay: 0,
           UseOffensiveBuff: 3, UseDefensiveBuff: 3, UseProvokeOwner: 0, UseProvokeSelf: 0,
           UseSacrificeOwner: 0, UseAutoMag: 0, UseAutoSight: 1,
           UseBlessingOwner: 0, UseBlessingSelf: 0, UseIncAgiOwner: 0, UseIncAgiSelf: 0,
-          UseKyrieOwner: 0, UseKyrieSelf: 0, AssumeHomun: 1, AutoDetectPlant: 1,
+          UseKyrieOwner: 0, UseKyrieSelf: 0, AssumeHomun: 1, AutoDetectPlant: 0,
           DynamicBossMode: 1, BossAutoMobCount: 1, BossPriorityOnly: 1,
           DynamicSPScale: 0, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
           SmartObstacleAvoid: 1, EnableTelemetry: 0, TelemetryInterval: 60000,
@@ -1860,16 +1860,16 @@
       {
         id: "merc_spear", era: "merc", icon: "🔱", name: "Lanceiro (Mercenário)",
         role: "Tanque & Brandir Lança",
-        desc: "Aguenta dano com Bloqueio/Escudo Refletor, limpa grupos com Brandir Lança e pode dar Redenção.",
+        desc: "Limpa grupos com Brandir Lança, usa Perfurar em alvo único, mantém Bloqueio/Escudo Refletor e pode dar Redenção.",
         defaults: {
-          AllowKS: 2, AggroHP: 35, AggroSP: 0, UseSkillOnly: -1, UseAttackSkill: 1,
-          OpportunisticTargeting: 1, FollowStayBack: 1, DefendStandby: 1, UseBerserkMobbed: 1,
+          AllowKS: 2, AggroHP: 0, AggroSP: 0, UseSkillOnly: -1, UseAttackSkill: 1,
+          OpportunisticTargeting: 1, FollowStayBack: 1, DefendStandby: 1, UseBerserkMobbed: 0,
           KiteMonsters: 0, AutoMobMode: 2, AutoMobCount: 2, AoEMaximizeTargets: 1,
           UseAutoPushback: 0, AutoPushbackThreshold: 2, ReapplyAttackDebuff: 1, AttackDebuffReapplyDelay: 0,
           UseOffensiveBuff: 3, UseDefensiveBuff: 3, UseProvokeOwner: 0, UseProvokeSelf: 0,
           UseSacrificeOwner: 0, UseAutoMag: 0, UseAutoSight: 1,
           UseBlessingOwner: 0, UseBlessingSelf: 0, UseIncAgiOwner: 0, UseIncAgiSelf: 0,
-          UseKyrieOwner: 0, UseKyrieSelf: 0, AssumeHomun: 1, AutoDetectPlant: 1,
+          UseKyrieOwner: 0, UseKyrieSelf: 0, AssumeHomun: 1, AutoDetectPlant: 0,
           DynamicBossMode: 1, BossAutoMobCount: 1, BossPriorityOnly: 1,
           DynamicSPScale: 0, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
           SmartObstacleAvoid: 1, EnableTelemetry: 0, TelemetryInterval: 60000,
@@ -1882,14 +1882,14 @@
         role: "Bênção, Agilidade & Proteção",
         desc: "Ideal para assistentes de evento/buffs (Alice, Mímico, Egnigem): mantém Bênção, Agi e Kyrie em você!",
         defaults: {
-          AllowKS: 2, AggroHP: 60, AggroSP: 0, UseSkillOnly: -1, UseAttackSkill: 1,
+          AllowKS: 2, AggroHP: 0, AggroSP: 0, UseSkillOnly: -1, UseAttackSkill: 1,
           OpportunisticTargeting: 0, FollowStayBack: 2, DefendStandby: 1, UseBerserkMobbed: 0,
           KiteMonsters: 0, AutoMobMode: 2, AutoMobCount: 2, AoEMaximizeTargets: 1,
           UseAutoPushback: 0, AutoPushbackThreshold: 2, ReapplyAttackDebuff: 1, AttackDebuffReapplyDelay: 0,
           UseOffensiveBuff: 1, UseDefensiveBuff: 1, UseProvokeOwner: 0, UseProvokeSelf: 0,
           UseSacrificeOwner: 0, UseAutoMag: 1, UseAutoSight: 1,
           UseBlessingOwner: 3, UseBlessingSelf: 0, UseIncAgiOwner: 3, UseIncAgiSelf: 0,
-          UseKyrieOwner: 3, UseKyrieSelf: 0, AssumeHomun: 1, AutoDetectPlant: 1,
+          UseKyrieOwner: 3, UseKyrieSelf: 0, AssumeHomun: 1, AutoDetectPlant: 0,
           DynamicBossMode: 1, BossAutoMobCount: 1, BossPriorityOnly: 0,
           DynamicSPScale: 0, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
           SmartObstacleAvoid: 1, EnableTelemetry: 0, TelemetryInterval: 60000,
@@ -2785,7 +2785,7 @@
       spirit_wizard:   ["+50% Dano AoE", "150 DES / INT", "Intocável"],
       spirit_priest:   ["Cura 2× (<80%)", "Bênção & Agi", "Magnificat"],
       spirit_hunter:   ["Acerta 2 Alvos", "ASPD 190 · Crit 100", "Intocável"],
-      merc_archer:     ["Chuva de Flechas", "Kiting", "Magnificat"],
+      merc_archer:     ["Chuva de Flechas", "Rajada de Flechas", "Magnificat"],
       merc_sword:      ["Impacto de Tyr", "Aparar Golpe", "Provocar"],
       merc_spear:      ["Brandir Lança", "Bloqueio", "Redenção"],
       merc_support:    ["Bênção", "Agilidade", "Kyrie Eleison"],
@@ -2846,16 +2846,17 @@
       const pet = HOMUNCULI.find(h => h.id === id);
       if (!pet) return;
       selectedId = id;
+      const isMerc = pet.era === "merc";
       const keepGlobal = {
         AllowKS: state.AllowKS,
-        AggroHP: state.AggroHP || 0,
+        AggroHP: isMerc ? 0 : (state.AggroHP || 0),
         AggroSP: state.AggroSP || 0,
         StickyStandby: state.StickyStandby || 0,
         UseIdleWalk: state.UseIdleWalk || 0,
-        UseDanceAttack: state.UseDanceAttack || 0,
+        UseDanceAttack: isMerc ? 0 : (state.UseDanceAttack || 0),
         AutoMobCount: state.AutoMobCount !== undefined ? state.AutoMobCount : 5,
         AvoidMVPMode: state.AvoidMVPMode || 0,
-        SurvivalRetreatHP: state.SurvivalRetreatHP || 0,
+        SurvivalRetreatHP: isMerc ? 0 : (state.SurvivalRetreatHP || 0),
         SurvivalResumeHP: state.SurvivalResumeHP || 55,
         AssistOwnerMode: state.AssistOwnerMode || 0,
         DefendOwnerFirst: pet.defaults.DefendOwnerFirst !== undefined ? pet.defaults.DefendOwnerFirst : (state.DefendOwnerFirst || 0),
@@ -2872,6 +2873,11 @@
         AureumMercClass: pet.defaults.AureumMercClass !== undefined ? pet.defaults.AureumMercClass : 0,
         AureumSpiritType: pet.defaults.AureumSpiritType !== undefined ? pet.defaults.AureumSpiritType : 0
       });
+      if (isMerc) {
+        state.KiteMonsters = 0;
+        state.UseBerserkMobbed = 0;
+        state.DynamicSPScale = 0;
+      }
       renderHomunCards();
       renderPetSkills();
       syncInputs();
@@ -2999,7 +3005,6 @@
         addToggle("🤝 Reconhecer Homúnculo como amigo", "Evita conflito de KS quando joga em grupo.", "AssumeHomun", 1, 0);
       } else if (pet.id === "merc_archer") {
         addToggle("🏹 Rapidez com Arco automática", "Mantém velocidade de ataque alta durante o combate.", "UseOffensiveBuff", 3, 0);
-        addToggle("💨 Empurrar inimigos próximos", "Usa Flecha Repulsora / Armadilha quando monstros encostarem.", "UseAutoPushback", 1, 0);
         addToggle("🌧️ Chuva de Flechas / Tiro em área", "Usa habilidades de área quando houver grupos de monstros.", "AutoMobMode", 2, 0);
         addToggle("✨ Magnificat automático (Arqueiro Nv. 4)", "Mantém regeneração de SP dobrada quando disponível.", "UseAutoMag", 3, 0);
         addToggle("🤝 Reconhecer meu Homúnculo como amigo", "Evita conflito de KS quando usa Homúnculo + Mercenário juntos.", "AssumeHomun", 1, 0);
@@ -3104,24 +3109,76 @@
 
     function updateSummaryAndPreview() {
       const pet = getPet();
+      const isMerc = isMercSelected();
+      const isPassiveSpirit = (pet.id === "spirit_priest" || pet.id === "spirit_crusader");
       const cfgName = getConfigFilename();
       const tacName = getTacticsFilename();
-      const ksText = state.AllowKS === 2 ? "KS Liberado Total" : (state.AllowKS === 1 ? "KS em Mobs Comuns" : "Proteção Anti-KS");
+
+      // Oculta opções irrelevantes para Mercenários/Espíritos (não têm lealdade / não podem ser alvo nem morrer)
+      // e opções puramente ofensivas nos Espíritos passivos (Sacerdote e Templário)
+      const toggleHide = (elId, hide) => {
+        const el = document.getElementById(elId);
+        if (el) el.classList.toggle("hidden", Boolean(hide));
+      };
+      toggleHide("survivalToggleCard", isMerc);
+      if (isMerc) toggleHide("survivalRangeBox", true);
+      toggleHide("danceToggleCard", isMerc);
+      toggleHide("berserkToggleCard", isMerc);
+      toggleHide("spScaleToggleCard", isMerc);
+      toggleHide("advAggroHpBox", isMerc);
+      toggleHide("advSpMidBox", isMerc);
+      toggleHide("advKiteCard", isMerc);
+
+      // Opções exclusivamente de combate: ocultas nos Espíritos passivos (Sacerdote / Templário)
+      toggleHide("ksBlock", isPassiveSpirit);
+      toggleHide("radiusBlock", isPassiveSpirit);
+      toggleHide("pvpBlock", isPassiveSpirit);
+      toggleHide("defendOwnerCard", isPassiveSpirit);
+      toggleHide("assistOwnerCard", isPassiveSpirit);
+      toggleHide("useAttackSkillCard", isPassiveSpirit);
+      toggleHide("defendStandbyCard", isPassiveSpirit);
+      toggleHide("bossModeCard", isPassiveSpirit);
+      toggleHide("advSkillModeBox", isPassiveSpirit);
+
+      const behHeading = document.getElementById("behaviorHeading");
+      if (behHeading) {
+        behHeading.textContent = isMerc ? "🎮 Comportamento Geral" : "🎮 Comportamento Geral e Sobrevivência";
+      }
+      const useAtkDesc = document.getElementById("useAttackSkillDesc");
+      if (useAtkDesc) {
+        useAtkDesc.textContent = isMerc
+          ? "Permite que o mercenário/espírito use suas habilidades ofensivas automaticamente."
+          : "Permite que o homúnculo use suas magias e golpes especiais sozinho.";
+      }
+      const defStandbyDesc = document.getElementById("defendStandbyDesc");
+      if (defStandbyDesc) {
+        defStandbyDesc.innerHTML = isMerc
+          ? "Mesmo em Standby (<code>Ctrl+T</code>), defende você se algum monstro atacar."
+          : "Mesmo em Standby (<code>Alt+T</code>), defende você se algum monstro atacar.";
+      }
+      const advTelPath = document.getElementById("advTelemetryPath");
+      if (advTelPath) {
+        advTelPath.textContent = isMerc
+          ? "AI\\USER_AI\\data\\AureumStats_M.txt"
+          : "AI\\USER_AI\\data\\AureumStats_H.txt";
+      }
+
+      const ksText = isPassiveSpirit
+        ? "Modo Suporte Passivo"
+        : (state.AllowKS === 2 ? "KS Liberado Total" : (state.AllowKS === 1 ? "KS em Mobs Comuns" : "Proteção Anti-KS"));
       const mvpText = state.AvoidMVPMode === 1 ? " • 🥶 Congela ao ver MVP" : (state.AvoidMVPMode === 2 ? " • 🚫 Ignora MVPs" : "");
-      const defFirstText = state.DefendOwnerFirst ? " • 🎯 Auto-Defesa" : "";
-      const assistText = state.AssistOwnerMode ? " • 🤝 Guarda-Costas" : "";
-      const survText = Number(state.SurvivalRetreatHP || 0) > 0 ? ` • ❤️ Recua ≤${state.SurvivalRetreatHP}% / Volta ${state.SurvivalResumeHP || 55}%` : "";
-      const danceCard = document.getElementById("danceToggleCard");
-      if (danceCard) danceCard.classList.toggle("hidden", isMercSelected());
-      const danceText = (!isMercSelected() && state.UseDanceAttack) ? " • 💃 Dance Attack" : "";
+      const defFirstText = (!isPassiveSpirit && state.DefendOwnerFirst) ? " • 🎯 Auto-Defesa" : "";
+      const assistText = (!isPassiveSpirit && state.AssistOwnerMode) ? " • 🤝 Guarda-Costas" : "";
+      const survText = (!isMerc && Number(state.SurvivalRetreatHP || 0) > 0) ? ` • ❤️ Recua ≤${state.SurvivalRetreatHP}% / Volta ${state.SurvivalResumeHP || 55}%` : "";
+      const danceText = (!isMerc && state.UseDanceAttack) ? " • 💃 Dance Attack" : "";
       const pvpVal = Number(state.PVPmode || 0);
-      const pvpText = pvpVal === 2 ? " • 🏴 PvP Agressivo" : (pvpVal === 1 ? " • 🛡️ PvP Defesa" : "");
+      const pvpText = (!isPassiveSpirit && pvpVal === 2) ? " • 🏴 PvP Agressivo" : ((!isPassiveSpirit && pvpVal === 1) ? " • 🛡️ PvP Defesa" : "");
       const eraLabel = pet.era === "classic"
         ? "Transclasse"
         : (pet.era === "merc"
           ? (pet.subgroup === "spirit" ? "Espírito do Espiritualista" : "Mercenário Clássico")
           : "Homúnculo S");
-      const cmd = isMercSelected() ? "/merai" : "/hoai";
+      const cmd = isMerc ? "/merai" : "/hoai";
 
       document.getElementById("summaryTitle").textContent = `Configurado para: ${pet.name} (${eraLabel})`;
       document.getElementById("summarySub").textContent = `${ksText}${mvpText}${defFirstText}${assistText}${survText}${danceText}${pvpText} • Gera ${cfgName} + ${tacName} (${cmd})`;
@@ -3167,8 +3224,8 @@
       if (howCfg) howCfg.textContent = cfgName;
       if (howTac) howTac.textContent = tacName;
       if (howCmd) {
-        howCmd.innerHTML = isMercSelected()
-          ? "No jogo, digite <code>/merai</code> e <strong>troque de mapa</strong> (ou invoque o Mercenário novamente; <code>Ctrl+T</code> alterna descanso)."
+        howCmd.innerHTML = isMerc
+          ? "No jogo, digite <code>/merai</code> e <strong>troque de mapa</strong> (ou invoque o Mercenário/Espírito novamente; <code>Ctrl+T</code> alterna descanso)."
           : "No jogo, digite <code>/hoai</code> e <strong>troque de mapa</strong> (ou vaporize e invoque o homúnculo novamente; <code>Alt+T</code> alterna descanso).";
       }
 
@@ -3884,7 +3941,7 @@
         const hasDir = Boolean(nativeInfo.dir);
         const installed = Boolean(nativeInfo.installed);
         const engineOutdated = Boolean(nativeInfo.engineOutdated);
-        const appVer = nativeInfo.version || "3.1.1";
+        const appVer = nativeInfo.version || "3.1.2";
         const azzyOk = Boolean(nativeInfo.azzyOk);
         const missing = Array.isArray(nativeInfo.missingBase) ? nativeInfo.missingBase : [];
         const missingMerc = Array.isArray(nativeInfo.missingMercBase) ? nativeInfo.missingMercBase : [];

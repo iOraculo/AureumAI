@@ -14,8 +14,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("AureumAI")]
 [assembly: AssemblyDescription("AureumAI — Instalador e Configurador Oficial para Ragnarok Online (PT-BR)")]
 [assembly: AssemblyProduct("AureumAI")]
-[assembly: AssemblyVersion("3.1.1.0")]
-[assembly: AssemblyFileVersion("3.1.1.0")]
+[assembly: AssemblyVersion("3.1.2.0")]
+[assembly: AssemblyFileVersion("3.1.2.0")]
 
 namespace AureumAI
 {
@@ -51,7 +51,7 @@ namespace AureumAI
     internal sealed class AureumApp : ApplicationContext
     {
         private const int PreferredPort = 47891;
-        private const string AppVersion = "3.1.1";
+        private const string AppVersion = "3.1.2";
 
         private static readonly UTF8Encoding Utf8NoBom = new UTF8Encoding(false);
         private static readonly string[] AllowedLuaFiles = new string[]

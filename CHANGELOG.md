@@ -4,6 +4,19 @@ Todas as implementações, melhorias e correções relevantes do **AureumAI** or
 
 ---
 
+## [v3.1.2] — 2026-11-29
+### Corrigido — Self-Buffs / Buffs de Grupo (`Magnificat`, `Caminho do Vento` e demais buffs `/merai`)
+- **🧠 Novo Agendador com Confirmação Real (`AureumCastSmartBuff` + `AureumCheckPendingBuffs`) ([USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:
+  - Identificado o padrão pelo qual buffs direcionados ao dono (`Bênção` e `Agi`) funcionavam enquanto self-buffs (`Magnificat`, `Caminho do Vento`, `Bloqueio`, `Escudo Refletor`, `Aura Sagrada`, `Rapidez`, `Aparar Golpe`) falhavam:
+    1. **Colisão de Pós-Conjuração (ACD)**: `Aumentar Agilidade` Nv.10 tem `1.0s` de ACD, mas o motor tentava lançar `Magnificat` `500ms` depois (durante o ACD) e já travava o timer em `60s`. Agora cada buff aplica seu ACD real (`1300ms` pós-Agi, `1500ms` pós-Magnificat/Santuário, `700ms` pós-Bênção).
+    2. **Trava Prematura de Recarga (60s–240s)**: anteriormente o timer longo (`60s`/`240s`) era gravado no momento da tentativa sem confirmar se o SP caiu ou a conjuração iniciou. Agora a recarga longa só é gravada **após confirmação real** de queda de SP ou `MOTION_CASTING`/`MOTION_SKILL`!
+    3. **Alvo Untargetable (`myid`) & Níveis**: para todos os self/party buffs, se a primeira tentativa não confirmar em ~0.5–1.4s, o motor sonda automaticamente **`myid → dono → 0`**, IDs **jogador ↔ mercenário `82xx`** (`PR_MAGNIFICAT 74 ↔ MER_MAGNIFICAT 8208`) e níveis **`10 → 5 → 3 → 1`** em ~1s até travar no combo aceito pelo servidor.
+- **🧹 Painel de Mercenários & Espíritos Limpo e Focado ([docs/index.html](docs/index.html))**:
+  - Como Mercenários/Espíritos não têm lealdade e Espíritos não podem ser alvo/mortos, foram ocultadas automaticamente na aba `/merai` todas as opções inúteis: **Proteção de Lealdade (recuar por HP)**, **Modo Fúria quando cercado**, **Economizar SP (exclusivo Homúnculo)**, **Dance Attack**, **AggroHP**, **Kiting** e **Empurrar inimigos** — além de ocultar controles puramente ofensivos (KS, Raio de Caça, PvP, Auto-Defesa, Guarda-Costas, Modo Boss) nos Espíritos passivos (**Sacerdote** e **Templário**) e ajustar textos para `Ctrl+T` e `AureumStats_M.txt`.
+- **✅ Teste 31 ([tests/run_tests.lua](tests/run_tests.lua))**: valida ACD `Agi → Magnificat`, sondagem `74/myid → 8208/myid → 74/owner` e `Caminho do Vento` `myid → owner` com confirmação de 240s apenas após consumo de SP (**140/140 testes passando**).
+
+---
+
 ## [v3.1.1] — 2026-11-29
 ### Corrigido — Skills Automáticas de Mercenários & Espíritos (`/merai`)
 - **🔧 Correção de `IsHomun()` em Clientes Ragexe Modernos ([USER_AI/M_Extra.lua](USER_AI/M_Extra.lua), [USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:

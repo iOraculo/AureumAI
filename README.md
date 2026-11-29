@@ -1,14 +1,14 @@
 # ✨ AureumAI — IA Completa, Otimizada e em PT-BR para Ragnarok Online
 
-![Versão](https://img.shields.io/badge/versão-v3.1.1-d8a547?style=flat-square)
+![Versão](https://img.shields.io/badge/versão-v3.1.2-d8a547?style=flat-square)
 ![Windows App](https://img.shields.io/badge/Windows-AureumAI.exe%20(Zero--CMD)-201d27?style=flat-square)
 ![Lua](https://img.shields.io/badge/Lua-5.0%20%26%205.1-38bdf8?style=flat-square)
-![Testes](https://img.shields.io/badge/testes-138%2F138%20passando-22c55e?style=flat-square)
+![Testes](https://img.shields.io/badge/testes-140%2F140%20passando-22c55e?style=flat-square)
 ![Idioma](https://img.shields.io/badge/idioma-PT--BR-c69a5c?style=flat-square)
 
 O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em português (PT-BR) e pronta para **Homúnculos Transclasse**, **Espíritos do Espiritualista (`/merai` — Rebalance Taekwon)**, **Mercenários / Assistentes (`/merai`)** e **Homúnculos S** no Ragnarok Online — com suporte nativo às **habilidades reformuladas do AureumRO** (Bioexplosão 9×9, S.B.R.44 5400%, Cura da Lif 1s e os **5 Espíritos de Invocação do Espiritualista**), **Prioridade para Monstros das Placas (Éden AureumRO)**, **PvP Facções em 3 modos (`@pk`)**, **Auto-Defesa Prioritária**, banco de busca com **518 monstros até o Episódio 13.3 — El Dicastes**, compatibilidade total com servidores **rAthena / Hercules** e clientes rodando **Lua 5.0** ou **Lua 5.1**.
 
-> **Novidade v3.1.1:** Correção definitiva do disparo automático de habilidades de **Mercenários Clássicos e Espíritos do Espiritualista (`/merai`)** — corrige `IsHomun` em clientes modernos (`V_HOMUNTYPE == 0`), motor próprio `AureumMercClass` quando `GetMerType() == 0`, sondagem adaptativa de ID/nível (`82xx` ↔ jogador), proteção contra `Attack()` sobrescrever pacotes de skill, correção do `AutoDetectPlant` em monstros parados e atualização automática de motor desatualizado ao salvar!
+> **Novidade v3.1.2:** Confirmação real de **self-buffs / buffs de grupo** (`Magnificat`, `Caminho do Vento`, `Bloqueio`, `Escudo Refletor`, `Aura Sagrada`, `Rapidez`, `Aparar Golpe`) com ACDs reais (corrigindo colisão de `Agi → Magnificat`), sondagem automática de alvo (`myid → dono → 0`) para espíritos untargetable e nível (`10 → 5 → 3 → 1`), além da **limpeza do painel de Mercenários & Espíritos** (removendo opções inúteis de morte/HP/lealdade/kiting/berserk/SP-scale e controles ofensivos nos espíritos passivos)!
 
 ---
 
@@ -70,7 +70,7 @@ O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em portugu
 
 > **Pré-requisito:** tenha a base do **AzzyAI 1.56** (`AI.lua`, `Const_.lua`, `AzzyUtil.lua`, `Defaults.lua`, `H_SkillList.lua`) instalada em `<Pasta do RO>\AI\USER_AI\`.
 
-1. Baixe **`AureumAI-v3.1.1.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia a pasta `AureumAI`.
+1. Baixe **`AureumAI-v3.1.2.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia a pasta `AureumAI`.
 2. Dê um duplo clique em **`AureumAI.exe`** (ícone dourado temático — nenhuma tela preta de CMD!).
 3. Na página que abrir no navegador:
    - Clique em **📂 Selecionar Pasta do Jogo** (ou clique em uma pasta do AureumRO detectada automaticamente).
