@@ -1326,6 +1326,104 @@ verificar("DefendOwnerFirst=1: prioriza imediatamente o monstro que está batend
 DefendOwnerFirst = 0
 actors_db = saved_actors_26
 
+-- Teste 29: Espíritos de Invocação do Espiritualista (AureumRO — Rebalance Taekwon, /merai)
+local SP_OWNER, SP_UNIT, SP_MOB = 2000090, 110009001, 110009010
+local saved_actors_29 = actors_db
+actors_db = {}
+dofile("USER_AI/M_Config.lua")
+dofile("USER_AI/M_Tactics.lua")
+AllowKS = 2
+OwnerPosX, OwnerPosY = {0,0,0,0,0,0,0,0,0,0}, {0,0,0,0,0,0,0,0,0,0}
+actors_db[SP_OWNER] = {x=100, y=100, motion=MOTION_STAND, hp=5000, maxhp=10000, sp=1000, maxsp=1000, homunType=4049, isMonster=0}
+actors_db[SP_UNIT]  = {owner=SP_OWNER, x=101, y=100, motion=MOTION_STAND, range=1, hp=18000, maxhp=18000, sp=1000, maxsp=1000, merType=99, isMonster=0}
+actors_db[SP_MOB]   = {x=103, y=100, motion=MOTION_ATTACK, hp=8000, maxhp=8000, homunType=1023, target=SP_OWNER, isMonster=1}
+
+-- 29a) Espírito do Cavaleiro (1): usa Provocar em mob atacando o dono e depois Brandir Lança (Nv.10)
+AureumSpiritType = 1; SuperPassive = 0; UseAttackSkill = 1; UseSkillOnly = -1; DefendOwnerFirst = 1
+SpiritKnightProvoke = 1; SpiritKnightBrandish = 1
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0; AutoSkillTimeout = 0; tick = 240000
+actions = {}
+AI(SP_UNIT)
+local cavProvocou = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == SM_PROVOKE and a[5] == SP_MOB then cavProvocou = true end
+end
+-- Próximo tick (mob já provocado -> Brandir Lança em alcance 2)
+tick = 241200; AutoSkillTimeout = 0
+actions = {}
+AI(SP_UNIT)
+local cavBrandiu = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == KN_BRANDISHSPEAR and a[5] == SP_MOB then cavBrandiu = true end
+end
+verificar("Espírito do Cavaleiro (AureumRO): usa Provocar no mob batendo no dono e Brandir Lança (Nv.10)",
+	cavProvocou and cavBrandiu)
+
+-- 29b) Espírito do Templário (2): Guardião passivo (não ataca) e conjura Redenção no dono
+AureumSpiritType = 2; SuperPassive = 1; UseAttackSkill = 0; SpiritCrusDevotion = 1
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0; AutoSkillTimeout = 0; tick = 243000
+actions = {}
+AI(SP_UNIT)
+local tempRedencao, tempAtacou = false, false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == CR_DEVOTION and a[5] == SP_OWNER then tempRedencao = true end
+	if a[1] == "Attack" then tempAtacou = true end
+end
+verificar("Espírito do Templário (AureumRO): conjura Redenção no dono e não ataca monstros",
+	tempRedencao and not tempAtacou)
+
+-- 29c) Espírito do Bruxo (3): conjura magia AoE (Nevasca) à distância (5 células) sem dar ataque básico
+actors_db[SP_MOB].x = 106; actors_db[SP_MOB].y = 100
+AureumSpiritType = 3; SuperPassive = 0; UseAttackSkill = 1; UseSkillOnly = 1
+SpiritWizStormGust = 1; SpiritWizMeteor = 1; SpiritWizPriority = 1
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0; AutoSkillTimeout = 0; tick = 245000
+actions = {}
+AI(SP_UNIT)
+local bruxoAoE, bruxoMelee = false, false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillGround" and a[4] == WZ_STORMGUST then bruxoAoE = true end
+	if a[1] == "Attack" then bruxoMelee = true end
+end
+verificar("Espírito do Bruxo (AureumRO): dispara Nevasca AoE à distância sem ataque básico",
+	bruxoAoE and not bruxoMelee)
+
+-- 29d) Espírito do Sacerdote (4): cura o dono (HP 50% < 80%) com Curar Nv.10 sem atacar monstros
+actors_db[SP_OWNER].hp = 5000
+AureumSpiritType = 4; SuperPassive = 1; UseAttackSkill = 0; HealOwnerHP = 80; SpiritPriestHeal = 1
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0; AutoSkillTimeout = 0; tick = 247000
+actions = {}
+AI(SP_UNIT)
+local sacCurou, sacAtacou = false, false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == AL_HEAL and a[5] == SP_OWNER then sacCurou = true end
+	if a[1] == "Attack" then sacAtacou = true end
+end
+verificar("Espírito do Sacerdote (AureumRO): cura dono (<80% HP) automaticamente sem atacar monstros",
+	sacCurou and not sacAtacou)
+
+-- 29e) Espírito do Caçador (5): ativa Caminho do Vento (tick 1) e dispara Rajada de Flechas à distância (tick 2)
+AureumSpiritType = 5; SuperPassive = 0; UseAttackSkill = 1; UseSkillOnly = -1
+SpiritHunterWindWalk = 1; SpiritHunterDoubleStrafe = 1
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0; AutoSkillTimeout = 0; tick = 249000
+actions = {}
+AI(SP_UNIT)
+local cacVento = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == SN_WINDWALK and a[5] == SP_UNIT then cacVento = true end
+end
+tick = 249600
+actions = {}
+AI(SP_UNIT)
+local cacRajada = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == AC_DOUBLE and a[5] == SP_MOB then cacRajada = true end
+end
+verificar("Espírito do Caçador (AureumRO): ativa Caminho do Vento e dispara Rajada de Flechas à distância",
+	cacVento and cacRajada)
+
+AureumSpiritType = 0; SuperPassive = 0
+actors_db = saved_actors_29
+
 -- ==================================================================
 -- 4. Validação de Presets, Pacotes Modulares de Táticas e Assistente
 -- ==================================================================

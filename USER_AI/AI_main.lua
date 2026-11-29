@@ -39,9 +39,31 @@ BossTargetID                = 0
 SurvivalMode                = 0
 AureumBioExpTimeout         = 0
 AureumSBR44Timeout          = 0
+AureumSpiritAtkTimeout      = 0
+AureumSpiritWizIndex        = 0
+AureumSpiritTimers          = {}
+AureumSpiritProvokeUntil    = {}
 
 if HVAN_EXPLOSION == nil then HVAN_EXPLOSION = 8016 end
 if HFLI_SBR44 == nil then HFLI_SBR44 = 8012 end
+-- IDs padrão das habilidades dos 5 Espíritos de Invocação do Espiritualista (AureumRO)
+if SM_PROVOKE == nil then SM_PROVOKE = 6 end
+if AL_HEAL == nil then AL_HEAL = 28 end
+if AL_INCAGI == nil then AL_INCAGI = 29 end
+if AL_BLESSING == nil then AL_BLESSING = 34 end
+if AC_DOUBLE == nil then AC_DOUBLE = 46 end
+if KN_BRANDISHSPEAR == nil then KN_BRANDISHSPEAR = 57 end
+if AL_SANCTUARY == nil then AL_SANCTUARY = 70 end
+if PR_MAGNIFICAT == nil then PR_MAGNIFICAT = 74 end
+if WZ_METEOR == nil then WZ_METEOR = 83 end
+if WZ_VERMILION == nil then WZ_VERMILION = 85 end
+if WZ_STORMGUST == nil then WZ_STORMGUST = 89 end
+if WZ_HEAVENDRIVE == nil then WZ_HEAVENDRIVE = 91 end
+if CR_AUTOGUARD == nil then CR_AUTOGUARD = 249 end
+if CR_REFLECTSHIELD == nil then CR_REFLECTSHIELD = 252 end
+if CR_DEVOTION == nil then CR_DEVOTION = 255 end
+if CR_DEFENDER == nil then CR_DEFENDER = 257 end
+if SN_WINDWALK == nil then SN_WINDWALK = 383 end
 
 ResCmdList			= List.new()
 -- Variáveis globais principais são inicializadas em Const_.lua
@@ -120,10 +142,286 @@ local function IsPriorityMobTarget(id)
 	return 0
 end
 
+-- =====================================================================
+-- Espíritos de Invocação do Espiritualista (AureumRO — Rebalance Taekwon)
+-- 1 = Cavaleiro | 2 = Templário | 3 = Bruxo | 4 = Sacerdote | 5 = Caçador
+-- =====================================================================
+local function TryAureumSpiritCombat(myid, enemy)
+	if IsHomun(myid) ~= 0 or AureumSpiritType == nil or AureumSpiritType <= 0 then
+		return 0
+	end
+	if UseAttackSkill ~= 1 or enemy == nil or enemy == 0 then
+		return 0
+	end
+	if GetV(V_MOTION, enemy) == MOTION_DEAD then
+		return 0
+	end
+	if IsMonster(enemy) ~= 1 and IsPlayerActor(enemy) ~= 1 then
+		return 0
+	end
+	if GetTact(TACT_SKILL, enemy) == SKILL_NEVER then
+		return 0
+	end
+	if AvoidMVPMode >= 1 and GetTact(TACT_BASIC, enemy) == TACT_ATTACK_TOP then
+		return 0
+	end
+	local now = GetTick()
+	if now < AutoSkillTimeout or now < AureumSpiritAtkTimeout then
+		return 0
+	end
+	local dist = GetDistanceA(myid, enemy)
+	if dist == -1 then
+		return 0
+	end
+	local curSP = GetV(V_SP, myid) or 0
+	local delay = SpiritSkillDelay or 1500
+
+	-- 1) Espírito do Cavaleiro: Provocar (puxa aggro do dono/MVP) + Brandir Lança (Nv. 10)
+	if AureumSpiritType == 1 then
+		local owner = GetV(V_OWNER, myid)
+		if SpiritKnightProvoke == 1 and IsPlayerActor(enemy) == 0 and dist <= 9 and curSP >= 12 then
+			local targetOfEnemy = GetV(V_TARGET, enemy)
+			local needProvoke = (targetOfEnemy == owner or IsPriorityMobTarget(enemy) == 1)
+			local nextProvoke = AureumSpiritProvokeUntil[enemy] or 0
+			if needProvoke and now >= nextProvoke then
+				SkillObject(myid, 10, SM_PROVOKE, enemy)
+				AureumSpiritProvokeUntil[enemy] = now + 4500
+				AureumSpiritAtkTimeout = now + 600
+				AutoSkillTimeout = now + (AutoSkillDelay or 350)
+				AutoSkillCastTimeout = AutoSkillTimeout
+				TraceAI("AureumRO Espírito do Cavaleiro: Provocar em "..enemy)
+				return 1
+			end
+		end
+		if SpiritKnightBrandish == 1 and dist <= 3 and curSP >= 12 then
+			local bTarget = enemy
+			if GetBestBrandishTarget ~= nil then
+				local cand = GetBestBrandishTarget(enemy)
+				if cand ~= nil and cand ~= 0 then
+					bTarget = cand
+				end
+			end
+			SkillObject(myid, 10, KN_BRANDISHSPEAR, bTarget)
+			AureumSpiritAtkTimeout = now + delay
+			AutoSkillTimeout = now + (AutoSkillDelay or 400)
+			AutoSkillCastTimeout = AutoSkillTimeout
+			TraceAI("AureumRO Espírito do Cavaleiro: Brandir Lança (Nv.10) em "..bTarget)
+			return 1
+		end
+		return 0
+	end
+
+	-- 3) Espírito do Bruxo: Magias de área (+50% dano final, sem ataque básico)
+	--    Nevasca (89), Chuva de Meteoros (83), Ira de Thor (85), Fúria da Terra (91)
+	if AureumSpiritType == 3 then
+		if dist > 9 or curSP < 30 then
+			return 0
+		end
+		local list = {}
+		local count = 0
+		local function addWizSpell(enabled, skillId, lvl, minSp)
+			if enabled == 1 and curSP >= minSp then
+				count = count + 1
+				list[count] = {skillId, lvl}
+			end
+		end
+		local prio = SpiritWizPriority or 0
+		if prio == 1 then
+			addWizSpell(SpiritWizStormGust, WZ_STORMGUST, 10, 78)
+			addWizSpell(SpiritWizMeteor, WZ_METEOR, 10, 60)
+			addWizSpell(SpiritWizVermilion, WZ_VERMILION, 10, 60)
+			addWizSpell(SpiritWizHeavenDrive, WZ_HEAVENDRIVE, 5, 44)
+		elseif prio == 2 then
+			addWizSpell(SpiritWizMeteor, WZ_METEOR, 10, 60)
+			addWizSpell(SpiritWizStormGust, WZ_STORMGUST, 10, 78)
+			addWizSpell(SpiritWizVermilion, WZ_VERMILION, 10, 60)
+			addWizSpell(SpiritWizHeavenDrive, WZ_HEAVENDRIVE, 5, 44)
+		elseif prio == 3 then
+			addWizSpell(SpiritWizVermilion, WZ_VERMILION, 10, 60)
+			addWizSpell(SpiritWizStormGust, WZ_STORMGUST, 10, 78)
+			addWizSpell(SpiritWizMeteor, WZ_METEOR, 10, 60)
+			addWizSpell(SpiritWizHeavenDrive, WZ_HEAVENDRIVE, 5, 44)
+		elseif prio == 4 then
+			addWizSpell(SpiritWizHeavenDrive, WZ_HEAVENDRIVE, 5, 44)
+			addWizSpell(SpiritWizStormGust, WZ_STORMGUST, 10, 78)
+			addWizSpell(SpiritWizMeteor, WZ_METEOR, 10, 60)
+			addWizSpell(SpiritWizVermilion, WZ_VERMILION, 10, 60)
+		else
+			-- Rotação equilibrada entre todas as magias ligadas
+			addWizSpell(SpiritWizStormGust, WZ_STORMGUST, 10, 78)
+			addWizSpell(SpiritWizMeteor, WZ_METEOR, 10, 60)
+			addWizSpell(SpiritWizVermilion, WZ_VERMILION, 10, 60)
+			addWizSpell(SpiritWizHeavenDrive, WZ_HEAVENDRIVE, 5, 44)
+		end
+		if count == 0 then
+			return 0
+		end
+		local chosen
+		if prio >= 1 and prio <= 4 then
+			chosen = list[1]
+		else
+			AureumSpiritWizIndex = AureumSpiritWizIndex + 1
+			if AureumSpiritWizIndex > count then
+				AureumSpiritWizIndex = 1
+			end
+			chosen = list[AureumSpiritWizIndex]
+		end
+		local gx, gy = GetV(V_POSITION, enemy)
+		if AoEMaximizeTargets == 1 and GetBestAoECoord ~= nil then
+			local bx, by = GetBestAoECoord(myid, 9, 4)
+			if bx ~= nil and by ~= nil and bx > 0 and by > 0 then
+				gx, gy = bx, by
+			end
+		end
+		if gx == nil or gx <= 0 then
+			return 0
+		end
+		SkillGround(myid, chosen[2], chosen[1], gx, gy)
+		AureumSpiritAtkTimeout = now + (SpiritSkillDelay or 1800)
+		AutoSkillTimeout = now + (AutoSkillDelay or 400)
+		AutoSkillCastTimeout = AutoSkillTimeout
+		TraceAI("AureumRO Espírito do Bruxo: magia "..chosen[1].." Nv."..chosen[2].." em ("..gx..","..gy..")")
+		return 1
+	end
+
+	-- 5) Espírito do Caçador: Rajada de Flechas (Nv. 10) à distância
+	if AureumSpiritType == 5 then
+		if SpiritHunterDoubleStrafe == 1 and dist <= 9 and curSP >= 12 then
+			SkillObject(myid, 10, AC_DOUBLE, enemy)
+			AureumSpiritAtkTimeout = now + delay
+			AutoSkillTimeout = now + (AutoSkillDelay or 350)
+			AutoSkillCastTimeout = AutoSkillTimeout
+			TraceAI("AureumRO Espírito do Caçador: Rajada de Flechas (Nv.10) em "..enemy)
+			return 1
+		end
+		return 0
+	end
+
+	return 0
+end
+
+local function DoAureumSpiritSupport(myid, buffmode)
+	if IsHomun(myid) ~= 0 or AureumSpiritType == nil or AureumSpiritType <= 0 then
+		return 0
+	end
+	local now = GetTick()
+	if now < AutoSkillTimeout then
+		return 0
+	end
+	local owner = GetV(V_OWNER, myid)
+	local curSP = GetV(V_SP, myid) or 0
+	local distOwner = GetDistanceA(myid, owner)
+
+	-- 2) Espírito do Templário (Guardião): Redenção, Bloqueio, Escudo Refletor, Aura Sagrada
+	if AureumSpiritType == 2 then
+		if SpiritCrusDevotion == 1 and curSP >= 25 and distOwner ~= -1 and distOwner <= 9 and now >= (AureumSpiritTimers["devotion"] or 0) then
+			SkillObject(myid, 5, CR_DEVOTION, owner)
+			AureumSpiritTimers["devotion"] = now + 45000
+			AutoSkillTimeout = now + 600
+			AutoSkillCastTimeout = AutoSkillTimeout
+			TraceAI("AureumRO Espírito do Templário: Redenção no dono")
+			return 1
+		end
+		if SpiritCrusAutoGuard == 1 and curSP >= 30 and now >= (AureumSpiritTimers["autoguard"] or 0) then
+			SkillObject(myid, 10, CR_AUTOGUARD, myid)
+			AureumSpiritTimers["autoguard"] = now + 240000
+			AutoSkillTimeout = now + 500
+			AutoSkillCastTimeout = AutoSkillTimeout
+			TraceAI("AureumRO Espírito do Templário: Bloqueio ativado")
+			return 1
+		end
+		if SpiritCrusReflect == 1 and curSP >= 50 and now >= (AureumSpiritTimers["reflect"] or 0) then
+			SkillObject(myid, 10, CR_REFLECTSHIELD, myid)
+			AureumSpiritTimers["reflect"] = now + 240000
+			AutoSkillTimeout = now + 500
+			AutoSkillCastTimeout = AutoSkillTimeout
+			TraceAI("AureumRO Espírito do Templário: Escudo Refletor ativado")
+			return 1
+		end
+		if SpiritCrusDefender == 1 and curSP >= 30 and now >= (AureumSpiritTimers["defender"] or 0) then
+			SkillObject(myid, 5, CR_DEFENDER, myid)
+			AureumSpiritTimers["defender"] = now + 160000
+			AutoSkillTimeout = now + 500
+			AutoSkillCastTimeout = AutoSkillTimeout
+			TraceAI("AureumRO Espírito do Templário: Aura Sagrada ativada")
+			return 1
+		end
+		return 0
+	end
+
+	-- 4) Espírito do Sacerdote (Suporte): Curar (2x <80%), Santuário, Bênção, Agi, Magnificat
+	if AureumSpiritType == 4 then
+		local ownerHP = HPPercent(owner)
+		local healThresh = HealOwnerHP or 80
+		if SpiritPriestHeal == 1 and ownerHP < healThresh and curSP >= 40 and distOwner ~= -1 and distOwner <= 9 and now >= (AureumSpiritTimers["heal"] or 0) then
+			SkillObject(myid, 10, AL_HEAL, owner)
+			AureumSpiritTimers["heal"] = now + 1000
+			AutoSkillTimeout = now + 500
+			AutoSkillCastTimeout = AutoSkillTimeout
+			TraceAI("AureumRO Espírito do Sacerdote: Curar (Nv.10) no dono (HP "..ownerHP.."%)")
+			return 1
+		end
+		local sancThresh = SpiritSanctuaryHP or 65
+		if SpiritPriestSanctuary == 1 and (ownerHP < sancThresh or GetAggroCount(owner) >= 2) and curSP >= 33 and distOwner ~= -1 and distOwner <= 9 and now >= (AureumSpiritTimers["sanctuary"] or 0) then
+			local ox, oy = GetV(V_POSITION, owner)
+			if ox ~= nil and ox > 0 then
+				SkillGround(myid, 7, AL_SANCTUARY, ox, oy)
+				AureumSpiritTimers["sanctuary"] = now + 15000
+				AutoSkillTimeout = now + 800
+				AutoSkillCastTimeout = AutoSkillTimeout
+				TraceAI("AureumRO Espírito do Sacerdote: Santuário aos pés do dono")
+				return 1
+			end
+		end
+		if SpiritPriestBlessing == 1 and curSP >= 64 and distOwner ~= -1 and distOwner <= 9 and now >= (AureumSpiritTimers["blessing"] or 0) then
+			SkillObject(myid, 10, AL_BLESSING, owner)
+			AureumSpiritTimers["blessing"] = now + 180000
+			AutoSkillTimeout = now + 500
+			AutoSkillCastTimeout = AutoSkillTimeout
+			TraceAI("AureumRO Espírito do Sacerdote: Bênção no dono")
+			return 1
+		end
+		if SpiritPriestIncAgi == 1 and curSP >= 45 and distOwner ~= -1 and distOwner <= 9 and now >= (AureumSpiritTimers["incagi"] or 0) then
+			SkillObject(myid, 10, AL_INCAGI, owner)
+			AureumSpiritTimers["incagi"] = now + 180000
+			AutoSkillTimeout = now + 500
+			AutoSkillCastTimeout = AutoSkillTimeout
+			TraceAI("AureumRO Espírito do Sacerdote: Aumentar Agilidade no dono")
+			return 1
+		end
+		if SpiritPriestMagnificat == 1 and curSP >= 40 and now >= (AureumSpiritTimers["magnificat"] or 0) then
+			SkillObject(myid, 5, PR_MAGNIFICAT, myid)
+			AureumSpiritTimers["magnificat"] = now + 60000
+			AutoSkillTimeout = now + 600
+			AutoSkillCastTimeout = AutoSkillTimeout
+			TraceAI("AureumRO Espírito do Sacerdote: Magnificat ativado")
+			return 1
+		end
+		return 0
+	end
+
+	-- 5) Espírito do Caçador: Caminho do Vento (SN_WINDWALK)
+	if AureumSpiritType == 5 then
+		if SpiritHunterWindWalk == 1 and curSP >= 100 and now >= (AureumSpiritTimers["windwalk"] or 0) then
+			SkillObject(myid, 10, SN_WINDWALK, myid)
+			AureumSpiritTimers["windwalk"] = now + 240000
+			AutoSkillTimeout = now + 500
+			AutoSkillCastTimeout = AutoSkillTimeout
+			TraceAI("AureumRO Espírito do Caçador: Caminho do Vento ativado")
+			return 1
+		end
+	end
+
+	return 0
+end
+
 -- Prioridade #1 para habilidades reformuladas do AureumRO:
--- * Vanilmirth evoluído (12/16): Bioexplosão (8016, alcance 9, área 9x9, 1500% ATQM, 10s, sem perda de lealdade/morte, reseta ao telar; apenas monstros)
--- * Filir evoluído (11/15): S.B.R.44 (8012, até 5400% ATQ + crítico, 10s, sem perda de lealdade, reseta ao telar; apenas monstros)
+-- * Homúnculos: Vanilmirth Bioexplosão (8016) / Filir S.B.R.44 (8012)
+-- * Assistentes/Espíritos do Espiritualista (/merai): Cavaleiro, Bruxo e Caçador
 local function TryAureumSpecialSkill(myid, enemy)
+	if IsHomun(myid) == 0 and AureumSpiritType ~= nil and AureumSpiritType > 0 then
+		return TryAureumSpiritCombat(myid, enemy)
+	end
 	if IsHomun(myid) ~= 1 or UseAttackSkill ~= 1 or enemy == nil or enemy == 0 then
 		return 0
 	end
@@ -342,9 +640,36 @@ function doInit(myid)
 	if FilirSBR44Cooldown == nil then FilirSBR44Cooldown = 10000 end
 	if AureumSpecialPriorityOnly == nil then AureumSpecialPriorityOnly = 0 end
 	if AureumLifFastHeal == nil then AureumLifFastHeal = 1 end
-	-- Delay de Bioexplosão / S.B.R.44 reseta ao telar / trocar de mapa
+	-- Delay de Bioexplosão / S.B.R.44 e Espíritos do Espiritualista reseta ao telar / trocar de mapa
 	AureumBioExpTimeout = 0
 	AureumSBR44Timeout = 0
+	AureumSpiritAtkTimeout = 0
+	AureumSpiritWizIndex = 0
+	AureumSpiritTimers = {}
+	AureumSpiritProvokeUntil = {}
+	-- Espíritos de Invocação do Espiritualista (AureumRO — Rebalance Taekwon)
+	if AureumSpiritType == nil then AureumSpiritType = 0 end
+	if SpiritSkillDelay == nil then SpiritSkillDelay = 1500 end
+	if SpiritKnightProvoke == nil then SpiritKnightProvoke = 1 end
+	if SpiritKnightBrandish == nil then SpiritKnightBrandish = 1 end
+	if SpiritCrusDevotion == nil then SpiritCrusDevotion = 1 end
+	if SpiritCrusAutoGuard == nil then SpiritCrusAutoGuard = 1 end
+	if SpiritCrusReflect == nil then SpiritCrusReflect = 1 end
+	if SpiritCrusDefender == nil then SpiritCrusDefender = 1 end
+	if SpiritWizStormGust == nil then SpiritWizStormGust = 1 end
+	if SpiritWizMeteor == nil then SpiritWizMeteor = 1 end
+	if SpiritWizVermilion == nil then SpiritWizVermilion = 1 end
+	if SpiritWizHeavenDrive == nil then SpiritWizHeavenDrive = 1 end
+	if SpiritWizPriority == nil then SpiritWizPriority = 0 end
+	if SpiritPriestHeal == nil then SpiritPriestHeal = 1 end
+	if SpiritPriestBlessing == nil then SpiritPriestBlessing = 1 end
+	if SpiritPriestIncAgi == nil then SpiritPriestIncAgi = 1 end
+	if SpiritPriestMagnificat == nil then SpiritPriestMagnificat = 1 end
+	if SpiritPriestSanctuary == nil then SpiritPriestSanctuary = 1 end
+	if SpiritSanctuaryHP == nil then SpiritSanctuaryHP = 65 end
+	if SpiritHunterWindWalk == nil then SpiritHunterWindWalk = 1 end
+	if SpiritHunterDoubleStrafe == nil then SpiritHunterDoubleStrafe = 1 end
+	if HealOwnerHP == nil then HealOwnerHP = 80 end
 	-- Garante transição instantânea de estados (IDLE -> CHASE -> ATTACK no mesmo tick ao telar)
 	if FastChange_I2C == nil or FastChange_I2C == 0 then FastChange_I2C = 1 end
 	if FastChange_C2A == nil or FastChange_C2A == 0 then FastChange_C2A = 1 end
@@ -1141,7 +1466,10 @@ function	OnCHASE_ST ()
 		end
 		return
 	elseif TryAureumSpecialSkill(MyID, MyEnemy) == 1 then
-		-- Prioridade #1 AureumRO (Bioexplosão / S.B.R.44) disparada durante perseguição
+		-- Prioridade #1 AureumRO (Bioexplosão / S.B.R.44 / Espíritos do Espiritualista) disparada durante perseguição
+		if IsHomun(MyID) == 0 and AureumSpiritType == 3 then
+			return
+		end
 	elseif UseSkillOnly == -1 and (now >= AutoSkillTimeout) then
 		local tact_skill,tact_debuff,tact_sp,tact_skillclass=GetTact(TACT_SKILL,MyEnemy),GetTact(TACT_DEBUFF,MyEnemy),GetTact(TACT_SP,MyEnemy),GetTact(TACT_SKILLCLASS,MyEnemy)
 		local skilltouse={-1,0,0}
@@ -2687,6 +3015,11 @@ function DoAutoBuffs(buffmode)
 		end
 	end
 	TraceAI("DoAutoBuffs"..buffmode)
+	if IsHomun(MyID) == 0 and AureumSpiritType ~= nil and AureumSpiritType > 0 then
+		if DoAureumSpiritSupport(MyID, buffmode) == 1 then
+			return
+		end
+	end
 	local owner = GetV(V_OWNER,MyID)
 	local curSP = GetV(V_SP,MyID)
 	if (UseProvokeOwner == buffmode and ProvokeOwnerTimeout ~=-1) then
@@ -3777,6 +4110,8 @@ function AI(myid)
 		ResetEnemyPos()
 		AureumBioExpTimeout = 0
 		AureumSBR44Timeout = 0
+		AureumSpiritAtkTimeout = 0
+		AureumSpiritProvokeUntil = {}
 		PvpIgnoreUntil = {}
 		PvpRejectedStreak = 0
 		PvpMapPauseUntil = 0

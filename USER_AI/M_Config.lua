@@ -144,7 +144,36 @@ SurvivalRetreatHP        = 0     -- 0 = off; >0 = recua para junto do dono se HP
 SurvivalResumeHP         = 55    -- % de HP para retornar ao combate após recuo
 AssistOwnerMode          = 0     -- 1 = Modo Guarda-Costas: foca apenas o alvo do dono ou monstros que atacarem vocês
 DefendOwnerFirst         = 0     -- 1 = Prioriza imediatamente qualquer monstro/rival que esteja batendo em você
+
+-- ==================================================================
+-- Espíritos de Invocação do Espiritualista (AureumRO - Rebalance Taekwon)
+-- 0 = Mercenário clássico | 1 = Cavaleiro | 2 = Templário
+-- 3 = Bruxo (AoE)         | 4 = Sacerdote | 5 = Caçador
+-- ==================================================================
+AureumSpiritType         = 0     -- Tipo do Espírito do Espiritualista (0 = mercenário clássico)
+SpiritSkillDelay         = 1500  -- Intervalo mínimo (ms) entre skills ofensivas do Espírito
+SpiritKnightProvoke      = 1     -- Cavaleiro: Provocar em monstros atacando o dono / prioritários
+SpiritKnightBrandish     = 1     -- Cavaleiro: Brandir Lança (Nv. 10)
+SpiritCrusDevotion       = 1     -- Templário: Redenção automática no dono
+SpiritCrusAutoGuard      = 1     -- Templário: Bloqueio automático
+SpiritCrusReflect        = 1     -- Templário: Escudo Refletor automático
+SpiritCrusDefender       = 1     -- Templário: Aura Sagrada automática
+SpiritWizStormGust       = 1     -- Bruxo: Nevasca (Nv. 10)
+SpiritWizMeteor          = 1     -- Bruxo: Chuva de Meteoros (Nv. 10)
+SpiritWizVermilion       = 1     -- Bruxo: Ira de Thor (Nv. 10)
+SpiritWizHeavenDrive     = 1     -- Bruxo: Fúria da Terra (Nv. 5)
+SpiritWizPriority        = 0     -- 0=Rotação, 1=Nevasca, 2=Meteoros, 3=Ira de Thor, 4=Fúria da Terra
+SpiritPriestHeal         = 1     -- Sacerdote: Curar dono quando HP < HealOwnerHP
+HealOwnerHP              = 80    -- HP (%) do dono para o Espírito do Sacerdote curar
+SpiritPriestBlessing     = 1     -- Sacerdote: Bênção automática no dono
+SpiritPriestIncAgi       = 1     -- Sacerdote: Aumentar Agilidade automática no dono
+SpiritPriestMagnificat   = 1     -- Sacerdote: Magnificat automático
+SpiritPriestSanctuary    = 1     -- Sacerdote: Santuário aos pés do dono
+SpiritSanctuaryHP        = 65    -- HP (%) do dono para o Sacerdote abrir Santuário
+SpiritHunterWindWalk     = 1     -- Caçador: Caminho do Vento automático
+SpiritHunterDoubleStrafe = 1     -- Caçador: Rajada de Flechas (Nv. 10)
+
 EnableTelemetry          = 0     -- 1 = grava relatório de diagnóstico em data/AureumStats_M.txt
 TelemetryInterval        = 60000 -- Intervalo (ms) entre gravações de telemetria
 
-LastSavedDate            = "27/11/2026 00:00:00"
+LastSavedDate            = "29/11/2026 00:00:00"

@@ -4,6 +4,22 @@ Todas as implementações, melhorias e correções relevantes do **AureumAI** or
 
 ---
 
+## [v3.1.0] — 2026-11-29
+### Adicionado — Espíritos do Espiritualista (AureumRO Rebalance Taekwon)
+- **👻 Aba "Mercenários & Espíritos (`/merai`)" Completa ([docs/index.html](docs/index.html), [USER_AI/AI_main.lua](USER_AI/AI_main.lua), [USER_AI/M_Config.lua](USER_AI/M_Config.lua))**:
+  - Adicionados os **5 Espíritos de Invocação do Espiritualista** do AureumRO com retratos astrais temáticos (`docs/assets/spirit_*.webp`), suporte completo no motor Lua (`AureumSpiritType = 1..5`) e painel de habilidades exclusivas para cada um:
+    1. **Espírito do Cavaleiro**: **Provocar** automático em monstros atacando o dono / prioritários + **Brandir Lança (Nv. 10)** otimizado.
+    2. **Espírito do Templário**: modo Guardião colado no dono (`SuperPassive = 1`) com **Redenção** (sem limite de distância), **Bloqueio**, **Escudo Refletor** e **Aura Sagrada**.
+    3. **Espírito do Bruxo**: conjuração de magias de área à distância sem ataque básico (`UseSkillOnly = 1`) — **Nevasca**, **Chuva de Meteoros**, **Ira de Thor** e **Fúria da Terra** com seletor de prioridade elemental ou rotação inteligente + mira AoE 2D otimizada.
+    4. **Espírito do Sacerdote**: suporte passivo com **Curar** automático (2× cura abaixo de `HealOwnerHP`, padrão `80%`), **Santuário** aos pés do dono, **Bênção**, **Aumentar Agilidade** e **Magnificat**.
+    5. **Espírito do Caçador**: **Caminho do Vento** automático e **Rajada de Flechas (Nv. 10)** à distância.
+  - Importação de `M_Config.lua` agora reconhece automaticamente `AureumSpiritType = 1..5` e seleciona o card do Espírito correspondente.
+  - Adicionado **Teste 29** em [tests/run_tests.lua](tests/run_tests.lua) validando os 5 Espíritos (**132/132 testes passando**).
+### Corrigido
+- **🗡️ Retrato do Espadachim Mercenário ([docs/assets/merc_sword.webp](docs/assets/merc_sword.webp))**: removida a segunda espada solta acima da mão direita — agora exibe apenas a espada dourada empunhada corretamente.
+
+---
+
 ## [v3.0.0] — 2026-11-29
 ### Novidade Principal — Aplicativo Nativo Windows (Zero-CMD) & Visual AureumRO
 - **✨ Executável Único `AureumAI.exe` com Ícone Dourado Temático e ZERO Janelas CMD ([launcher/AureumAI.cs](launcher/AureumAI.cs), [.github/workflows/release.yml](.github/workflows/release.yml))**:

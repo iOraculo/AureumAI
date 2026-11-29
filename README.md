@@ -1,20 +1,26 @@
 # ✨ AureumAI — IA Completa, Otimizada e em PT-BR para Ragnarok Online
 
-![Versão](https://img.shields.io/badge/versão-v3.0.0-d8a547?style=flat-square)
+![Versão](https://img.shields.io/badge/versão-v3.1.0-d8a547?style=flat-square)
 ![Windows App](https://img.shields.io/badge/Windows-AureumAI.exe%20(Zero--CMD)-201d27?style=flat-square)
 ![Lua](https://img.shields.io/badge/Lua-5.0%20%26%205.1-38bdf8?style=flat-square)
-![Testes](https://img.shields.io/badge/testes-127%2F127%20passando-22c55e?style=flat-square)
+![Testes](https://img.shields.io/badge/testes-132%2F132%20passando-22c55e?style=flat-square)
 ![Idioma](https://img.shields.io/badge/idioma-PT--BR-c69a5c?style=flat-square)
 
-O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em português (PT-BR) e pronta para **Homúnculos Transclasse**, **Mercenários / Assistentes (`/merai`)** e **Homúnculos S** no Ragnarok Online — com suporte nativo às **habilidades reformuladas do AureumRO** (Bioexplosão 9×9, S.B.R.44 5400%, Cura da Lif 1s), **Prioridade para Monstros das Placas (Éden AureumRO)**, **PvP Facções em 3 modos (`@pk`)**, **Auto-Defesa Prioritária**, banco de busca com **518 monstros até o Episódio 13.3 — El Dicastes**, compatibilidade total com servidores **rAthena / Hercules** e clientes rodando **Lua 5.0** ou **Lua 5.1**.
+O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em português (PT-BR) e pronta para **Homúnculos Transclasse**, **Espíritos do Espiritualista (`/merai` — Rebalance Taekwon)**, **Mercenários / Assistentes (`/merai`)** e **Homúnculos S** no Ragnarok Online — com suporte nativo às **habilidades reformuladas do AureumRO** (Bioexplosão 9×9, S.B.R.44 5400%, Cura da Lif 1s e os **5 Espíritos de Invocação do Espiritualista**), **Prioridade para Monstros das Placas (Éden AureumRO)**, **PvP Facções em 3 modos (`@pk`)**, **Auto-Defesa Prioritária**, banco de busca com **518 monstros até o Episódio 13.3 — El Dicastes**, compatibilidade total com servidores **rAthena / Hercules** e clientes rodando **Lua 5.0** ou **Lua 5.1**.
 
-> **Novidade v3.0.0:** Aplicativo nativo **`AureumAI.exe`** com ícone dourado temático e **zero janelas pretas de CMD** (roda silenciosamente na bandeja do Windows), instalador visual integrado na própria página (escolha da pasta do jogo, backup automático, verificação AzzyAI 1.56 e atalho na Área de Trabalho) e visual renovado **AureumRO Alchemical Gold** com retratos ilustrados para todos os Homúnculos e Mercenários!
+> **Novidade v3.1.0:** Suporte completo aos **5 Espíritos de Invocação do Espiritualista** do AureumRO (`Cavaleiro`, `Templário`, `Bruxo`, `Sacerdote` e `Caçador`) na aba **Mercenários & Espíritos (`/merai`)** — com motor Lua próprio, habilidades exclusivas configuráveis e retratos astrais temáticos!
 
 ---
 
 ## 🚀 Principais Implementações
 
 ### ⚡ Combate, Habilidades Reformuladas (AureumRO) e Compatibilidade Private
+- **👻 5 Espíritos de Invocação do Espiritualista (`AureumSpiritType = 1..5`, `/merai`)**:
+  - **Espírito do Cavaleiro (`1`)**: Tanque de linha de frente — usa **Provocar** em monstros atacando você (inclusive MVPs) e **Brandir Lança (Nv. 10)** otimizado.
+  - **Espírito do Templário (`2`)**: Guardião passivo colado em você — mantém **Redenção** (sem limite de distância), **Bloqueio**, **Escudo Refletor** e **Aura Sagrada** sem sair atacando.
+  - **Espírito do Bruxo (`3`)**: Magia de área à distância (+50% dano final, sem ataque básico) — **Nevasca**, **Chuva de Meteoros**, **Ira de Thor** e **Fúria da Terra** com rotação inteligente ou prioridade elemental e posicionamento AoE otimizado em `O(1)`.
+  - **Espírito do Sacerdote (`4`)**: Suporte passivo — **Curar** automático (2× cura abaixo de 80% HP), **Santuário** aos seus pés, **Bênção**, **Aumentar Agilidade** e **Magnificat**.
+  - **Espírito do Caçador (`5`)**: Dano à distância — **Caminho do Vento** e **Rajada de Flechas (Nv. 10)** em combate.
 - **💥 Bioexplosão (Vanilmirth) & S.B.R.44 (Filir) como Prioridade #1 (`UseVanilBioExplosion` + `UseFilirSBR44`)**:
   - **Vanilmirth evoluído**: dispara **Bioexplosão (`8016`, Nv. 3 — 1500% ATQM em área 9×9, alcance 9)** como prioridade #1 escolhendo automaticamente o alvo que atinge **mais monstros no 9×9**; com controle de **mínimo de monstros (`VanilBioExplosionMinMobs`)** e opção de **guardar para alvos prioritários (`AureumSpecialPriorityOnly`)**; respeita recarga de 10 s usando *Capricho* no intervalo e **reseta o delay automaticamente ao telar**!
   - **Filir evoluído**: dispara **S.B.R.44 (`8012`, Nv. 3 — até 5400% ATQ + crítico)** como prioridade #1 a cada 10 s (com opção `AureumSpecialPriorityOnly` para guardar contra alvos de Placa/MVP) e imediatamente ao telar!
@@ -54,7 +60,7 @@ O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em portugu
 ### 🎨 Aplicativo Nativo `AureumAI.exe` (Zero-CMD) & Interface Temática AureumRO
 - **✨ Executável Único com Ícone Temático (`AureumAI.exe`, Zero CMD)**: pacote ZIP super limpo contendo apenas `AureumAI.exe` e a pasta interna `app/` — sem telas pretas de prompt/PowerShell, sem instaladores duplicados; roda silenciosamente na bandeja do sistema (ícone dourado ao lado do relógio) com servidor local integrado na porta preferencial `47891`.
 - **📂 Instalador Visual Integrado na Página**: detecta automaticamente pastas do AureumRO ou abre o seletor nativo do Windows, faz **backup automático** com data e hora de `AI\USER_AI`, verifica os arquivos base do **AzzyAI 1.56**, instala/atualiza o motor Lua e cria atalho na Área de Trabalho com 1 clique.
-- **🖼️ Cards Ilustrados de Companheiros**: retratos artísticos exclusivos em estilo RPG para todos os **Homúnculos Transclasse** (`Filir`, `Vanilmirth`, `Amistr`, `Lif`), **Mercenários / Assistentes** (`Arqueiro`, `Espadachim`, `Lanceiro`, `Suporte`) e **Homúnculos S** (`Dieter`, `Sera`, `Eira`, `Bayeri`, `Eleanor`).
+- **🖼️ Cards Ilustrados de Companheiros**: retratos artísticos exclusivos em estilo RPG para todos os **Homúnculos Transclasse** (`Filir`, `Vanilmirth`, `Amistr`, `Lif`), **Espíritos do Espiritualista** (`Cavaleiro`, `Templário`, `Bruxo`, `Sacerdote`, `Caçador`), **Mercenários Clássicos** (`Arqueiro`, `Espadachim`, `Lanceiro`, `Suporte`) e **Homúnculos S** (`Dieter`, `Sera`, `Eira`, `Bayeri`, `Eleanor`).
 - **🔎 Busca de Monstros por Nome (518 monstros até o Episódio 13.3 — El Dicastes)**: pesquisa sem acento com 4 ações claras (`Focar Primeiro`, `Atacar normalmente`, `Ignorar`, `É MVP`).
 - **💾 Perfis Persistidos em Disco (`AureumAI_Profiles.json`) + Exportar/Importar `.json`**: seus perfis nunca somem ao fechar e reabrir o aplicativo, e o último perfil ativo carrega automaticamente.
 
@@ -64,7 +70,7 @@ O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em portugu
 
 > **Pré-requisito:** tenha a base do **AzzyAI 1.56** (`AI.lua`, `Const_.lua`, `AzzyUtil.lua`, `Defaults.lua`, `H_SkillList.lua`) instalada em `<Pasta do RO>\AI\USER_AI\`.
 
-1. Baixe **`AureumAI-v3.0.0.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia a pasta `AureumAI`.
+1. Baixe **`AureumAI-v3.1.0.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia a pasta `AureumAI`.
 2. Dê um duplo clique em **`AureumAI.exe`** (ícone dourado temático — nenhuma tela preta de CMD!).
 3. Na página que abrir no navegador:
    - Clique em **📂 Selecionar Pasta do Jogo** (ou clique em uma pasta do AureumRO detectada automaticamente).

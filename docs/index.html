@@ -1088,7 +1088,7 @@
         <div>
           <div class="brand-title-row">
             <h1>AUREUMAI</h1>
-            <span class="brand-version">v3.0</span>
+            <span class="brand-version">v3.1</span>
           </div>
           <p>Alquimia de Combate para Homúnculos &amp; Mercenários — AureumRO</p>
         </div>
@@ -1190,8 +1190,8 @@
         </button>
         <button type="button" class="era-tab" id="eraMercBtn">
           <div>
-            <strong>Mercenários / Assistentes</strong>
-            <span>Arqueiro, Espadachim, Lanceiro e Suporte</span>
+            <strong>Mercenários &amp; Espíritos</strong>
+            <span>Espíritos do Espiritualista + Mercenários Clássicos</span>
           </div>
           <span class="tag tag-active">/merai</span>
         </button>
@@ -1207,12 +1207,19 @@
       <!-- LISTA TRANSCLASSE -->
       <div id="grid-classic" class="homun-grid"></div>
 
-      <!-- LISTA MERCENÁRIOS / ASSISTENTES -->
-      <div id="panel-merc" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <!-- LISTA MERCENÁRIOS / ASSISTENTES & ESPÍRITOS DO ESPIRITUALISTA (/merai) -->
+      <div id="panel-merc" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
         <div class="future-notice">
-          ⚔️ <strong>Modo Mercenário / Assistente:</strong> os arquivos gerados aqui são <code>M_Config.lua</code> e <code>M_Tactics.lua</code>. No jogo, ative com <code>/merai</code> (atalho de descanso: <code>Ctrl+T</code>).
+          ⚔️ <strong>Modo Assistente / Mercenário (<code>/merai</code>):</strong> gera <code>M_Config.lua</code> e <code>M_Tactics.lua</code>. Compatível com os <strong>5 Espíritos de Invocação do Espiritualista</strong> (Rebalance Taekwon do AureumRO, evoluem do Nv. 1 ao 99 sem Gema Amarela!) e também com os <strong>Mercenários Clássicos</strong>. No jogo, ative com <code>/merai</code> (descanso: <code>Ctrl+T</code>).
         </div>
-        <div id="grid-merc" class="homun-grid"></div>
+        <div>
+          <strong class="sub-heading" style="color:var(--gold-2);margin-bottom:10px;">👻 Espíritos do Espiritualista (AureumRO — Rebalance Taekwon)</strong>
+          <div id="grid-spirits" class="homun-grid grid-five"></div>
+        </div>
+        <div>
+          <strong class="sub-heading" style="margin-bottom:10px;">⚔️ Mercenários Clássicos</strong>
+          <div id="grid-merc" class="homun-grid"></div>
+        </div>
       </div>
 
       <!-- LISTA HOMUNCULOS S (SEPARADA) -->
@@ -1883,7 +1890,121 @@
           DynamicBossMode: 1, BossAutoMobCount: 1, BossPriorityOnly: 0,
           DynamicSPScale: 0, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
           SmartObstacleAvoid: 1, EnableTelemetry: 0, TelemetryInterval: 60000,
-          AttackTimeLimit: 10000, LagReduction: 0, UseDanceAttack: 0
+          AttackTimeLimit: 10000, LagReduction: 0, UseDanceAttack: 0,
+          AureumSpiritType: 0, SuperPassive: 0
+        }
+      },
+
+      // === ESPÍRITOS DE INVOCAÇÃO DO ESPIRITUALISTA (AUREUMRO — /merai) ===
+      {
+        id: "spirit_knight", era: "merc", subgroup: "spirit", icon: "⚔️", name: "Espírito do Cavaleiro",
+        role: "Tanque & Brandir Lança Nv.10",
+        desc: "Linha de frente (HP 18k · ATQ 2.2k · Crit 75). Puxa monstros que batem em você (inclusive MVP) com Provocar e usa Brandir Lança a cada 5 golpes.",
+        defaults: {
+          AllowKS: 2, AggroHP: 25, AggroSP: 0, UseSkillOnly: -1, UseAttackSkill: 1,
+          OpportunisticTargeting: 1, FollowStayBack: 1, DefendStandby: 1, UseBerserkMobbed: 1,
+          KiteMonsters: 0, AutoMobMode: 2, AutoMobCount: 2, AoEMaximizeTargets: 1,
+          UseAutoPushback: 0, AutoPushbackThreshold: 2, ReapplyAttackDebuff: 0, AttackDebuffReapplyDelay: 0,
+          UseOffensiveBuff: 0, UseDefensiveBuff: 0, UseProvokeOwner: 0, UseProvokeSelf: 0,
+          UseSacrificeOwner: 0, UseAutoMag: 0, UseAutoSight: 0,
+          UseBlessingOwner: 0, UseBlessingSelf: 0, UseIncAgiOwner: 0, UseIncAgiSelf: 0,
+          UseKyrieOwner: 0, UseKyrieSelf: 0, AssumeHomun: 1, AutoDetectPlant: 1,
+          DynamicBossMode: 1, BossAutoMobCount: 1, BossPriorityOnly: 1,
+          DynamicSPScale: 0, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
+          SmartObstacleAvoid: 1, EnableTelemetry: 0, TelemetryInterval: 60000,
+          AttackTimeLimit: 15000, LagReduction: 0, UseDanceAttack: 0,
+          SuperPassive: 0, DefendOwnerFirst: 1,
+          AureumSpiritType: 1, SpiritSkillDelay: 1500,
+          SpiritKnightProvoke: 1, SpiritKnightBrandish: 1
+        }
+      },
+      {
+        id: "spirit_crusader", era: "merc", subgroup: "spirit", icon: "🛡️", name: "Espírito do Templário",
+        role: "Guardião & Redenção Global",
+        desc: "Não ataca; anda colado em você (HP 35k · DEF/DEFM 80). Absorve todo o seu dano pela Redenção sem limite de distância + Bloqueio, Refletor e Aura Sagrada.",
+        defaults: {
+          AllowKS: 2, AggroHP: 100, AggroSP: 0, UseSkillOnly: 0, UseAttackSkill: 0,
+          OpportunisticTargeting: 0, FollowStayBack: 1, DefendStandby: 0, UseBerserkMobbed: 0,
+          KiteMonsters: 0, AutoMobMode: 0, AutoMobCount: 2, AoEMaximizeTargets: 0,
+          UseAutoPushback: 0, AutoPushbackThreshold: 2, ReapplyAttackDebuff: 0, AttackDebuffReapplyDelay: 0,
+          UseOffensiveBuff: 0, UseDefensiveBuff: 3, UseProvokeOwner: 0, UseProvokeSelf: 0,
+          UseSacrificeOwner: 1, UseAutoMag: 0, UseAutoSight: 0,
+          UseBlessingOwner: 0, UseBlessingSelf: 0, UseIncAgiOwner: 0, UseIncAgiSelf: 0,
+          UseKyrieOwner: 0, UseKyrieSelf: 0, AssumeHomun: 1, AutoDetectPlant: 1,
+          DynamicBossMode: 1, BossAutoMobCount: 1, BossPriorityOnly: 0,
+          DynamicSPScale: 0, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
+          SmartObstacleAvoid: 1, EnableTelemetry: 0, TelemetryInterval: 60000,
+          AttackTimeLimit: 10000, LagReduction: 0, UseDanceAttack: 0,
+          SuperPassive: 1,
+          AureumSpiritType: 2, SpiritSkillDelay: 1500,
+          SpiritCrusDevotion: 1, SpiritCrusAutoGuard: 1, SpiritCrusReflect: 1, SpiritCrusDefender: 1
+        }
+      },
+      {
+        id: "spirit_wizard", era: "merc", subgroup: "spirit", icon: "🔮", name: "Espírito do Bruxo",
+        role: "Magia de Área (+50% Dano Final)",
+        desc: "Invoca uma Bruxa intocável (150 DES/INT · 1.100 ATQM · +50% dano). Sem ataque básico: varre a tela com Nevasca, Chuva de Meteoros, Ira de Thor e Fúria da Terra.",
+        defaults: {
+          AllowKS: 2, AggroHP: 0, AggroSP: 0, UseSkillOnly: 1, UseAttackSkill: 1,
+          OpportunisticTargeting: 1, FollowStayBack: 3, DefendStandby: 1, UseBerserkMobbed: 1,
+          KiteMonsters: 0, AutoMobMode: 2, AutoMobCount: 1, AoEMaximizeTargets: 1,
+          UseAutoPushback: 0, AutoPushbackThreshold: 2, ReapplyAttackDebuff: 0, AttackDebuffReapplyDelay: 0,
+          UseOffensiveBuff: 0, UseDefensiveBuff: 0, UseProvokeOwner: 0, UseProvokeSelf: 0,
+          UseSacrificeOwner: 0, UseAutoMag: 0, UseAutoSight: 0,
+          UseBlessingOwner: 0, UseBlessingSelf: 0, UseIncAgiOwner: 0, UseIncAgiSelf: 0,
+          UseKyrieOwner: 0, UseKyrieSelf: 0, AssumeHomun: 1, AutoDetectPlant: 1,
+          DynamicBossMode: 1, BossAutoMobCount: 1, BossPriorityOnly: 1,
+          DynamicSPScale: 0, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
+          SmartObstacleAvoid: 1, EnableTelemetry: 0, TelemetryInterval: 60000,
+          AttackTimeLimit: 15000, LagReduction: 0, UseDanceAttack: 0,
+          SuperPassive: 0,
+          AureumSpiritType: 3, SpiritSkillDelay: 1800,
+          SpiritWizStormGust: 1, SpiritWizMeteor: 1, SpiritWizVermilion: 1, SpiritWizHeavenDrive: 1, SpiritWizPriority: 0
+        }
+      },
+      {
+        id: "spirit_priest", era: "merc", subgroup: "spirit", icon: "🕊️", name: "Espírito do Sacerdote",
+        role: "Cura 2× (<80%) & Buffs Auto",
+        desc: "Invoca uma Sacerdote intocável (SP 1.200 · ATQM 1.400). Não ataca: cura 2× quando HP < 80% e mantém Bênção, Agilidade, Magnificat e Santuário ativos.",
+        defaults: {
+          AllowKS: 2, AggroHP: 100, AggroSP: 0, UseSkillOnly: 0, UseAttackSkill: 0,
+          OpportunisticTargeting: 0, FollowStayBack: 2, DefendStandby: 0, UseBerserkMobbed: 0,
+          KiteMonsters: 0, AutoMobMode: 0, AutoMobCount: 2, AoEMaximizeTargets: 0,
+          UseAutoPushback: 0, AutoPushbackThreshold: 2, ReapplyAttackDebuff: 0, AttackDebuffReapplyDelay: 0,
+          UseOffensiveBuff: 0, UseDefensiveBuff: 0, UseProvokeOwner: 0, UseProvokeSelf: 0,
+          UseSacrificeOwner: 0, UseAutoMag: 1, UseAutoSight: 0,
+          UseBlessingOwner: 3, UseBlessingSelf: 0, UseIncAgiOwner: 3, UseIncAgiSelf: 0,
+          UseKyrieOwner: 0, UseKyrieSelf: 0, AssumeHomun: 1, AutoDetectPlant: 1,
+          DynamicBossMode: 1, BossAutoMobCount: 1, BossPriorityOnly: 0,
+          DynamicSPScale: 0, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
+          SmartObstacleAvoid: 1, EnableTelemetry: 0, TelemetryInterval: 60000,
+          AttackTimeLimit: 10000, LagReduction: 0, UseDanceAttack: 0,
+          SuperPassive: 1, HealOwnerHP: 80,
+          AureumSpiritType: 4, SpiritSkillDelay: 1500,
+          SpiritPriestHeal: 1, SpiritPriestBlessing: 1, SpiritPriestIncAgi: 1,
+          SpiritPriestMagnificat: 1, SpiritPriestSanctuary: 1, SpiritSanctuaryHP: 65
+        }
+      },
+      {
+        id: "spirit_hunter", era: "merc", subgroup: "spirit", icon: "🏹", name: "Espírito do Caçador",
+        role: "Dano Duplo & Crítico 100",
+        desc: "Invoca uma Caçadora intocável (ATQ 2.500 · ASPD 190 · Crit 100). Acerta 2 inimigos por golpe básico, usa Rajada de Flechas a cada 5 ataques e Caminho do Vento.",
+        defaults: {
+          AllowKS: 2, AggroHP: 0, AggroSP: 0, UseSkillOnly: -1, UseAttackSkill: 1,
+          OpportunisticTargeting: 1, FollowStayBack: 3, DefendStandby: 1, UseBerserkMobbed: 1,
+          KiteMonsters: 0, AutoMobMode: 0, AutoMobCount: 2, AoEMaximizeTargets: 0,
+          UseAutoPushback: 0, AutoPushbackThreshold: 2, ReapplyAttackDebuff: 0, AttackDebuffReapplyDelay: 0,
+          UseOffensiveBuff: 0, UseDefensiveBuff: 0, UseProvokeOwner: 0, UseProvokeSelf: 0,
+          UseSacrificeOwner: 0, UseAutoMag: 0, UseAutoSight: 0,
+          UseBlessingOwner: 0, UseBlessingSelf: 0, UseIncAgiOwner: 0, UseIncAgiSelf: 0,
+          UseKyrieOwner: 0, UseKyrieSelf: 0, AssumeHomun: 1, AutoDetectPlant: 1,
+          DynamicBossMode: 1, BossAutoMobCount: 1, BossPriorityOnly: 1,
+          DynamicSPScale: 0, SPScaleMidPercent: 35, SPScaleLowPercent: 18, SPScaleLowLevel: 1,
+          SmartObstacleAvoid: 1, EnableTelemetry: 0, TelemetryInterval: 60000,
+          AttackTimeLimit: 15000, LagReduction: 0, UseDanceAttack: 0,
+          SuperPassive: 0,
+          AureumSpiritType: 5, SpiritSkillDelay: 1500,
+          SpiritHunterWindWalk: 1, SpiritHunterDoubleStrafe: 1
         }
       }
     ];
@@ -2090,7 +2211,30 @@
       StationaryAggroDist: 12,
       MobileAggroDist: 7,
       StationaryMoveBounds: 14,
-      MobileMoveBounds: 9
+      MobileMoveBounds: 9,
+      SuperPassive: 0,
+      HealOwnerHP: 80,
+      AureumSpiritType: 0,
+      SpiritSkillDelay: 1500,
+      SpiritKnightProvoke: 1,
+      SpiritKnightBrandish: 1,
+      SpiritCrusDevotion: 1,
+      SpiritCrusAutoGuard: 1,
+      SpiritCrusReflect: 1,
+      SpiritCrusDefender: 1,
+      SpiritWizStormGust: 1,
+      SpiritWizMeteor: 1,
+      SpiritWizVermilion: 1,
+      SpiritWizHeavenDrive: 1,
+      SpiritWizPriority: 0,
+      SpiritPriestHeal: 1,
+      SpiritPriestBlessing: 1,
+      SpiritPriestIncAgi: 1,
+      SpiritPriestMagnificat: 1,
+      SpiritPriestSanctuary: 1,
+      SpiritSanctuaryHP: 65,
+      SpiritHunterWindWalk: 1,
+      SpiritHunterDoubleStrafe: 1
     };
 
     function getRadiusKey(s) {
@@ -2415,7 +2559,7 @@
         `${padKey("OpportunisticTargeting")}= ${s.OpportunisticTargeting}`,
         `${padKey("DoNotChase")}= 0`,
         `${padKey("UseDanceAttack")}= ${s.UseDanceAttack}`,
-        `${padKey("SuperPassive")}= 0`,
+        `${padKey("SuperPassive")}= ${s.SuperPassive || 0}`,
         `${padKey("AttackLastHPSP")}= 80`,
         `${padKey("UseIdleWalk")}= 0`,
         `${padKey("IdleWalkSP")}= 80`,
@@ -2515,6 +2659,30 @@
         `${padKey("SurvivalResumeHP")}= ${s.SurvivalResumeHP || 55}`,
         `${padKey("AssistOwnerMode")}= ${s.AssistOwnerMode || 0}`,
         `${padKey("DefendOwnerFirst")}= ${s.DefendOwnerFirst || 0}`,
+        "",
+        "-- Espíritos de Invocação do Espiritualista (AureumRO — Rebalance Taekwon)",
+        `${padKey("AureumSpiritType")}= ${s.AureumSpiritType || 0}`,
+        `${padKey("SpiritSkillDelay")}= ${s.SpiritSkillDelay || 1500}`,
+        `${padKey("SpiritKnightProvoke")}= ${s.SpiritKnightProvoke !== undefined ? s.SpiritKnightProvoke : 1}`,
+        `${padKey("SpiritKnightBrandish")}= ${s.SpiritKnightBrandish !== undefined ? s.SpiritKnightBrandish : 1}`,
+        `${padKey("SpiritCrusDevotion")}= ${s.SpiritCrusDevotion !== undefined ? s.SpiritCrusDevotion : 1}`,
+        `${padKey("SpiritCrusAutoGuard")}= ${s.SpiritCrusAutoGuard !== undefined ? s.SpiritCrusAutoGuard : 1}`,
+        `${padKey("SpiritCrusReflect")}= ${s.SpiritCrusReflect !== undefined ? s.SpiritCrusReflect : 1}`,
+        `${padKey("SpiritCrusDefender")}= ${s.SpiritCrusDefender !== undefined ? s.SpiritCrusDefender : 1}`,
+        `${padKey("SpiritWizStormGust")}= ${s.SpiritWizStormGust !== undefined ? s.SpiritWizStormGust : 1}`,
+        `${padKey("SpiritWizMeteor")}= ${s.SpiritWizMeteor !== undefined ? s.SpiritWizMeteor : 1}`,
+        `${padKey("SpiritWizVermilion")}= ${s.SpiritWizVermilion !== undefined ? s.SpiritWizVermilion : 1}`,
+        `${padKey("SpiritWizHeavenDrive")}= ${s.SpiritWizHeavenDrive !== undefined ? s.SpiritWizHeavenDrive : 1}`,
+        `${padKey("SpiritWizPriority")}= ${s.SpiritWizPriority || 0}`,
+        `${padKey("SpiritPriestHeal")}= ${s.SpiritPriestHeal !== undefined ? s.SpiritPriestHeal : 1}`,
+        `${padKey("HealOwnerHP")}= ${s.HealOwnerHP || 80}`,
+        `${padKey("SpiritPriestBlessing")}= ${s.SpiritPriestBlessing !== undefined ? s.SpiritPriestBlessing : 1}`,
+        `${padKey("SpiritPriestIncAgi")}= ${s.SpiritPriestIncAgi !== undefined ? s.SpiritPriestIncAgi : 1}`,
+        `${padKey("SpiritPriestMagnificat")}= ${s.SpiritPriestMagnificat !== undefined ? s.SpiritPriestMagnificat : 1}`,
+        `${padKey("SpiritPriestSanctuary")}= ${s.SpiritPriestSanctuary !== undefined ? s.SpiritPriestSanctuary : 1}`,
+        `${padKey("SpiritSanctuaryHP")}= ${s.SpiritSanctuaryHP || 65}`,
+        `${padKey("SpiritHunterWindWalk")}= ${s.SpiritHunterWindWalk !== undefined ? s.SpiritHunterWindWalk : 1}`,
+        `${padKey("SpiritHunterDoubleStrafe")}= ${s.SpiritHunterDoubleStrafe !== undefined ? s.SpiritHunterDoubleStrafe : 1}`,
         `${padKey("EnableTelemetry")}= ${s.EnableTelemetry}`,
         `${padKey("TelemetryInterval")}= ${s.TelemetryInterval}`,
         `${padKey("LastSavedDate")}= "${formatNowBR()}"`
@@ -2603,27 +2771,34 @@
     function generateCurrentTactics() { return isMercSelected() ? generateMTactics() : generateHTactics(); }
 
     const PET_TRAITS = {
-      filir:        ["S.B.R.44 5400%", "Crítico 100", "+10% ASPD Dono"],
-      vanilmirth:   ["Bioexplosão 9×9", "Alcance 9", "Bomba Ácida +30%"],
-      amistr:       ["35.000 HP", "Troca de Lugar", "+10 DEF/DEFM"],
-      lif:          ["Cura 2× (1s)", "Sem Poção", "Arremesso +50%"],
-      merc_archer:  ["Chuva de Flechas", "Kiting", "Magnificat"],
-      merc_sword:   ["Impacto de Tyr", "Aparar Golpe", "Provocar"],
-      merc_spear:   ["Brandir Lança", "Bloqueio", "Redenção"],
-      merc_support: ["Bênção", "Agilidade", "Kyrie Eleison"],
-      dieter:       ["Lava Slide", "Granito", "Piroclástico"],
-      sera:         ["Analgésico", "Névoa Venenosa", "Paralisia"],
-      eira:         ["Eraser Cutter", "Xeno Slasher", "Overed Boost"],
-      bayeri:       ["Stein Wand", "Hailege Star", "Tanque Sagrado"],
-      eleanor:      ["Sonic Claw", "Combos Auto", "Corpo-a-Corpo"]
+      filir:           ["S.B.R.44 5400%", "Crítico 100", "+10% ASPD Dono"],
+      vanilmirth:      ["Bioexplosão 9×9", "Alcance 9", "Bomba Ácida +30%"],
+      amistr:          ["35.000 HP", "Troca de Lugar", "+10 DEF/DEFM"],
+      lif:             ["Cura 2× (1s)", "Sem Poção", "Arremesso +50%"],
+      spirit_knight:   ["HP 18k · Crit 75", "Provocar", "Brandir Nv.10"],
+      spirit_crusader: ["HP 35k · DEF 80", "Redenção Global", "Aura Sagrada"],
+      spirit_wizard:   ["+50% Dano AoE", "150 DES / INT", "Intocável"],
+      spirit_priest:   ["Cura 2× (<80%)", "Bênção & Agi", "Magnificat"],
+      spirit_hunter:   ["Acerta 2 Alvos", "ASPD 190 · Crit 100", "Intocável"],
+      merc_archer:     ["Chuva de Flechas", "Kiting", "Magnificat"],
+      merc_sword:      ["Impacto de Tyr", "Aparar Golpe", "Provocar"],
+      merc_spear:      ["Brandir Lança", "Bloqueio", "Redenção"],
+      merc_support:    ["Bênção", "Agilidade", "Kyrie Eleison"],
+      dieter:          ["Lava Slide", "Granito", "Piroclástico"],
+      sera:            ["Analgésico", "Névoa Venenosa", "Paralisia"],
+      eira:            ["Eraser Cutter", "Xeno Slasher", "Overed Boost"],
+      bayeri:          ["Stein Wand", "Hailege Star", "Tanque Sagrado"],
+      eleanor:         ["Sonic Claw", "Combos Auto", "Corpo-a-Corpo"]
     };
 
-    // === RENDERIZAÇÃO TEMÁTICA DOS CARTÕES DE HOMÚNCULO E MERCENÁRIO ===
+    // === RENDERIZAÇÃO TEMÁTICA DOS CARTÕES DE HOMÚNCULO, ESPÍRITO E MERCENÁRIO ===
     function renderHomunCards() {
       const classicGrid = document.getElementById("grid-classic");
+      const spiritGrid = document.getElementById("grid-spirits");
       const mercGrid = document.getElementById("grid-merc");
       const sGrid = document.getElementById("grid-homuns");
       classicGrid.innerHTML = "";
+      if (spiritGrid) spiritGrid.innerHTML = "";
       mercGrid.innerHTML = "";
       sGrid.innerHTML = "";
       for (const h of HOMUNCULI) {
@@ -2645,7 +2820,9 @@
           </div>
         `;
         card.addEventListener("click", () => selectHomunculus(h.id));
-        const target = h.era === "classic" ? classicGrid : (h.era === "merc" ? mercGrid : sGrid);
+        let target = sGrid;
+        if (h.era === "classic") target = classicGrid;
+        else if (h.era === "merc") target = (h.subgroup === "spirit" && spiritGrid) ? spiritGrid : mercGrid;
         target.appendChild(card);
       }
     }
@@ -2668,7 +2845,6 @@
         AllowKS: state.AllowKS,
         AggroHP: state.AggroHP || 0,
         AggroSP: state.AggroSP || 0,
-        SuperPassive: state.SuperPassive || 0,
         StickyStandby: state.StickyStandby || 0,
         UseIdleWalk: state.UseIdleWalk || 0,
         UseDanceAttack: state.UseDanceAttack || 0,
@@ -2677,7 +2853,7 @@
         SurvivalRetreatHP: state.SurvivalRetreatHP || 0,
         SurvivalResumeHP: state.SurvivalResumeHP || 55,
         AssistOwnerMode: state.AssistOwnerMode || 0,
-        DefendOwnerFirst: state.DefendOwnerFirst || 0,
+        DefendOwnerFirst: pet.defaults.DefendOwnerFirst !== undefined ? pet.defaults.DefendOwnerFirst : (state.DefendOwnerFirst || 0),
         PVPmode: state.PVPmode || 0,
         VanilBioExplosionMinMobs: state.VanilBioExplosionMinMobs || 1,
         AureumSpecialPriorityOnly: state.AureumSpecialPriorityOnly || 0,
@@ -2686,7 +2862,10 @@
         StationaryMoveBounds: state.StationaryMoveBounds || 14,
         MobileMoveBounds: state.MobileMoveBounds || 9
       };
-      state = Object.assign({}, BASE_EXTRA_STATE, pet.defaults, keepGlobal);
+      state = Object.assign({}, BASE_EXTRA_STATE, pet.defaults, keepGlobal, {
+        SuperPassive: pet.defaults.SuperPassive !== undefined ? pet.defaults.SuperPassive : 0,
+        AureumSpiritType: pet.defaults.AureumSpiritType !== undefined ? pet.defaults.AureumSpiritType : 0
+      });
       renderHomunCards();
       renderPetSkills();
       syncInputs();
@@ -2733,6 +2912,24 @@
         wrap.appendChild(div);
       };
 
+      const addSelect = (title, desc, key, options) => {
+        const div = document.createElement("div");
+        div.className = "control-box";
+        const optsHtml = options.map(([val, label]) =>
+          `<option value="${val}" ${Number(state[key]) === Number(val) ? "selected" : ""}>${label}</option>`
+        ).join("");
+        div.innerHTML = `
+          <label>${title}</label>
+          <select>${optsHtml}</select>
+          <p>${desc}</p>
+        `;
+        div.querySelector("select").addEventListener("change", (e) => {
+          state[key] = parseInt(e.target.value, 10) || 0;
+          updateSummaryAndPreview();
+        });
+        wrap.appendChild(div);
+      };
+
       if (pet.id === "filir") {
         addToggle("💥 S.B.R.44 como Skill Primária (AureumRO)", "Dispara S.B.R.44 (5400% ATQ + crítico, recarga 10s, reseta ao telar) como prioridade #1! Não gasta lealdade no AureumRO.", "UseFilirSBR44", 1, 0);
         addToggle("📜 Guardar S.B.R.44 para Alvos Prioritários (Placas/MVP)", "Se houver algum monstro prioritário (Placa do Éden ou MVP) vivo na tela, guarda a recarga de 10s da S.B.R.44 para ele e usa Pica-Pau nos demais.", "AureumSpecialPriorityOnly", 1, 0);
@@ -2756,6 +2953,44 @@
         addToggle("⚡ Cura Rápida (Recarga 1s — AureumRO)", "Ajusta o tempo de recarga da Cura pelas Mãos para 1 segundo conforme a reformulação do AureumRO.", "AureumLifFastHeal", 1, 0);
         addRange("❤️ Curar quando seu HP cair abaixo de:", "Porcentagem de HP para a Lif te curar automaticamente.", "HealOwnerHP", 20, 95, 5, "%");
         addToggle("🏃 Velocidade (Urgent Escape)", "Aumenta a velocidade de movimento da Lif e do dono automaticamente.", "UseDefensiveBuff", 3, 0);
+      } else if (pet.id === "spirit_knight") {
+        addToggle("🔥 Provocar em monstros atacando você", "Puxa imediatamente o aggro de monstros (e MVPs) que estiverem batendo no Espiritualista.", "SpiritKnightProvoke", 1, 0);
+        addToggle("🌀 Brandir Lança (Nv. 10) otimizado", "Dispara Brandir Lança buscando o melhor alvo no grupo (complementa o disparo automático a cada 5 golpes).", "SpiritKnightBrandish", 1, 0);
+        addRange("⏱️ Intervalo entre skills ofensivas:", "Tempo mínimo entre usos ativos de Brandir Lança (ms).", "SpiritSkillDelay", 800, 3000, 200, " ms");
+        addToggle("🤝 Reconhecer Homúnculo como amigo", "Evita conflito de KS quando joga em grupo com Alquimistas.", "AssumeHomun", 1, 0);
+      } else if (pet.id === "spirit_crusader") {
+        addToggle("💛 Redenção automática em você", "Mantém Redenção ativa (no AureumRO funciona sem limite de distância e absorve 100% do dano recebido por você!).", "SpiritCrusDevotion", 1, 0);
+        addToggle("🛡️ Bloqueio automático (Auto Guard)", "Ativa Bloqueio para reduzir drasticamente o dano recebido pelo Templário (35.000 HP).", "SpiritCrusAutoGuard", 1, 0);
+        addToggle("🪞 Escudo Refletor automático", "Reflete parte do dano corpo-a-corpo de volta aos atacantes.", "SpiritCrusReflect", 1, 0);
+        addToggle("✨ Aura Sagrada automática (Defender)", "Reduz drasticamente dano à distância enquanto protege o dono.", "SpiritCrusDefender", 1, 0);
+        addToggle("🧊 Modo Guardião Passivo (Não sair correndo)", "Mantém o Templário sempre colado em você sem tentar atacar monstros.", "SuperPassive", 1, 0);
+      } else if (pet.id === "spirit_wizard") {
+        addSelect("🎯 Ordem das Magias em Área (+50% Dano Final):", "Escolha se a Bruxa alterna entre as magias ligadas ou prioriza um elemento específico.", "SpiritWizPriority", [
+          [0, "🔄 Rotação Inteligente (alterna entre todas as magias ligadas)"],
+          [1, "❄️ Priorizar Nevasca (Água / Congela)"],
+          [2, "☄️ Priorizar Chuva de Meteoros (Fogo / Atordoa)"],
+          [3, "⚡ Priorizar Ira de Thor (Vento / Cega)"],
+          [4, "🪨 Priorizar Fúria da Terra (Terra)"]
+        ]);
+        addToggle("❄️ Nevasca (Storm Gust Nv. 10)", "Magia de área de Água com congelamento e múltiplos acertos.", "SpiritWizStormGust", 1, 0);
+        addToggle("☄️ Chuva de Meteoros (Meteor Storm Nv. 10)", "Magia de área de Fogo com chance de Atordoamento.", "SpiritWizMeteor", 1, 0);
+        addToggle("⚡ Ira de Thor (Lord of Vermilion Nv. 10)", "Magia de área de Vento de longo alcance.", "SpiritWizVermilion", 1, 0);
+        addToggle("🪨 Fúria da Terra (Heaven's Drive Nv. 5)", "Magia rápida de área de Terra (ótimo custo-benefício de SP).", "SpiritWizHeavenDrive", 1, 0);
+        addToggle("📐 Mirar centro onde há mais monstros (AoE Otimizado)", "Usa a matriz 2D do AureumAI para posicionar cada magia atingindo o máximo de alvos.", "AoEMaximizeTargets", 1, 0);
+        addRange("⏱️ Intervalo entre conjurações:", "Pausa mínima entre disparos de magia AoE (reseta ao telar).", "SpiritSkillDelay", 1000, 3500, 200, " ms");
+      } else if (pet.id === "spirit_priest") {
+        addToggle("💚 Curar você automaticamente (Cura 2×)", "Cura o Espiritualista com o dobro do valor normal sempre que seu HP cair abaixo do limite.", "SpiritPriestHeal", 1, 0);
+        addRange("❤️ Curar quando seu HP cair abaixo de:", "Padrão AureumRO: 80% do HP do dono.", "HealOwnerHP", 40, 95, 5, "%");
+        addToggle("🙏 Bênção automática em você", "Reaplica Bênção sempre que expirar.", "SpiritPriestBlessing", 1, 0);
+        addToggle("💨 Aumentar Agilidade automático em você", "Mantém Agilidade e velocidade de movimento sempre ativas.", "SpiritPriestIncAgi", 1, 0);
+        addToggle("✨ Magnificat automático", "Dobra sua regeneração de SP continuamente.", "SpiritPriestMagnificat", 1, 0);
+        addToggle("⛪ Santuário aos seus pés", "Abre Santuário no chão quando seu HP cair ou vários monstros cercarem você.", "SpiritPriestSanctuary", 1, 0);
+        addRange("🩹 Abrir Santuário quando HP cair abaixo de:", "Porcentagem de HP para conjurar Santuário automaticamente.", "SpiritSanctuaryHP", 30, 85, 5, "%");
+      } else if (pet.id === "spirit_hunter") {
+        addToggle("🌬️ Caminho do Vento automático (Wind Walk)", "Mantém velocidade de movimento e esquiva sempre elevadas.", "SpiritHunterWindWalk", 1, 0);
+        addToggle("🏹 Rajada de Flechas (Nv. 10) em combate", "Dispara Rajada de Flechas à distância (complementa o ataque básico duplo + disparo a cada 5 golpes).", "SpiritHunterDoubleStrafe", 1, 0);
+        addRange("⏱️ Intervalo entre Rajadas:", "Tempo mínimo entre disparos ativos de Rajada de Flechas (ms).", "SpiritSkillDelay", 800, 3000, 200, " ms");
+        addToggle("🤝 Reconhecer Homúnculo como amigo", "Evita conflito de KS quando joga em grupo.", "AssumeHomun", 1, 0);
       } else if (pet.id === "merc_archer") {
         addToggle("🏹 Rapidez com Arco automática", "Mantém velocidade de ataque alta durante o combate.", "UseOffensiveBuff", 3, 0);
         addToggle("💨 Empurrar inimigos próximos", "Usa Flecha Repulsora / Armadilha quando monstros encostarem.", "UseAutoPushback", 1, 0);
@@ -2875,7 +3110,11 @@
       const danceText = (!isMercSelected() && state.UseDanceAttack) ? " • 💃 Dance Attack" : "";
       const pvpVal = Number(state.PVPmode || 0);
       const pvpText = pvpVal === 2 ? " • 🏴 PvP Agressivo" : (pvpVal === 1 ? " • 🛡️ PvP Defesa" : "");
-      const eraLabel = pet.era === "classic" ? "Transclasse" : (pet.era === "merc" ? "Mercenário / Assistente" : "Homúnculo S");
+      const eraLabel = pet.era === "classic"
+        ? "Transclasse"
+        : (pet.era === "merc"
+          ? (pet.subgroup === "spirit" ? "Espírito do Espiritualista" : "Mercenário Clássico")
+          : "Homúnculo S");
       const cmd = isMercSelected() ? "/merai" : "/hoai";
 
       document.getElementById("summaryTitle").textContent = `Configurado para: ${pet.name} (${eraLabel})`;
@@ -2992,7 +3231,7 @@
     });
     document.getElementById("eraMercBtn").addEventListener("click", () => {
       setEraTab("merc");
-      if (getPet().era !== "merc") selectHomunculus("merc_archer");
+      if (getPet().era !== "merc") selectHomunculus("spirit_knight");
     });
     document.getElementById("eraSBtn").addEventListener("click", () => {
       setEraTab("homuns");
@@ -4081,7 +4320,19 @@
             imported++;
           }
         }
-        if (!isMFile) {
+        if (isMFile) {
+          const mapSpirit = {
+            1: "spirit_knight",
+            2: "spirit_crusader",
+            3: "spirit_wizard",
+            4: "spirit_priest",
+            5: "spirit_hunter"
+          };
+          if (mapSpirit[state.AureumSpiritType]) {
+            selectedId = mapSpirit[state.AureumSpiritType];
+            setEraTab("merc");
+          }
+        } else {
           const hasS = state.UseDieterLavaSlide || state.UseSeraPainkiller || state.UseEiraEraseCutter || state.UseBayeriSteinWand || state.AutoComboMode;
           if (!hasS) {
             const mapClassic = { 1: "lif", 2: "amistr", 3: "filir", 4: "vanilmirth" };
