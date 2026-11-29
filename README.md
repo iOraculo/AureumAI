@@ -1,14 +1,14 @@
 # ✨ AureumAI — IA Completa, Otimizada e em PT-BR para Ragnarok Online
 
-![Versão](https://img.shields.io/badge/versão-v3.1.4-d8a547?style=flat-square)
+![Versão](https://img.shields.io/badge/versão-v3.1.5-d8a547?style=flat-square)
 ![Windows App](https://img.shields.io/badge/Windows-AureumAI.exe%20(Zero--CMD)-201d27?style=flat-square)
 ![Lua](https://img.shields.io/badge/Lua-5.0%20%26%205.1-38bdf8?style=flat-square)
-![Testes](https://img.shields.io/badge/testes-145%2F145%20passando-22c55e?style=flat-square)
+![Testes](https://img.shields.io/badge/testes-146%2F146%20passando-22c55e?style=flat-square)
 ![Idioma](https://img.shields.io/badge/idioma-PT--BR-c69a5c?style=flat-square)
 
 O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em português (PT-BR) e pronta para **Homúnculos Transclasse**, **Espíritos do Espiritualista (`/merai` — Rebalance Taekwon)**, **Mercenários / Assistentes (`/merai`)** e **Homúnculos S** no Ragnarok Online — com suporte nativo às **habilidades reformuladas do AureumRO** (Bioexplosão 9×9, S.B.R.44 5400%, Cura da Lif 1s e os **5 Espíritos de Invocação do Espiritualista**), **Prioridade para Monstros das Placas (Éden AureumRO)**, **PvP Facções em 3 modos (`@pk`)**, **Auto-Defesa Prioritária**, banco de busca com **518 monstros até o Episódio 13.3 — El Dicastes**, compatibilidade total com servidores **rAthena / Hercules** e clientes rodando **Lua 5.0** ou **Lua 5.1**.
 
-> **Novidade v3.1.4:** Prioridade nativa para **IDs oficiais rAthena `82xx` primeiro** em todos os Espíritos (`ML_AUTOGUARD=8220`, `MS_REFLECTSHIELD=8205`, `ML_DEFENDER=8219`, `MER_MAGNIFICAT=8222`), proteção contra falso positivo de SP (`minSpDrop` — impede que a *Rajada de Flechas* `-12 SP` confirme falsamente o *Caminho do Vento*) e **scanner automático `AureumScanMercSkills`** no `doInit()` que detecta e registra os IDs reais do `Ctrl+R` no servidor (inclusive IDs custom `82xx+` do *Caminho do Vento*)!
+> **Novidade v3.1.5:** Modo silencioso e enxuto para `/merai` nos Espíritos do Espiritualista — pausa inteligente de **10 min (`600s`)** em skills `< 8000` bloqueadas pelo cliente `Ragexe.exe` (sem roubar `AutoSkillTimeout` durante o combate), `AureumMercDiag.txt` gravado apenas quando **Telemetria** está ligada, scanner ultra-rápido (`<0.1 ms`) nas faixas `8201..8241` / `8400..8457` e dica integrada no painel para arrastar buffs do `Ctrl+R` para `F1–F9`!
 
 ---
 
@@ -70,7 +70,7 @@ O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em portugu
 
 > **Pré-requisito:** tenha a base do **AzzyAI 1.56** (`AI.lua`, `Const_.lua`, `AzzyUtil.lua`, `Defaults.lua`, `H_SkillList.lua`) instalada em `<Pasta do RO>\AI\USER_AI\`.
 
-1. Baixe **`AureumAI-v3.1.4.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia a pasta `AureumAI`.
+1. Baixe **`AureumAI-v3.1.5.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia a pasta `AureumAI`.
 2. Dê um duplo clique em **`AureumAI.exe`** (ícone dourado temático — nenhuma tela preta de CMD!).
 3. Na página que abrir no navegador:
    - Clique em **📂 Selecionar Pasta do Jogo** (ou clique em uma pasta do AureumRO detectada automaticamente).

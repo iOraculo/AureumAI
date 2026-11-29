@@ -4,6 +4,19 @@ Todas as implementações, melhorias e correções relevantes do **AureumAI** or
 
 ---
 
+## [v3.1.5] — 2026-11-29
+### Otimizado — Modo Silencioso para `/merai` & Pausa Inteligente para Skills `< 8000` (Limitação `Ragexe.exe`)
+- **🔇 Log Diagnóstico Silencioso por Padrão ([USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:
+  - `AureumMercDiag.txt` agora só é gravado quando `EnableTelemetry == 1` (zero arquivos extras criados em disco no uso normal).
+  - `AureumScanMercSkills` varre apenas as faixas oficialmente permitidas pelo `Ragexe.exe` (`8201..8241` e `8400..8457`, `<0.1 ms` por troca de mapa), pronto para auto-detectar automaticamente caso o servidor migre skills de Espíritos para `82xx`/`84xx` no futuro.
+- **⏱️ Pausa Inteligente de 10 min (`600s`) após `CYCLE_FAIL` + Sondagem Enxuta ([USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:
+  - Habilidades com ID `< 8000` descartadas pela trava nativa do `Ragexe.exe` (`IsMercenarySkill`) completam apenas 1 sondagem enxuta e entram em pausa de **10 minutos (`600s`)** em vez de tentar a cada 30s — evitando qualquer interferência no `AutoSkillTimeout` durante o combate.
+- **💡 Dica Integrada no Painel dos Espíritos ([docs/index.html](docs/index.html))**:
+  - Exibe uma orientação discreta explicando a limitação do `Ragexe.exe` (`8201..8241`) e a dica prática de arrastar buffs do `Ctrl+R` para a barra `F1–F9`.
+- **✅ Testes 32c & 33b ([tests/run_tests.lua](tests/run_tests.lua))**: validam modo silencioso (`EnableTelemetry=0`), scanner nas faixas `8201..8241`/`8400..8457` e pausa de `600s` após `CYCLE_FAIL` (**146/146 testes passando**).
+
+---
+
 ## [v3.1.4] — 2026-11-29
 ### Melhorado — Scanner Automático de Skills do `Ctrl+R`, Prioridade `82xx` Primeiro e Proteção contra Falso Positivo de SP
 - **🔎 Scanner Automático `AureumScanMercSkills` no `doInit()` ([USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:

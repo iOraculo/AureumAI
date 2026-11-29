@@ -1537,6 +1537,7 @@ IsHomun = saved_IsHomun_30
 actors_db = saved_actors_30
 
 -- Teste 31: Confirmação real de Self-Buffs (Magnificat pós-ACD de Agi + Caminho do Vento em Espírito untargetable)
+do
 local saved_actors_31 = actors_db
 local saved_TypeString_31 = TypeString
 local saved_IsHomun_31 = IsHomun
@@ -1630,30 +1631,50 @@ verificar("Espírito do Templário: prioriza 82xx (8220/8205/8219) em Nv.5 e faz
 verificar("Normalização automática de MyPVPTact[0][11..13] no doInit impede spam de AAI_ERROR.log",
 	MyPVPTact[0][11] ~= nil and MyPVPTact[0][12] ~= nil and MyPVPTact[0][13] ~= nil)
 
--- 32c) Log diagnóstico leve AureumMercDiag.txt gerado no doInit + scanner de skills + captura de Ctrl+R manual
+-- 32c) Log diagnóstico silencioso por padrão (EnableTelemetry=0) e gravado só com EnableTelemetry=1
+os.remove("/tmp/aureumai_test/data/AureumMercDiag.txt")
+EnableTelemetry = 0; DoneInit = 0; tick = 304000; AI(M31_UNIT)
+local silentDiag = io.open("/tmp/aureumai_test/data/AureumMercDiag.txt", "r")
+if silentDiag then silentDiag:close() end
+EnableTelemetry = 1; DoneInit = 0; tick = 304500; AI(M31_UNIT)
 OnSKILL_OBJECT_CMD(10, 383, M31_UNIT)
 local diagFile = io.open("/tmp/aureumai_test/data/AureumMercDiag.txt", "r")
 local diagText = diagFile and diagFile:read("*a") or ""
 if diagFile then diagFile:close() end
-verificar("Log diagnóstico leve (AureumMercDiag.txt) registra INIT v3.1.4, SCAN de skills e comando manual Ctrl+R",
-	string.find(diagText, "INIT v3.1.4", 1, true) ~= nil and string.find(diagText, "SCAN baseR=", 1, true) ~= nil and string.find(diagText, "MANUAL_OBJ skill=383 lv=10", 1, true) ~= nil)
+EnableTelemetry = 0
+verificar("Log diagnóstico (AureumMercDiag.txt): silencioso com EnableTelemetry=0 e registra INIT v3.1.5 / SCAN / Ctrl+R com EnableTelemetry=1",
+	silentDiag == nil and string.find(diagText, "INIT v3.1.5", 1, true) ~= nil and string.find(diagText, "SCAN baseR=", 1, true) ~= nil and string.find(diagText, "MANUAL_OBJ skill=383 lv=10", 1, true) ~= nil)
 
--- Teste 33: Scanner automático (AureumScanMercSkills) detecta Caminho do Vento custom (ex: 8245 r=0) e dispara como prioridade #1!
-skill_ranges[8245] = 0
+-- Teste 33: Scanner automático (faixas Ragexe 8201..8241 / 8400..8457) + pausa de 10 min (600s) após CYCLE_FAIL
+skill_ranges[8241] = 0
 AureumSpiritType = 5; SuperPassive = 1; UseAttackSkill = 0; SpiritHunterWindWalk = 1
 actors_db[M31_UNIT].sp = 500; actors_db[M31_UNIT].maxsp = 500
 DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0; AutoSkillTimeout = 0
 tick = 310000; actions = {}; AI(M31_UNIT)
 local c33_autoWwSid = 0
 for _, a in ipairs(actions) do if a[1] == "SkillObject" then c33_autoWwSid = a[4] end end
-skill_ranges[8245] = nil
-verificar("Scanner automático (AureumScanMercSkills): detecta ID custom 82xx+ de Caminho do Vento (8245 r=0) e dispara automaticamente",
-	AureumDetectedWindWalkID == 8245 and c33_autoWwSid == 8245)
+skill_ranges[8241] = nil
+verificar("Scanner automático (AureumScanMercSkills): detecta Caminho do Vento na faixa Ragexe (8241 r=0) e dispara automaticamente",
+	AureumDetectedWindWalkID == 8241 and c33_autoWwSid == 8241)
+
+-- 33b) Após ciclo completo sem confirmação em skill bloqueada pelo Ragexe (383): pausa 10 min (600s) sem repetir a cada 30s
+AureumSpiritType = 5; SuperPassive = 1; UseAttackSkill = 0; SpiritHunterWindWalk = 1
+actors_db[M31_UNIT].sp = 500; actors_db[M31_UNIT].maxsp = 500
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0; AutoSkillTimeout = 0
+local t33 = 320000
+for step = 1, 12 do
+	tick = t33; actions = {}; AI(M31_UNIT)
+	t33 = t33 + 800
+end
+local c33_backoff600 = (AureumSpiritTimers["windwalk"] ~= nil and AureumSpiritTimers["windwalk"] >= 320000 + 500000)
+verificar("Pausa inteligente de 10 min (600s) após CYCLE_FAIL evita tentativas repetidas em skills < 8000 bloqueadas pelo Ragexe",
+	c33_backoff600)
 
 AureumSpiritType = 0; SuperPassive = 0
 TypeString = saved_TypeString_31
 IsHomun = saved_IsHomun_31
 actors_db = saved_actors_31
+end
 
 -- ==================================================================
 -- 4. Validação de Presets, Pacotes Modulares de Táticas e Assistente

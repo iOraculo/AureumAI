@@ -1088,7 +1088,7 @@
         <div>
           <div class="brand-title-row">
             <h1>AUREUMAI</h1>
-            <span class="brand-version">v3.1.4</span>
+            <span class="brand-version">v3.1.5</span>
           </div>
           <p>Alquimia de Combate para Homúnculos &amp; Mercenários — AureumRO</p>
         </div>
@@ -3049,6 +3049,13 @@
         addToggle("🥊 Combos Automáticos (Sonic + Silvervein + Midnight)", "Emenda a sequência completa de combos automaticamente.", "AutoComboMode", 2, 0);
         addToggle("⚡ Voo Frenético (se veio de Filir)", "Ativa buff de velocidade/ataque da forma anterior.", "UseOffensiveBuff", 3, 0);
       }
+
+      if (pet.id && pet.id.indexOf("spirit_") === 0) {
+        const tip = document.createElement("div");
+        tip.style.cssText = "margin-top:10px;padding:10px 13px;border-radius:10px;background:rgba(216,165,71,0.08);border:1px solid rgba(216,165,71,0.28);color:var(--muted);font-size:12px;line-height:1.45;";
+        tip.innerHTML = "<strong style='color:var(--gold);'>💡 Dica AureumRO (Ragexe):</strong> O cliente do jogo só permite que a IA <code>/merai</code> dispare habilidades na faixa <code>8201..8241</code>. Buffs dos Espíritos com ID de jogador que o servidor não auto-conjura (ex.: <em>Caminho do Vento</em>, <em>Magnificat</em>, <em>Bloqueio</em>, <em>Refletor</em>, <em>Aura Sagrada</em>) podem ser arrastados do <strong>Ctrl+R</strong> direto para sua barra <strong>F1–F9</strong>. Se o servidor migrá-los para <code>82xx</code> no futuro, o AureumAI passa a conjurá-los automaticamente.";
+        box.appendChild(tip);
+      }
     }
 
     function syncInputs() {
@@ -3941,7 +3948,7 @@
         const hasDir = Boolean(nativeInfo.dir);
         const installed = Boolean(nativeInfo.installed);
         const engineOutdated = Boolean(nativeInfo.engineOutdated);
-        const appVer = nativeInfo.version || "3.1.4";
+        const appVer = nativeInfo.version || "3.1.5";
         const azzyOk = Boolean(nativeInfo.azzyOk);
         const missing = Array.isArray(nativeInfo.missingBase) ? nativeInfo.missingBase : [];
         const missingMerc = Array.isArray(nativeInfo.missingMercBase) ? nativeInfo.missingMercBase : [];

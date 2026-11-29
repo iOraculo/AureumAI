@@ -1,6 +1,6 @@
 ---------------------------------------------------------------------
 -- AureumAI - Motor Principal da IA de Homúnculo e Assistente
--- AureumAI-Engine-Version: 3.1.4
+-- AureumAI-Engine-Version: 3.1.5
 -- Baseado no AzzyAI 1.56 de Dr. Azzy (iRO Chaos)
 -- Otimizado, traduzido para PT-BR e corrigido para servidores RO (Lua 5.0/5.1)
 -- Expansões adicionais podem ser feitas nos arquivos H_Extra.lua e M_Extra.lua
@@ -224,8 +224,11 @@ local function AureumFindBestGroundCoord(myid, enemy, maxRange, aoeRadius)
 	return bestX, bestY
 end
 
--- Log diagnóstico leve e limitado (máx. 40 linhas, sobrescrito a cada troca de mapa -> sempre <3 KB)
+-- Log diagnóstico leve e limitado (só grava em disco quando EnableTelemetry == 1; máx. 40 linhas, <3 KB)
 local function AureumMercDiagLog(msg, reset)
+	if EnableTelemetry ~= 1 then
+		return
+	end
 	if reset == 1 then
 		AureumMercDiagLines = 0
 	end
@@ -245,8 +248,8 @@ local function AureumMercDiagLog(msg, reset)
 	end
 end
 
--- Escaneia GetV(V_SKILLATTACKRANGE) e V_SKILLATTACKRANGE_LEVEL uma única vez no doInit (<2ms)
--- para revelar os IDs exatos que o servidor enviou no Ctrl+R do Mercenário/Espírito!
+-- Escaneia GetV(V_SKILLATTACKRANGE) nas faixas aceitas pelo Ragexe (8201..8241 e 8400..8457, <0.1ms)
+-- para auto-detectar eventual Caminho do Vento custom 82xx/84xx; varre 1..1000 só se EnableTelemetry == 1.
 local function AureumScanMercSkills(myid)
 	AureumDetectedWindWalkID = 0
 	if V_SKILLATTACKRANGE == nil then
@@ -257,6 +260,7 @@ local function AureumScanMercSkills(myid)
 	if V_SKILLATTACKRANGE_LEVEL ~= nil then
 		baseRL = GetV(V_SKILLATTACKRANGE_LEVEL, myid, 9999, 1)
 	end
+	local wantLog = (EnableTelemetry == 1)
 	local foundStr = ""
 	local foundCount = 0
 	local function checkRange(sStart, sEnd)
@@ -269,7 +273,7 @@ local function AureumScanMercSkills(myid)
 			local diffR = (r ~= nil and r ~= baseR)
 			local diffRL = (baseRL ~= nil and rl ~= nil and rl ~= baseRL)
 			if diffR or diffRL then
-				if foundCount < 24 then
+				if wantLog and foundCount < 24 then
 					foundCount = foundCount + 1
 					if foundStr ~= "" then foundStr = foundStr.." " end
 					if diffRL and rl ~= r then
@@ -278,23 +282,26 @@ local function AureumScanMercSkills(myid)
 						foundStr = foundStr..sid.."(r="..tostring(r)..")"
 					end
 				end
-				-- Auto-detecção de Caminho do Vento custom (82xx+) no Espírito do Caçador (único self-buff)
-				if AureumSpiritType == 5 and AureumDetectedWindWalkID == 0 and sid >= 8201 and sid ~= MA_DOUBLE and sid ~= MA_SHOWER and sid ~= MA_CHARGEARROW and sid ~= MA_SHARPSHOOTING and (r ~= nil and r <= 0) then
+				-- Auto-detecção de Caminho do Vento nas faixas permitidas pelo Ragexe (8201..8241 / 8400..8457)
+				if AureumSpiritType == 5 and AureumDetectedWindWalkID == 0 and ((sid >= 8201 and sid <= 8241) or (sid >= 8400 and sid <= 8457)) and sid ~= MA_DOUBLE and sid ~= MA_SHOWER and sid ~= MA_CHARGEARROW and sid ~= MA_SHARPSHOOTING and (r ~= nil and r <= 0) then
 					AureumDetectedWindWalkID = sid
 				end
 			end
 		end
 	end
-	checkRange(1, 1000)
-	checkRange(2000, 2600)
-	checkRange(5000, 5600)
-	checkRange(8000, 8600)
-	if foundStr == "" then foundStr = "(nenhum diferente de baseR)" end
-	AureumMercDiagLog("SCAN baseR="..tostring(baseR).." baseRL="..tostring(baseRL).." autoWW="..tostring(AureumDetectedWindWalkID).." found: "..foundStr, 0)
+	if wantLog then
+		checkRange(1, 1000)
+	end
+	checkRange(8201, 8241)
+	checkRange(8400, 8457)
+	if wantLog then
+		if foundStr == "" then foundStr = "(nenhum diferente de baseR)" end
+		AureumMercDiagLog("SCAN baseR="..tostring(baseR).." baseRL="..tostring(baseRL).." autoWW="..tostring(AureumDetectedWindWalkID).." found: "..foundStr, 0)
+	end
 end
 
 -- Verifica buffs pendentes de confirmação (SP caiu pelo custo mínimo ou iniciou conjuração/animação -> confirma duração total;
--- se expirou sem cair SP nem conjurar -> avança candidato ID/alvo/nível e agenda nova tentativa rápida!)
+-- se expirou sem cair SP nem conjurar -> avança candidato ID/alvo/nível e pausa 10 min após ciclo completo!)
 local function AureumCheckPendingBuffs(myid)
 	if AureumSkillProbe == nil then
 		return
@@ -337,11 +344,12 @@ local function AureumCheckPendingBuffs(myid)
 						end
 					end
 					if st.cycleFails >= total then
-						-- Completou um ciclo por todos os candidatos sem consumo de SP (buff já ativo ou skill ausente): aguarda 30s
+						-- Completou 1 ciclo sem confirmação (ex: skill < 8000 bloqueada pelo cliente Ragexe ou ausente):
+						-- pausa 10 min (600s) para não roubar AutoSkillTimeout nem gerar tentativas repetidas!
 						st.cycleFails = 0
-						AureumSpiritTimers[timerKey] = now + 30000
-						AureumMercDiagLog("["..now.."] CYCLE_FAIL "..key.." sp="..tostring(curSP).." (wait 30s)", 0)
-						TraceAI("AureumAI Buff ["..key.."]: ciclo completo sem consumo de SP; nova tentativa em 30s")
+						AureumSpiritTimers[timerKey] = now + 600000
+						AureumMercDiagLog("["..now.."] CYCLE_FAIL "..key.." sp="..tostring(curSP).." (wait 600s)", 0)
+						TraceAI("AureumAI Buff ["..key.."]: indisponível via Lua (Ragexe/servidor); pausando sondagem por 10 min")
 					else
 						-- Tenta o próximo candidato (ID/alvo/nível) rapidamente sem travar por 60s-240s!
 						AureumSpiritTimers[timerKey] = now + 900
@@ -362,9 +370,9 @@ local function AureumCheckPendingBuffs(myid)
 	end
 end
 
--- Conjura buff de Mercenário/Espírito com confirmação real (SP/cast) e sondagem automática de:
+-- Conjura buff de Mercenário/Espírito com confirmação real (SP/cast) e sondagem enxuta de:
 -- * ID (skill de mercenário 82xx <-> skill de jogador)
--- * Alvo em self-buffs (myid -> owner -> 0, contornando espíritos untargetable!)
+-- * Alvo em self-buffs (myid -> owner)
 -- * Nível (prefLvl -> 5 -> 1)
 -- Só grava a recarga longa (60s-240s) DEPOIS de confirmar que o buff realmente saiu!
 local function AureumCastSmartBuff(myid, key, timerKey, fullDuration, acdDelay, prefLvl, target, altTarget, id1, id2, isGround, gx, gy, minSpDrop)
@@ -389,24 +397,14 @@ local function AureumCastSmartBuff(myid, key, timerKey, fullDuration, acdDelay, 
 	if hasAltTarget then
 		addCand(id1, prefLvl, altTarget)
 		addCand(id2, prefLvl, altTarget)
-		addCand(id1, prefLvl, 0)
-		addCand(id2, prefLvl, 0)
 	end
 	if prefLvl > 5 then
 		addCand(id1, 5, target)
 		addCand(id2, 5, target)
-		if hasAltTarget then
-			addCand(id1, 5, altTarget)
-			addCand(id2, 5, altTarget)
-		end
 	end
 	if prefLvl > 1 then
 		addCand(id1, 1, target)
 		addCand(id2, 1, target)
-		if hasAltTarget then
-			addCand(id1, 1, altTarget)
-			addCand(id2, 1, altTarget)
-		end
 	end
 	if n == 0 then
 		return 0, 0
@@ -1347,7 +1345,7 @@ function doInit(myid)
 		local own = GetV(V_OWNER, myid)
 		local hp, mhp = GetV(V_HP, myid), GetV(V_MAXHP, myid)
 		local sp, msp = GetV(V_SP, myid), GetV(V_MAXSP, myid)
-		AureumMercDiagLog("INIT v3.1.4 MyID="..tostring(myid).." Owner="..tostring(own).." IsHomun="..tostring(isHomun).." TypeString="..tostring(TypeString).." SpiritType="..tostring(AureumSpiritType).." MercClass="..tostring(AureumMercClass).." MercType="..tostring(MercType).." HP="..tostring(hp).."/"..tostring(mhp).." SP="..tostring(sp).."/"..tostring(msp), 1)
+		AureumMercDiagLog("INIT v3.1.5 MyID="..tostring(myid).." Owner="..tostring(own).." IsHomun="..tostring(isHomun).." TypeString="..tostring(TypeString).." SpiritType="..tostring(AureumSpiritType).." MercClass="..tostring(AureumMercClass).." MercType="..tostring(MercType).." HP="..tostring(hp).."/"..tostring(mhp).." SP="..tostring(sp).."/"..tostring(msp), 1)
 		AureumScanMercSkills(myid)
 	end
 
