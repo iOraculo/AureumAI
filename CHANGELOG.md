@@ -4,6 +4,16 @@ Todas as implementações, melhorias e correções relevantes do **AureumAI** or
 
 ---
 
+## [v2.7.1] — 2026-11-28
+### Corrigido
+- **🏴 Correção real de ataque a Players Rivais em Bandeira de Facções / `@pk` ([USER_AI/H_Extra.lua](USER_AI/H_Extra.lua), [USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:
+  - **Causa raiz #1 (`AzzyUtil.lua` + `H_PVP_Tact.lua`)**: no cliente do RO em mundo aberto com `@pk`, o servidor retorna `IsMonster(player) == 0`; o `GetPVPTact()` original do AzzyAI 1.56 tratava qualquer jogador com `IsMonster == 0` como `ALLY` (`TACT_IGNORE` / `SKILL_NEVER`) e só tinha 8 de 13 campos. Substituído em `USER_AI/H_Extra.lua` por um `GetPVPTact()` completo de 13 campos (`TACT_ATTACK_H`, `SKILL_ALWAYS`, `CLASS_BOTH`, `KS_ALWAYS`, `CHASE_ALWAYS`) com roteamento direto para jogadores em `GetTact()`.
+  - **Causa raiz #2 (detecção proativa em `@pk` aberto)**: `AI_main.lua` agora engaja proativamente jogadores reais não-amigos (`IsPlayerActor` exclui NPCs/portais com `GID >= 100.000.000`) mesmo quando `IsMonster == 0`.
+  - **Proteção contra mesma facção / cidade segura**: se o servidor rejeitar o ataque por 3 ciclos seguidos (aliado da mesma facção, `@pk` desligado ou cidade como Prontera), o jogador é pausado por 15 s (`PvpIgnoreUntil`) e removido dos alvos do ciclo imediatamente para o Homúnculo continuar caçando monstros sem travar (e após 3 rejeições seguidas em cidade segura pausa a sondagem proativa por 15 s, limpando o cache automaticamente ao telar/trocar de mapa).
+  - Suíte [tests/run_tests.lua](tests/run_tests.lua) atualizada para espelhar o `GetTact`/`GetPVPTact` real do `AzzyUtil.lua` (**120/120 testes passando**).
+
+---
+
 ## [v2.7.0] — 2026-11-28
 ### Adicionado
 - **📜 Pacote de Prioridade: Monstros das Placas (Éden AureumRO)**:

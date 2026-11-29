@@ -62,31 +62,41 @@ local function ResetEnemyPos()
 	end
 end
 
--- Identifica se um ator é jogador (mesmo em mapas PvP/GdE/@pk de Facções onde
--- o cliente pode retornar IsMonster(id) == 1 para jogadores rivais).
+PvpIgnoreUntil = {}
+PvpRejectedStreak = 0
+PvpMapPauseUntil = 0
+
+-- Identifica se um ator é um jogador real (mesmo em mapas PvP/GdE/@pk de Facções
+-- onde IsMonster(id) pode retornar 0 em mundo aberto ou 1 em arenas PvP).
+-- Exclui NPCs, portais (tipo 45) e monstros do rAthena/Hercules (GID >= 100.000.000).
 local function IsPlayerActor(id)
 	if id == nil or id <= 0 or id == MyID then
 		return 0
-	end
-	if Players ~= nil and Players[id] == 1 then
-		return 1
 	end
 	local owner = GetV(V_OWNER, MyID)
 	if id == owner then
 		return 1
 	end
+	if id >= 100000000 then
+		return 0
+	end
 	local atype = GetV(V_HOMUNTYPE, id)
 	if atype ~= nil then
-		-- Classes de jogador no RO: 4000..4350 (Transclasses/Bebês/3ª) ou 0..49 com GID de conta
-		if atype >= 4000 and atype <= 4350 then
+		-- Classes jogáveis no RO: 4001..4350 (Transclasses/Bebês/3ª) ou 0..27 com GID de conta
+		if atype >= 4001 and atype <= 4350 then
 			return 1
 		end
-		if atype >= 0 and atype <= 49 and id > MagicNumber2 and id < 100000000 then
+		if atype >= 0 and atype <= 27 and id > MagicNumber2 then
 			return 1
 		end
+		return 0
 	else
-		-- Sem V_HOMUNTYPE (ex.: assistente): em rAthena/Hercules contas ficam em 2.000.000..99.999.999
-		if id >= 2000000 and id < 100000000 then
+		-- Sem V_HOMUNTYPE (ex.: assistente /merai): contas ficam em > MagicNumber2 e < 100.000.000
+		if IsMonster(id) == 1 then
+			if id >= 2000000 then
+				return 1
+			end
+		elseif id > MagicNumber2 then
 			return 1
 		end
 	end
@@ -1287,6 +1297,28 @@ function OnATTACK_ST ()
 	local mytarg=GetV(V_TARGET,MyID)
 	if mytarg~=MyEnemy and MyStates[1]==ATTACK_ST then
 		AttackGiveUpCount=AttackGiveUpCount+1
+		-- Em @pk / Facções (mundo aberto onde IsMonster==0), se o servidor rejeitar o ataque
+		-- por 3 ciclos seguidos (mesma facção, @pk desligado ou cidade segura), ignora
+		-- temporariamente esse jogador e volta a atacar monstros/rivais reais.
+		if PVPmode == 1 and IsPlayerActor(MyEnemy) == 1 and IsMonster(MyEnemy) ~= 1 and AttackGiveUpCount >= 3 and enemyMotion ~= MOTION_DAMAGE then
+			local eTarg = GetV(V_TARGET, MyEnemy)
+			local oTarg = GetV(V_TARGET, GetV(V_OWNER, MyID))
+			if eTarg ~= MyID and IsFriend(eTarg) == 0 and oTarg ~= MyEnemy then
+				PvpIgnoreUntil[MyEnemy] = now + 15000
+				Targets[MyEnemy] = nil
+				PvpRejectedStreak = PvpRejectedStreak + 1
+				if PvpRejectedStreak >= 3 then
+					PvpMapPauseUntil = now + 15000
+				end
+				TraceAI("PVP Facções: jogador "..MyEnemy.." não atacável (mesma facção/zona segura) — pausando alvo por 15s")
+				MyState = IDLE_ST
+				MyEnemy = 0
+				ResetEnemyPos()
+				MySkillUsedCount = 0
+				AttackGiveUpCount = 0
+				return OnIDLE_ST()
+			end
+		end
 		if AttackGiveUpCount > 4 then
 			local tx,ty=GetV(V_POSITION,MyEnemy)
 			local x,y=GetV(V_POSITION,MyID)
@@ -1308,6 +1340,9 @@ function OnATTACK_ST ()
 			end
 		end
 	else -- Ataque realizado com sucesso
+		if PVPmode == 1 and IsPlayerActor(MyEnemy) == 1 then
+			PvpRejectedStreak = 0
+		end
 		if enemyMotion==MOTION_DAMAGE then
 			local t=1
 			for k,v in pairs(Actors) do
@@ -3667,6 +3702,9 @@ function AI(myid)
 		ResetEnemyPos()
 		AureumBioExpTimeout = 0
 		AureumSBR44Timeout = 0
+		PvpIgnoreUntil = {}
+		PvpRejectedStreak = 0
+		PvpMapPauseUntil = 0
 		if isTeleportJump and (MyState == CHASE_ST or MyState == ATTACK_ST or MyState == FOLLOW_ST or MyState == IDLEWALK_ST) then
 			MyState = IDLE_ST
 			MyEnemy = 0
@@ -3743,7 +3781,7 @@ function AI(myid)
 					end
 				end
 				local isPlayerAct = IsPlayerActor(v)
-				if (isMon~=1 and (v > MagicNumber2 or isPlayerAct==1) and v ~= MyID) then
+				if (isMon~=1 and isPlayerAct==1 and v ~= MyID) then
 					Players[v]=1
 					if MyFriends[v]==FRIEND and owner~=v then -- Recém-apareceu na tela
 						if OldPlayers[v]~=1 or AggressiveAutofriend==1 then
@@ -3857,19 +3895,21 @@ function AI(myid)
 	if PVPmode==1 then
 		local ownerTarget = GetV(V_TARGET, owner)
 		for k,v in pairs(Players) do
-			if k ~= owner and k ~= MyID and IsFriendOrSelf(k) == 0 then
+			if k ~= owner and k ~= MyID and IsFriendOrSelf(k) == 0 and IsPlayerActor(k) == 1 then
 				local pmotion = GetV(V_MOTION,k)
 				if pmotion ~= MOTION_DEAD then
 					local pisMon = IsMonster(k)
 					local ptarg = GetV(V_TARGET,k)
 					local attackingUs = (ptarg == owner or ptarg == MyID or IsFriend(ptarg) == 1)
 					local ownerTargeting = (ownerTarget == k)
+					local ignoredUntil = PvpIgnoreUntil[k] or 0
+					local proactiveOK = (now >= ignoredUntil and now >= PvpMapPauseUntil)
 					if isHomun==1 then
 						TraceAI("PVP Facções: Jogador "..k.." ("..(GetV(V_HOMUNTYPE,k) or 0)..") Animação: "..FormatMotion(pmotion).." Hostil? "..pisMon)
 					else
 						TraceAI("PVP Facções: Jogador "..k.." Animação: "..FormatMotion(pmotion).." Hostil? "..pisMon)
 					end
-					if pisMon==1 or attackingUs or ownerTargeting then
+					if pisMon==1 or attackingUs or ownerTargeting or proactiveOK then
 						Targets[k] = {MotionClassLU[pmotion] or 3, GetTargetClass(ptarg)}
 					end
 				end

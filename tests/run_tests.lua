@@ -320,6 +320,13 @@ function GetAggroCount() local c=0; for k,v in pairs(Targets) do if v[2]>0 then 
 local rawGetTactCalls = 0
 function GetTact(t,m)
 	rawGetTactCalls = rawGetTactCalls + 1
+	if IsPlayer(m) == 1 then
+		if PVPmode ~= 0 then
+			return GetPVPTact(t, m)
+		else
+			return 0
+		end
+	end
 	local e = GetV(V_HOMUNTYPE,m)
 	local entry = MyTact[e] or MyTact[0]
 	local v = entry[t]
@@ -329,7 +336,7 @@ function GetTact(t,m)
 	end
 	return v
 end
-function GetPVPTact() return 0 end
+function GetPVPTact() return 0 end -- Simula AzzyUtil.lua quebrado (antes de H_Extra.lua sobrescrever!)
 function IsRescueTarget() return 0 end
 function GetGuardSkill(id) return (OldHomunType == AMISTR) and HAMI_DEFENCE or 0, AmiBulwarkLevel end
 function GetQuickenSkill() return 0,0 end
@@ -1114,6 +1121,8 @@ actors_db[AU_OWNER] = nil; actors_db[AU_FILIR_H] = nil; actors_db[AU_MOB_TP] = n
 
 -- Teste 26: Modo PvP Facções (Bandeira de Facções / @pk)
 local PVP_OWNER, PVP_VANIL, PVP_RIVAL, PVP_RIVAL_AGGRO, PVP_FRIEND = 2000040, 110004001, 2000050, 2000051, 2000052
+local saved_actors_26 = actors_db
+actors_db = {}
 dofile("presets/Vanilmirth_Transclasse_Config.lua")
 dofile("USER_AI/H_Tactics.lua")
 OwnerPosX, OwnerPosY = {0,0,0,0,0,0,0,0,0,0}, {0,0,0,0,0,0,0,0,0,0}
@@ -1155,26 +1164,47 @@ end
 verificar("PvP Facções (PVPmode=1): ataca rival hostil com Capricho, pula Bioexplosão (só monstros) e protege amigos",
 	MyEnemy == PVP_RIVAL and atacouRivalCapricho and not gastouBioEmPlayer and not atacouAmigo)
 
--- 26c) Com PVPmode = 1: reage a jogador rival atacando o dono mesmo se isMonster=0
+-- 26c) Com PVPmode = 1 em mundo aberto (@pk / Bandeira de Facções onde isMonster=0):
+--      ataca proativamente jogador rival parado/andando (sem precisar que ele ataque antes),
+--      usando GetPVPTact completo de H_Extra.lua, e ignora NPCs/portais (GID >= 110000000)!
 actors_db[PVP_RIVAL] = nil
-actors_db[PVP_RIVAL_AGGRO] = {x=102, y=100, motion=MOTION_ATTACK, hp=15000, maxhp=15000, homunType=4013, target=PVP_OWNER, isMonster=0}
+local PVP_NPC = 110009999
+actors_db[PVP_NPC] = {x=101, y=101, motion=MOTION_STAND, hp=100, maxhp=100, homunType=45, target=0, isMonster=0} -- Portal/NPC Kafra
+actors_db[PVP_RIVAL_AGGRO] = {x=102, y=100, motion=MOTION_STAND, hp=15000, maxhp=15000, homunType=4013, target=0, isMonster=0} -- Rival @pk andando/parado com isMonster=0
 DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
 AutoSkillTimeout = 0; GuardTimeout = 500000; SDefensiveTimeout = 500000
 tick = 202000
 actions = {}
 AI(PVP_VANIL)
-local defendeuContraRival = false
+local atacouRivalAberto, atacouNpc = false, false
 for _, a in ipairs(actions) do
-	if (a[1] == "SkillObject" and a[5] == PVP_RIVAL_AGGRO) or (a[1] == "Attack" and a[3] == PVP_RIVAL_AGGRO) then
-		defendeuContraRival = true
+	if (a[1] == "SkillObject" and a[4] == HVAN_CAPRICE and a[5] == PVP_RIVAL_AGGRO) or (a[1] == "Attack" and a[3] == PVP_RIVAL_AGGRO) then
+		atacouRivalAberto = true
+	end
+	if (a[1] == "SkillObject" and a[5] == PVP_NPC) or (a[1] == "Attack" and a[3] == PVP_NPC) then
+		atacouNpc = true
 	end
 end
-verificar("PvP Facções (PVPmode=1): defende o dono contra jogador rival atacando (mesmo com isMonster=0)",
-	MyEnemy == PVP_RIVAL_AGGRO and defendeuContraRival)
+verificar("PvP Facções @pk aberto (PVPmode=1, isMonster=0): ataca rival proativamente (GetPVPTact) e nunca ataca NPC/portal",
+	MyEnemy == PVP_RIVAL_AGGRO and atacouRivalAberto and not atacouNpc)
+
+-- 26d) Jogador da mesma facção / zona segura (servidor rejeita Attack -> mytarg continua 0 por 3 ciclos):
+--      entra em PvpIgnoreUntil e passa imediatamente para o monstro próximo sem travar!
+local PVP_MOB_NEAR = 110004099
+actors_db[PVP_MOB_NEAR] = {x=103, y=101, motion=MOTION_STAND, hp=5000, maxhp=5000, homunType=1002, target=0, isMonster=1}
+actors_db[PVP_VANIL].target = 0 -- simula servidor rejeitando o ataque no player da mesma facção
+for step = 1, 4 do
+	tick = 202000 + step * 300
+	AutoSkillTimeout = tick + 5000
+	actions = {}
+	AI(PVP_VANIL)
+end
+verificar("PvP Facções (mesma facção / cidade segura): pausa jogador não-atacável após 3 ciclos rejeitados e foca o monstro",
+	(PvpIgnoreUntil[PVP_RIVAL_AGGRO] or 0) > tick and MyEnemy == PVP_MOB_NEAR)
 
 PVPmode = 0
 MyFriends[PVP_FRIEND] = nil
-actors_db[PVP_OWNER] = nil; actors_db[PVP_VANIL] = nil; actors_db[PVP_RIVAL_AGGRO] = nil; actors_db[PVP_FRIEND] = nil
+actors_db = saved_actors_26
 
 -- ==================================================================
 -- 4. Validação de Presets, Pacotes Modulares de Táticas e Assistente

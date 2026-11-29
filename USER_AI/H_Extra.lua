@@ -69,13 +69,70 @@ local function DistEuclidCached(id1, id2)
 	return math_sqrt(dx * dx + dy * dy)
 end
 
+-- ==================================================================
+-- 0.4b. Tática PVP / Bandeira de Facções (@pk) completa (13 campos)
+--       Substitui GetPVPTact() do AzzyUtil.lua (que tratava qualquer
+--       jogador com IsMonster(m)==0 como ALLY/TACT_IGNORE e só tinha
+--       8 campos em H_PVP_Tact.lua, impedindo atacar em @pk aberto).
+-- ==================================================================
+local AureumPvpDefaultTact = {
+	TACT_ATTACK_H,   -- 1: TACT_BASIC (ataca proativamente com prioridade alta)
+	SKILL_ALWAYS,    -- 2: TACT_SKILL (usa Capricho/Pica-Pau/skills)
+	KITE_NEVER,      -- 3: TACT_KITE
+	CAST_REACT,      -- 4: TACT_CAST
+	PUSH_NEVER,      -- 5: TACT_PUSHBACK
+	DEBUFF_NEVER,    -- 6: TACT_DEBUFF
+	CLASS_BOTH,      -- 7: TACT_SKILLCLASS (compatível com Transclasse e Homun S)
+	RESCUE_NEVER,    -- 8: TACT_RESCUE
+	-1,              -- 9: TACT_SP (-1 = AttackSkillReserveSP)
+	SNIPE_DISABLE,   -- 10: TACT_SNIPE
+	KS_ALWAYS,       -- 11: TACT_KS (sem bloqueio de KS em PvP/Facções)
+	2,               -- 12: TACT_WEIGHT
+	CHASE_ALWAYS     -- 13: TACT_CHASE (persegue o rival)
+}
+
+function GetPVPTact(t, m)
+	if PVPmode ~= 1 or m == nil or m == 0 then
+		return 0
+	end
+	if m == MyID or IsFriendOrSelf(m) == 1 then
+		if t == TACT_SKILL then return SKILL_NEVER end
+		return 0
+	end
+	if MyFriends ~= nil and MyFriends[m] ~= nil then
+		local fc = MyFriends[m]
+		if fc == FRIEND or fc == ALLY or fc == RETAINER or fc == NEUTRAL then
+			if t == TACT_SKILL then return SKILL_NEVER end
+			return 0
+		end
+	end
+	local val = AureumPvpDefaultTact[t]
+	if val == nil then
+		return 0
+	end
+	if t == TACT_SP and val == -1 then
+		return AttackSkillReserveSP or 0
+	elseif t == TACT_CHASE then
+		return 0 -- 0 = persegue normalmente (DoNotChase = 0)
+	end
+	return val
+end
+
 -- Memoização por ciclo para GetTact(t, m), preservando comportamento
--- dinâmico de TACT_CHASE quando ChaseSPPause == 1.
+-- dinâmico de TACT_CHASE quando ChaseSPPause == 1 e roteando jogadores
+-- diretamente para GetPVPTact() conforme PVPmode.
 if AureumOriginalGetTact == nil and GetTact ~= nil then
 	AureumOriginalGetTact = GetTact
 	function GetTact(t, m)
 		if t == nil or m == nil then
 			return AureumOriginalGetTact(t, m)
+		end
+		if Players ~= nil and Players[m] == 1 then
+			if PVPmode == 1 then
+				return GetPVPTact(t, m)
+			else
+				return 0
+			end
 		end
 		if t == TACT_CHASE and ChaseSPPause == 1 then
 			return AureumOriginalGetTact(t, m)

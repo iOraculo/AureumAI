@@ -1,8 +1,8 @@
 # ✨ AureumAI — IA Completa, Otimizada e em PT-BR para Ragnarok Online
 
-![Versão](https://img.shields.io/badge/versão-v2.7.0-f5b932?style=flat-square)
+![Versão](https://img.shields.io/badge/versão-v2.7.1-f5b932?style=flat-square)
 ![Lua](https://img.shields.io/badge/Lua-5.0%20%26%205.1-38bdf8?style=flat-square)
-![Testes](https://img.shields.io/badge/testes-119%2F119%20passando-22c55e?style=flat-square)
+![Testes](https://img.shields.io/badge/testes-120%2F120%20passando-22c55e?style=flat-square)
 ![Idioma](https://img.shields.io/badge/idioma-PT--BR-c084fc?style=flat-square)
 
 O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em português (PT-BR) e pronta para **Homúnculos Transclasse**, **Mercenários / Assistentes (`/merai`)** e **Homúnculos S** no Ragnarok Online — com suporte nativo às **habilidades reformuladas do AureumRO** (Bioexplosão 9×9, S.B.R.44 5400%, Cura da Lif 1s), **Prioridade para Monstros das Placas (Éden AureumRO)**, **Modo PvP Facções (`@pk`)**, banco de busca com **518 monstros até o Episódio 13.3 — El Dicastes**, compatibilidade total com servidores **rAthena / Hercules** e clientes rodando **Lua 5.0** ou **Lua 5.1**.
@@ -68,7 +68,7 @@ Interface amigável e lúdica (`docs/index.html`, instalada automaticamente como
 
 > **Pré-requisito:** tenha a base do **AzzyAI 1.56** (`AI.lua`, `Const_.lua`, `AzzyUtil.lua`, `Defaults.lua`, `H_SkillList.lua`) instalada em `<Pasta do RO>\AI\USER_AI\`.
 
-1. Baixe o arquivo **`AureumAI-v2.7.0.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia.
+1. Baixe o arquivo **`AureumAI-v2.7.1.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia.
 2. Dê um duplo clique em **`instalar.bat`**.
 3. Siga os passos na tela:
    - Informe (ou selecione na janela gráfica) a pasta do seu Ragnarok Online — um **backup automático** de `AI\USER_AI` é criado com data e hora.
@@ -115,7 +115,7 @@ AureumAI/
 ├── instalar.bat                            # Atalho do Instalador Automático para Windows
 ├── instalar.ps1                            # Instalador Interativo PowerShell 5.1 / 7+ (UTF-8 BOM)
 ├── tests/
-│   └── run_tests.lua                       # Suíte com 119 testes automatizados (sintaxe Lua 5.0/5.1 + simulação)
+│   └── run_tests.lua                       # Suíte com 120 testes automatizados (sintaxe Lua 5.0/5.1 + simulação)
 ├── CHANGELOG.md                            # Histórico completo de versões e implementações
 └── .github/workflows/
     ├── lua-ci.yml                          # CI automático de sintaxe e testes a cada push/PR
