@@ -4,6 +4,18 @@ Todas as implementações, melhorias e correções relevantes do **AureumAI** or
 
 ---
 
+## [v3.1.4] — 2026-11-29
+### Melhorado — Scanner Automático de Skills do `Ctrl+R`, Prioridade `82xx` Primeiro e Proteção contra Falso Positivo de SP
+- **🔎 Scanner Automático `AureumScanMercSkills` no `doInit()` ([USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:
+  - Escaneia `GetV(V_SKILLATTACKRANGE)` e `V_SKILLATTACKRANGE_LEVEL` uma única vez por mapa (`<2 ms`) e registra em `AI\USER_AI\data\AureumMercDiag.txt` (`SCAN baseR=... found: ...`) os IDs exatos que o servidor enviou ao `Ctrl+R` da invocação — com **auto-detecção imediata** de qualquer ID custom `82xx+` de *Caminho do Vento* no Espírito do Caçador.
+- **🎯 Prioridade `82xx` Primeiro em Todos os Espíritos ([USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:
+  - Como o rAthena (`clif_parse_skill_toid`) roteia `SKILL_CHK_MERC` (`8201..8240+`) diretamente ao mercenário, os Espíritos agora tentam primeiro os IDs oficiais `82xx` (`ML_AUTOGUARD=8220`, `MS_REFLECTSHIELD=8205`, `ML_DEFENDER=8219`, `ML_DEVOTION=8221`, `MER_MAGNIFICAT=8222`, `MER_BLESSING=8239`, `MER_INCAGI=8240`, `MA_DOUBLE=8207`, `ML_BRANDISH=8217`, `MER_PROVOKE=8232`), com fallback imediato para os IDs de jogador se necessário.
+- **🛡️ Guarda de Custo Mínimo de SP (`minSpDrop`) ([USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:
+  - Impede que habilidades auto-conjuradas pelo servidor (como a *Rajada de Flechas* `-12 SP` a cada 5 golpes básicos do Caçador) confirmem falsamente buffs de custo maior (*Caminho do Vento* exige queda `>= 35 SP`; *Magnificat* `>= 20 SP`).
+- **✅ Teste 33 ([tests/run_tests.lua](tests/run_tests.lua))**: valida `minSpDrop` contra falso positivo de `-12 SP` e auto-detecção de ID custom `82xx+` pelo `AureumScanMercSkills` (**145/145 testes passando**).
+
+---
+
 ## [v3.1.3] — 2026-11-29
 ### Corrigido — IDs Oficiais rAthena `82xx`, Níveis Exatos do AureumRO e Fim do Spam de 70 MB em `AAI_ERROR.log`
 - **🎯 IDs Oficiais rAthena/AzzyAI `8201..8240` Corrigidos ([USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:

@@ -1346,7 +1346,7 @@ actions = {}
 AI(SP_UNIT)
 local cavProvocou = false
 for _, a in ipairs(actions) do
-	if a[1] == "SkillObject" and a[4] == SM_PROVOKE and a[5] == SP_MOB then cavProvocou = true end
+	if a[1] == "SkillObject" and (a[4] == MER_PROVOKE or a[4] == SM_PROVOKE) and a[5] == SP_MOB then cavProvocou = true end
 end
 -- Próximo tick (mob já provocado -> Brandir Lança em alcance 2)
 tick = 241200; AutoSkillTimeout = 0
@@ -1354,7 +1354,7 @@ actions = {}
 AI(SP_UNIT)
 local cavBrandiu = false
 for _, a in ipairs(actions) do
-	if a[1] == "SkillObject" and a[4] == KN_BRANDISHSPEAR and a[5] == SP_MOB then cavBrandiu = true end
+	if a[1] == "SkillObject" and (a[4] == ML_BRANDISH or a[4] == KN_BRANDISHSPEAR) and a[5] == SP_MOB then cavBrandiu = true end
 end
 verificar("Espírito do Cavaleiro (AureumRO): usa Provocar no mob batendo no dono e Brandir Lança (Nv.10)",
 	cavProvocou and cavBrandiu)
@@ -1366,7 +1366,7 @@ actions = {}
 AI(SP_UNIT)
 local tempRedencao, tempAtacou = false, false
 for _, a in ipairs(actions) do
-	if a[1] == "SkillObject" and a[4] == CR_DEVOTION and a[5] == SP_OWNER then tempRedencao = true end
+	if a[1] == "SkillObject" and (a[4] == ML_DEVOTION or a[4] == CR_DEVOTION) and a[5] == SP_OWNER then tempRedencao = true end
 	if a[1] == "Attack" then tempAtacou = true end
 end
 verificar("Espírito do Templário (AureumRO): conjura Redenção no dono e não ataca monstros",
@@ -1416,7 +1416,7 @@ actions = {}
 AI(SP_UNIT)
 local cacRajada = false
 for _, a in ipairs(actions) do
-	if a[1] == "SkillObject" and a[4] == AC_DOUBLE and a[5] == SP_MOB then cacRajada = true end
+	if a[1] == "SkillObject" and (a[4] == MA_DOUBLE or a[4] == AC_DOUBLE) and a[5] == SP_MOB then cacRajada = true end
 end
 verificar("Espírito do Caçador (AureumRO): ativa Caminho do Vento e dispara Rajada de Flechas à distância",
 	cacVento and cacRajada)
@@ -1512,22 +1512,22 @@ for _, a in ipairs(actions) do
 end
 verificar("Assistente Suporte (AureumMercClass=4, GetMerType=0): conjura Bênção (MER_BLESSING) no dono", m30_supBless)
 
--- 30c) Sondagem Adaptativa (AureumCastSmartSkill): Espírito do Cavaleiro alterna KN_BRANDISHSPEAR(57) -> ML_BRANDISH(8217) se SP não cair
+-- 30c) Sondagem Adaptativa (AureumCastSmartSkill): Espírito do Cavaleiro alterna ML_BRANDISH(8217) -> KN_BRANDISHSPEAR(57) se SP não cair
 actors_db[M30_UNIT].x, actors_db[M30_UNIT].y, actors_db[M30_UNIT].range = 105, 100, 1
 actors_db[M30_UNIT].sp, actors_db[M30_UNIT].maxsp = 500, 500
 AureumMercClass = 0; AureumSpiritType = 1; SuperPassive = 0; UseAttackSkill = 1; SpiritKnightProvoke = 0; SpiritKnightBrandish = 1; SpiritSkillDelay = 500
 DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0; AutoSkillTimeout = 0; tick = 270000
-actions = {}; AI(M30_UNIT) -- tentativa 1: KN_BRANDISHSPEAR (57), SP permanece 500
+actions = {}; AI(M30_UNIT) -- tentativa 1: ML_BRANDISH (8217), SP permanece 500
 local probe1 = 0
 for _, a in ipairs(actions) do if a[1] == "SkillObject" then probe1 = a[4] end end
 tick = 271000; AutoSkillTimeout = 0; AureumSpiritAtkTimeout = 0
-actions = {}; AI(M30_UNIT) -- tentativa 2: KN_BRANDISHSPEAR (57), SP ainda 500 (failStreak=1)
+actions = {}; AI(M30_UNIT) -- tentativa 2: ML_BRANDISH (8217), SP ainda 500 (failStreak=1)
 tick = 272000; AutoSkillTimeout = 0; AureumSpiritAtkTimeout = 0
-actions = {}; AI(M30_UNIT) -- tentativa 3: failStreak=2 -> alterna automaticamente para ML_BRANDISH (8217)!
+actions = {}; AI(M30_UNIT) -- tentativa 3: failStreak=2 -> alterna automaticamente para KN_BRANDISHSPEAR (57)!
 local probe3 = 0
 for _, a in ipairs(actions) do if a[1] == "SkillObject" then probe3 = a[4] end end
-verificar("Sondagem Adaptativa (AureumCastSmartSkill): alterna KN_BRANDISHSPEAR(57) -> ML_BRANDISH(8217) quando servidor rejeita ID",
-	probe1 == KN_BRANDISHSPEAR and probe3 == ML_BRANDISH)
+verificar("Sondagem Adaptativa (AureumCastSmartSkill): alterna ML_BRANDISH(8217) -> KN_BRANDISHSPEAR(57) quando servidor rejeita ID",
+	probe1 == ML_BRANDISH and probe3 == KN_BRANDISHSPEAR)
 
 -- Restaura estado global após Teste 30
 AureumMercClass = 0; AureumSpiritType = 0; SuperPassive = 0
@@ -1551,90 +1551,104 @@ AureumSpiritType = 4; SuperPassive = 1; UseAttackSkill = 0
 SpiritPriestHeal = 0; SpiritPriestSanctuary = 0; SpiritPriestBlessing = 1; SpiritPriestIncAgi = 1; SpiritPriestMagnificat = 1
 DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0; AutoSkillTimeout = 0
 
--- 31a) Sacerdote: Bênção -> Agi (respeita ACD 1.3s!) -> Magnificat (alterna 74 -> 8222 -> owner sem travar 60s!)
+-- 31a) Sacerdote: Bênção (8239) -> Agi (8240, ACD 1.3s!) -> Magnificat (alterna 8222/myid -> 74/myid -> 8222/owner sem travar 60s!)
 tick = 280000; actions = {}; AI(M31_UNIT) -- Bênção
 local b31_bless = false
-for _, a in ipairs(actions) do if a[1] == "SkillObject" and a[4] == AL_BLESSING and a[5] == M31_OWNER then b31_bless = true end end
-actors_db[M31_UNIT].sp = 1136 -- SP caiu -> confirma Bênção (180s)!
+for _, a in ipairs(actions) do if a[1] == "SkillObject" and a[4] == MER_BLESSING and a[5] == M31_OWNER then b31_bless = true end end
+actors_db[M31_UNIT].sp = 1136 -- SP caiu (-64) -> confirma Bênção (180s)!
 tick = 280800; actions = {}; AI(M31_UNIT) -- Agi (deve impor ACD 1300ms -> AutoSkillTimeout = 282100)
 local b31_agi = false
-for _, a in ipairs(actions) do if a[1] == "SkillObject" and a[4] == AL_INCAGI and a[5] == M31_OWNER then b31_agi = true end end
-actors_db[M31_UNIT].sp = 1091 -- SP caiu -> confirma Agi!
+for _, a in ipairs(actions) do if a[1] == "SkillObject" and a[4] == MER_INCAGI and a[5] == M31_OWNER then b31_agi = true end end
+actors_db[M31_UNIT].sp = 1091 -- SP caiu (-45) -> confirma Agi!
 tick = 281400; actions = {}; AI(M31_UNIT) -- apenas 600ms pós-Agi: NÃO dispara Mag durante o ACD da Agi!
 local b31_prematureMag = false
 for _, a in ipairs(actions) do if a[1] == "SkillObject" and (a[4] == PR_MAGNIFICAT or a[4] == MER_MAGNIFICAT) then b31_prematureMag = true end end
-tick = 282200; actions = {}; AI(M31_UNIT) -- pós-ACD: tenta PR_MAGNIFICAT(74) em myid
+tick = 282200; actions = {}; AI(M31_UNIT) -- pós-ACD: tenta MER_MAGNIFICAT(8222) em myid primeiro!
 local b31_mag1Sid, b31_mag1Targ = 0, 0
 for _, a in ipairs(actions) do if a[1] == "SkillObject" then b31_mag1Sid, b31_mag1Targ = a[4], a[5] end end
--- Simula falha em (74, myid): SP permanece 1091 -> após confirmDeadline (~1400ms) avança rápido para MER_MAGNIFICAT(8222)!
+-- Simula falha em (8222, myid): SP permanece 1091 -> após confirmDeadline (~1400ms) avança rápido para PR_MAGNIFICAT(74)!
 tick = 283800; actions = {}; AI(M31_UNIT) -- detecta falha sem travar 60s
-tick = 284800; actions = {}; AI(M31_UNIT) -- dispara candidato #2: MER_MAGNIFICAT(8222)
+tick = 284800; actions = {}; AI(M31_UNIT) -- dispara candidato #2: PR_MAGNIFICAT(74)
 local b31_mag2Sid = 0
 for _, a in ipairs(actions) do if a[1] == "SkillObject" then b31_mag2Sid = a[4] end end
--- Simula falha em (8222, myid): SP permanece 1091 -> avança rápido para (PR_MAGNIFICAT=74, alvo=owner)!
+-- Simula falha em (74, myid): SP permanece 1091 -> avança rápido para (MER_MAGNIFICAT=8222, alvo=owner)!
 tick = 286400; actions = {}; AI(M31_UNIT)
 tick = 287400; actions = {}; AI(M31_UNIT)
 local b31_mag3Sid, b31_mag3Targ = 0, 0
 for _, a in ipairs(actions) do if a[1] == "SkillObject" then b31_mag3Sid, b31_mag3Targ = a[4], a[5] end end
-verificar("Espírito do Sacerdote: respeita ACD de Agi (1.3s) e sonda Magnificat (74/myid -> 8222/myid -> 74/owner) sem travar 60s",
-	b31_bless and b31_agi and not b31_prematureMag and b31_mag1Sid == PR_MAGNIFICAT and b31_mag1Targ == M31_UNIT and b31_mag2Sid == MER_MAGNIFICAT and b31_mag3Sid == PR_MAGNIFICAT and b31_mag3Targ == M31_OWNER)
+verificar("Espírito do Sacerdote: respeita ACD de Agi (1.3s) e sonda Magnificat (8222/myid -> 74/myid -> 8222/owner) sem travar 60s",
+	b31_bless and b31_agi and not b31_prematureMag and b31_mag1Sid == MER_MAGNIFICAT and b31_mag1Targ == M31_UNIT and b31_mag2Sid == PR_MAGNIFICAT and b31_mag3Sid == MER_MAGNIFICAT and b31_mag3Targ == M31_OWNER)
 
--- 31b) Espírito do Caçador (Caminho do Vento): falha em alvo untargetable (myid) -> alterna rápido para alvo owner e confirma 240s quando SP cai
+-- 31b) Espírito do Caçador (Caminho do Vento): falha em alvo untargetable (myid) -> alterna rápido para alvo owner e confirma 240s quando SP cai >= 35
 AureumSpiritType = 5; SuperPassive = 1; UseAttackSkill = 0; SpiritHunterWindWalk = 1
 actors_db[M31_UNIT].sp = 500; actors_db[M31_UNIT].maxsp = 500
 DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0; AutoSkillTimeout = 0
 tick = 290000; actions = {}; AI(M31_UNIT) -- candidato #1: (SN_WINDWALK, 10, myid)
 local b31_ww1Targ = 0
 for _, a in ipairs(actions) do if a[1] == "SkillObject" and a[4] == SN_WINDWALK then b31_ww1Targ = a[5] end end
--- SP continua 500 (myid untargetable rejeitado) -> após confirmDeadline (~500ms) avança para owner em vez de esperar 240s!
+-- Simula queda pequena de -12 SP (Rajada de Flechas do servidor): NÃO pode confirmar Caminho do Vento (minSpDrop=35)!
+actors_db[M31_UNIT].sp = 488
 tick = 290600; actions = {}; AI(M31_UNIT)
+local b31_notFalseOk = (AureumSpiritTimers["windwalk"] == nil or AureumSpiritTimers["windwalk"] < 290000 + 200000)
 tick = 291600; actions = {}; AI(M31_UNIT) -- candidato #2: (SN_WINDWALK, 10, owner)!
 local b31_ww2Targ = 0
 for _, a in ipairs(actions) do if a[1] == "SkillObject" and a[4] == SN_WINDWALK then b31_ww2Targ = a[5] end end
--- Agora SP cai (500 -> 400): confirma e grava a duração real de 240s!
-actors_db[M31_UNIT].sp = 400
+-- Agora SP cai -100 (488 -> 388): confirma e grava a duração real de 240s!
+actors_db[M31_UNIT].sp = 388
 tick = 291800; actions = {}; AI(M31_UNIT)
 local b31_wwConfirmed = (AureumSpiritTimers["windwalk"] ~= nil and AureumSpiritTimers["windwalk"] >= 291600 + 200000)
-verificar("Espírito do Caçador (Caminho do Vento): alterna rápido myid -> owner quando untargetable e só grava 240s após SP cair",
-	b31_ww1Targ == M31_UNIT and b31_ww2Targ == M31_OWNER and b31_wwConfirmed)
+verificar("Espírito do Caçador (Caminho do Vento): ignora queda falsa de -12 SP (Rajada), alterna myid -> owner e só grava 240s com queda real",
+	b31_ww1Targ == M31_UNIT and b31_notFalseOk and b31_ww2Targ == M31_OWNER and b31_wwConfirmed)
 
 -- Teste 32: IDs oficiais rAthena 82xx, Templário Nv.5 (Bloqueio/Refletor/Aura Sagrada), normalização MyPVPTact[0] e diagnóstico
 verificar("IDs oficiais rAthena/AzzyAI 82xx: MS_REFLECTSHIELD=8205, MA_DOUBLE=8207, ML_BRANDISH=8217, ML_DEFENDER=8219, ML_AUTOGUARD=8220, ML_DEVOTION=8221, MER_MAGNIFICAT=8222, MER_BLESSING=8239, MER_INCAGI=8240",
 	MS_REFLECTSHIELD == 8205 and MA_DOUBLE == 8207 and ML_BRANDISH == 8217 and ML_DEFENDER == 8219 and ML_AUTOGUARD == 8220 and ML_DEVOTION == 8221 and MER_MAGNIFICAT == 8222 and MER_BLESSING == 8239 and MER_INCAGI == 8240)
 
--- 32b) Templário (AureumSpiritType=2): Bloqueio, Escudo Refletor e Aura Sagrada em Nv.5 + fallback MS_REFLECTSHIELD(8205)/ML_DEFENDER(8219)
+-- 32b) Templário (AureumSpiritType=2): Bloqueio(8220), Escudo Refletor(8205) e Aura Sagrada(8219) em Nv.5 + fallback jogador
 AureumSpiritType = 2; SuperPassive = 1; UseAttackSkill = 0
 SpiritCrusDevotion = 0; SpiritCrusAutoGuard = 1; SpiritCrusReflect = 1; SpiritCrusDefender = 1
 actors_db[M31_UNIT].sp = 500; actors_db[M31_UNIT].maxsp = 500
 MyPVPTact = {[0] = {0,0,0,0,0,0,0,0,0,0}} -- simula H_PVP_Tact.lua antigo sem índices 11..13!
 DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0; AutoSkillTimeout = 0
-tick = 300000; actions = {}; AI(M31_UNIT) -- Bloqueio Nv.5
+tick = 300000; actions = {}; AI(M31_UNIT) -- Bloqueio Nv.5 (ML_AUTOGUARD=8220)
 local c32_agLv, c32_agSid = 0, 0
 for _, a in ipairs(actions) do if a[1] == "SkillObject" then c32_agLv, c32_agSid = a[3], a[4] end end
-actors_db[M31_UNIT].sp = 480 -- SP caiu -> confirma Bloqueio
-tick = 300800; actions = {}; AI(M31_UNIT) -- Escudo Refletor Nv.5 (CR_REFLECTSHIELD)
+actors_db[M31_UNIT].sp = 480 -- SP caiu (-20) -> confirma Bloqueio
+tick = 300800; actions = {}; AI(M31_UNIT) -- Escudo Refletor Nv.5 (MS_REFLECTSHIELD=8205)
 local c32_rs1Lv, c32_rs1Sid = 0, 0
 for _, a in ipairs(actions) do if a[1] == "SkillObject" then c32_rs1Lv, c32_rs1Sid = a[3], a[4] end end
--- Simula servidor rejeitar CR_REFLECTSHIELD(252): em 301700 Reflect agenda retry (+800ms) e já libera Aura Sagrada (CR_DEFENDER Nv.5)!
+-- Simula servidor rejeitar MS_REFLECTSHIELD(8205): em 301700 Reflect agenda retry (+800ms) e já libera Aura Sagrada (ML_DEFENDER=8219 Nv.5)!
 tick = 301700; actions = {}; AI(M31_UNIT)
 local c32_def1Lv, c32_def1Sid = 0, 0
 for _, a in ipairs(actions) do if a[1] == "SkillObject" then c32_def1Lv, c32_def1Sid = a[3], a[4] end end
-actors_db[M31_UNIT].sp = 460 -- SP caiu -> confirma Aura Sagrada Nv.5!
-tick = 302700; actions = {}; AI(M31_UNIT) -- agora Reflect retenta automaticamente com MS_REFLECTSHIELD(8205) Nv.5!
+actors_db[M31_UNIT].sp = 450 -- SP caiu (-30) -> confirma Aura Sagrada Nv.5!
+tick = 302700; actions = {}; AI(M31_UNIT) -- agora Reflect retenta automaticamente com CR_REFLECTSHIELD(252) Nv.5!
 local c32_rs2Lv, c32_rs2Sid = 0, 0
 for _, a in ipairs(actions) do if a[1] == "SkillObject" then c32_rs2Lv, c32_rs2Sid = a[3], a[4] end end
-verificar("Espírito do Templário: Bloqueio/Refletor/Aura Sagrada em Nv.5 e fallback oficial para MS_REFLECTSHIELD(8205)",
-	c32_agSid == CR_AUTOGUARD and c32_agLv == 5 and c32_rs1Sid == CR_REFLECTSHIELD and c32_rs1Lv == 5 and c32_rs2Sid == MS_REFLECTSHIELD and c32_rs2Lv == 5 and c32_def1Sid == CR_DEFENDER and c32_def1Lv == 5)
+verificar("Espírito do Templário: prioriza 82xx (8220/8205/8219) em Nv.5 e faz fallback para CR_REFLECTSHIELD(252)",
+	c32_agSid == ML_AUTOGUARD and c32_agLv == 5 and c32_rs1Sid == MS_REFLECTSHIELD and c32_rs1Lv == 5 and c32_rs2Sid == CR_REFLECTSHIELD and c32_rs2Lv == 5 and c32_def1Sid == ML_DEFENDER and c32_def1Lv == 5)
 verificar("Normalização automática de MyPVPTact[0][11..13] no doInit impede spam de AAI_ERROR.log",
 	MyPVPTact[0][11] ~= nil and MyPVPTact[0][12] ~= nil and MyPVPTact[0][13] ~= nil)
 
--- 32c) Log diagnóstico leve AureumMercDiag.txt gerado no doInit + captura de Ctrl+R manual
+-- 32c) Log diagnóstico leve AureumMercDiag.txt gerado no doInit + scanner de skills + captura de Ctrl+R manual
 OnSKILL_OBJECT_CMD(10, 383, M31_UNIT)
 local diagFile = io.open("/tmp/aureumai_test/data/AureumMercDiag.txt", "r")
 local diagText = diagFile and diagFile:read("*a") or ""
 if diagFile then diagFile:close() end
-verificar("Log diagnóstico leve (AureumMercDiag.txt) registra INIT v3.1.3 e comando manual Ctrl+R",
-	string.find(diagText, "INIT v3.1.3", 1, true) ~= nil and string.find(diagText, "MANUAL_OBJ skill=383 lv=10", 1, true) ~= nil)
+verificar("Log diagnóstico leve (AureumMercDiag.txt) registra INIT v3.1.4, SCAN de skills e comando manual Ctrl+R",
+	string.find(diagText, "INIT v3.1.4", 1, true) ~= nil and string.find(diagText, "SCAN baseR=", 1, true) ~= nil and string.find(diagText, "MANUAL_OBJ skill=383 lv=10", 1, true) ~= nil)
+
+-- Teste 33: Scanner automático (AureumScanMercSkills) detecta Caminho do Vento custom (ex: 8245 r=0) e dispara como prioridade #1!
+skill_ranges[8245] = 0
+AureumSpiritType = 5; SuperPassive = 1; UseAttackSkill = 0; SpiritHunterWindWalk = 1
+actors_db[M31_UNIT].sp = 500; actors_db[M31_UNIT].maxsp = 500
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0; AutoSkillTimeout = 0
+tick = 310000; actions = {}; AI(M31_UNIT)
+local c33_autoWwSid = 0
+for _, a in ipairs(actions) do if a[1] == "SkillObject" then c33_autoWwSid = a[4] end end
+skill_ranges[8245] = nil
+verificar("Scanner automático (AureumScanMercSkills): detecta ID custom 82xx+ de Caminho do Vento (8245 r=0) e dispara automaticamente",
+	AureumDetectedWindWalkID == 8245 and c33_autoWwSid == 8245)
 
 AureumSpiritType = 0; SuperPassive = 0
 TypeString = saved_TypeString_31
