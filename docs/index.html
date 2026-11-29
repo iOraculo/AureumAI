@@ -533,8 +533,31 @@
       border-radius: 999px;
       padding: 5px 10px;
       font-size: 0.8rem;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .profile-pill.active {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+      box-shadow: 0 0 0 1px rgba(245, 185, 50, 0.25);
+    }
+    .profile-pill.active button:first-child {
+      color: var(--gold-2);
+      font-weight: 700;
     }
     .profile-pill button { padding: 2px 6px; font-size: 0.72rem; border-radius: 999px; }
+    .profiles-sync-badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .profiles-sync-badge.disk {
+      border-color: rgba(46, 204, 113, 0.45);
+      background: rgba(46, 204, 113, 0.12);
+      color: #6ee7a0;
+    }
     table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
     th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
     th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
@@ -670,17 +693,21 @@
       </div>
     </section>
 
-    <!-- BARRA DE PERFIS SALVOS NO NAVEGADOR -->
+    <!-- BARRA DE PERFIS SALVOS (DISCO + NAVEGADOR) -->
     <section class="profiles-bar">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;">
         <strong style="font-size:0.86rem;color:var(--gold-2);">💾 Meus Perfis Salvos:</strong>
+        <span id="profilesSyncBadge" class="profiles-sync-badge" title="Quando aberto pelo Abrir_Configurador.bat, os perfis são gravados direto em AI\USER_AI\AureumAI_Profiles.json">Navegador</span>
         <div id="savedProfilesList" class="profiles-chips">
           <span style="font-size:0.8rem;color:var(--muted);">Nenhum perfil salvo ainda.</span>
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <input type="text" id="profileNameInput" placeholder="Nome (ex: Vanil UP Seguro)" style="width:190px;padding:7px 10px;font-size:0.82rem;" />
+        <input type="text" id="profileNameInput" placeholder="Nome (ex: Vanil UP Seguro)" style="width:185px;padding:7px 10px;font-size:0.82rem;" />
         <button type="button" id="saveProfileBtn">💾 Salvar Perfil</button>
+        <button type="button" id="exportProfilesBtn" title="Exportar todos os perfis salvos para AureumAI_Profiles.json">📤 Exportar</button>
+        <button type="button" id="importProfilesBtn" title="Importar perfis de um arquivo AureumAI_Profiles.json (útil para migrar perfis do AureumAIConfig.html)">📥 Importar</button>
+        <input type="file" id="importProfilesFile" accept=".json,application/json" class="hidden" />
         <button type="button" id="resetDefaultBtn" title="Voltar para as configurações padrão do companheiro atual">↺ Restaurar Padrão</button>
       </div>
     </section>
@@ -2143,12 +2170,21 @@
       selectedId = id;
       const keepGlobal = {
         AllowKS: state.AllowKS,
+        AggroHP: state.AggroHP || 0,
+        AggroSP: state.AggroSP || 0,
+        SuperPassive: state.SuperPassive || 0,
+        StickyStandby: state.StickyStandby || 0,
+        UseIdleWalk: state.UseIdleWalk || 0,
+        UseDanceAttack: state.UseDanceAttack || 0,
+        AutoMobCount: state.AutoMobCount !== undefined ? state.AutoMobCount : 5,
         AvoidMVPMode: state.AvoidMVPMode || 0,
         SurvivalRetreatHP: state.SurvivalRetreatHP || 0,
         SurvivalResumeHP: state.SurvivalResumeHP || 55,
         AssistOwnerMode: state.AssistOwnerMode || 0,
         DefendOwnerFirst: state.DefendOwnerFirst || 0,
         PVPmode: state.PVPmode || 0,
+        VanilBioExplosionMinMobs: state.VanilBioExplosionMinMobs || 1,
+        AureumSpecialPriorityOnly: state.AureumSpecialPriorityOnly || 0,
         StationaryAggroDist: state.StationaryAggroDist || 12,
         MobileAggroDist: state.MobileAggroDist || 7,
         StationaryMoveBounds: state.StationaryMoveBounds || 14,
@@ -2159,7 +2195,7 @@
       renderPetSkills();
       syncInputs();
       updateSummaryAndPreview();
-      showToast(`${pet.icon} Perfil carregado: ${pet.name}!`);
+      showToast(`${pet.icon} Companheiro selecionado: ${pet.name}!`);
     }
 
     // === HABILIDADES ESPECÍFICAS DO COMPANHEIRO ATUAL (SEM POLUIR A TELA) ===
@@ -2618,11 +2654,16 @@
       });
     }
 
-    // === PERFIS SALVOS NO NAVEGADOR (localStorage) + RESTAURAR PADRÃO ===
+    // === PERFIS SALVOS (DISCO AI\USER_AI\AureumAI_Profiles.json + localStorage) ===
     const STORAGE_KEY = "aureumai_saved_profiles_v1";
+    const ACTIVE_PROFILE_KEY = "aureumai_active_profile_v1";
     const PACK_IDS = ["pack-base", "pack-placas", "pack-farm", "pack-cheffenia", "pack-biolab", "pack-instancias"];
 
-    function loadSavedProfiles() {
+    let profilesServerEnabled = false;
+    let savedProfilesCache = [];
+    let activeProfileName = "";
+
+    function loadLocalSavedProfiles() {
       try {
         const raw = window.localStorage && window.localStorage.getItem(STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
@@ -2632,13 +2673,110 @@
       }
     }
 
-    function writeSavedProfiles(list) {
+    function loadLocalActiveProfile() {
       try {
-        if (window.localStorage) window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        return (window.localStorage && window.localStorage.getItem(ACTIVE_PROFILE_KEY)) || "";
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function writeLocalProfileStore(list, activeName) {
+      try {
+        if (window.localStorage) {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+          window.localStorage.setItem(ACTIVE_PROFILE_KEY, activeName || "");
+        }
         return true;
       } catch (e) {
         return false;
       }
+    }
+
+    function sanitizeProfileEntry(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const name = String(raw.name || "").trim();
+      if (!name) return null;
+      const targetPet = HOMUNCULI.find(h => h.id === raw.selectedId) || HOMUNCULI[0];
+      const packs = {};
+      for (const pid of PACK_IDS) {
+        packs[pid] = raw.packs ? Boolean(raw.packs[pid]) : (pid === "pack-base" || pid === "pack-placas" || pid === "pack-farm" || pid === "pack-cheffenia");
+      }
+      return {
+        name,
+        selectedId: targetPet.id,
+        currentEra: raw.currentEra || targetPet.era,
+        state: Object.assign({}, raw.state || {}),
+        packs,
+        customMobs: Array.isArray(raw.customMobs) ? raw.customMobs.map(m => Object.assign({}, m)) : [],
+        updatedAt: raw.updatedAt || ""
+      };
+    }
+
+    function updateProfilesSyncBadge() {
+      const badge = document.getElementById("profilesSyncBadge");
+      if (!badge) return;
+      if (profilesServerEnabled) {
+        badge.textContent = "📁 Em disco (AI\\USER_AI)";
+        badge.classList.add("disk");
+        badge.title = "Perfis sincronizados diretamente em AI\\USER_AI\\AureumAI_Profiles.json — nunca somem ao reabrir!";
+      } else {
+        badge.textContent = "🌐 Navegador (offline)";
+        badge.classList.remove("disk");
+        badge.title = "Modo offline (file://): perfis salvos só neste navegador. Use 'Exportar' ou abra pelo Abrir_Configurador.bat para salvar em disco!";
+      }
+    }
+
+    async function persistProfilesToDisk(list, activeName) {
+      if (!profilesServerEnabled || typeof fetch !== "function") return false;
+      const payload = JSON.stringify({
+        version: 1,
+        activeProfile: activeName || "",
+        profiles: list
+      }, null, 2);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetch("/api/profiles", {
+            method: "POST",
+            cache: "no-store",
+            headers: { "Content-Type": "application/json; charset=utf-8" },
+            body: payload
+          });
+          if (res.ok) return true;
+        } catch (e) {
+          if (attempt === 0) await new Promise(r => setTimeout(r, 180));
+        }
+      }
+      return false;
+    }
+
+    async function persistProfileStore(list, activeName) {
+      savedProfilesCache = list;
+      activeProfileName = activeName || "";
+      const localOk = writeLocalProfileStore(savedProfilesCache, activeProfileName);
+      const diskOk = await persistProfilesToDisk(savedProfilesCache, activeProfileName);
+      return { localOk, diskOk };
+    }
+
+    function loadSavedProfiles() {
+      return savedProfilesCache.slice();
+    }
+
+    function captureCurrentProfileEntry(name) {
+      const packs = {};
+      for (const pid of PACK_IDS) {
+        const cb = document.getElementById(pid);
+        packs[pid] = cb ? cb.checked : false;
+      }
+      return {
+        name,
+        selectedId,
+        currentEra,
+        state: Object.assign({}, state),
+        packs,
+        customMobs: customMobs.map(m => Object.assign({}, m)),
+        updatedAt: new Date().toISOString()
+      };
     }
 
     function applyPackCheckboxes(packMap) {
@@ -2650,6 +2788,44 @@
         const card = cb.closest(".pack-card");
         if (card) card.classList.toggle("checked", checked);
       }
+    }
+
+    function applySavedProfile(prof, opts) {
+      const options = opts || {};
+      const clean = sanitizeProfileEntry(prof);
+      if (!clean) return false;
+      const targetPet = HOMUNCULI.find(h => h.id === clean.selectedId) || HOMUNCULI[0];
+      selectedId = targetPet.id;
+      setEraTab(clean.currentEra || targetPet.era);
+      state = Object.assign({}, BASE_EXTRA_STATE, targetPet.defaults, clean.state || {});
+      if (clean.packs) applyPackCheckboxes(clean.packs);
+      customMobs = Array.isArray(clean.customMobs) ? clean.customMobs.map(m => Object.assign({}, m)) : [];
+      activeProfileName = clean.name;
+      if (profileNameInputEl) profileNameInputEl.value = clean.name;
+      renderHomunCards();
+      renderPetSkills();
+      renderCustomMobs();
+      syncInputs();
+      updateSummaryAndPreview();
+      renderSavedProfiles();
+      if (!options.skipPersistActive) {
+        persistProfileStore(savedProfilesCache, activeProfileName);
+      }
+      if (!options.silent) {
+        showToast(`📂 Perfil "${clean.name}" carregado! Clique em Salvar para gravar nos arquivos .lua.`);
+      }
+      return true;
+    }
+
+    async function syncActiveProfileOnLuaSave() {
+      if (!activeProfileName) return;
+      const idx = savedProfilesCache.findIndex(p => p.name.toLowerCase() === activeProfileName.toLowerCase());
+      if (idx < 0) return;
+      const updated = captureCurrentProfileEntry(savedProfilesCache[idx].name);
+      const next = savedProfilesCache.slice();
+      next[idx] = updated;
+      await persistProfileStore(next, updated.name);
+      renderSavedProfiles();
     }
 
     function renderSavedProfiles() {
@@ -2667,26 +2843,16 @@
       list.forEach((prof, idx) => {
         const petObj = HOMUNCULI.find(h => h.id === prof.selectedId);
         const icon = petObj ? petObj.icon : "⭐";
+        const isActive = activeProfileName && prof.name.toLowerCase() === activeProfileName.toLowerCase();
         const pill = document.createElement("span");
-        pill.className = "profile-pill";
+        pill.className = isActive ? "profile-pill active" : "profile-pill";
 
         const loadBtn = document.createElement("button");
         loadBtn.type = "button";
-        loadBtn.textContent = `${icon} ${prof.name}`;
-        loadBtn.title = "Carregar este perfil salvo";
+        loadBtn.textContent = isActive ? `${icon} ${prof.name} ✓` : `${icon} ${prof.name}`;
+        loadBtn.title = isActive ? "Perfil ativo atualmente (clique para recarregar)" : "Carregar este perfil salvo";
         loadBtn.addEventListener("click", () => {
-          const targetPet = HOMUNCULI.find(h => h.id === prof.selectedId) || HOMUNCULI[0];
-          selectedId = targetPet.id;
-          setEraTab(prof.currentEra || targetPet.era);
-          state = Object.assign({}, BASE_EXTRA_STATE, targetPet.defaults, prof.state || {});
-          if (prof.packs) applyPackCheckboxes(prof.packs);
-          customMobs = Array.isArray(prof.customMobs) ? prof.customMobs.map(m => Object.assign({}, m)) : [];
-          renderHomunCards();
-          renderPetSkills();
-          renderCustomMobs();
-          syncInputs();
-          updateSummaryAndPreview();
-          showToast(`📂 Perfil "${prof.name}" carregado!`);
+          applySavedProfile(prof, { silent: false });
         });
 
         const delBtn = document.createElement("button");
@@ -2694,10 +2860,14 @@
         delBtn.className = "del";
         delBtn.textContent = "×";
         delBtn.title = "Excluir perfil salvo";
-        delBtn.addEventListener("click", () => {
+        delBtn.addEventListener("click", async () => {
           const next = loadSavedProfiles();
           next.splice(idx, 1);
-          writeSavedProfiles(next);
+          const nextActive = (activeProfileName && prof.name.toLowerCase() === activeProfileName.toLowerCase()) ? "" : activeProfileName;
+          if (!nextActive && profileNameInputEl && profileNameInputEl.value.trim().toLowerCase() === prof.name.toLowerCase()) {
+            profileNameInputEl.value = "";
+          }
+          await persistProfileStore(next, nextActive);
           renderSavedProfiles();
           showToast(`Perfil "${prof.name}" removido.`);
         });
@@ -2710,31 +2880,22 @@
 
     const saveProfileBtnEl = document.getElementById("saveProfileBtn");
     const profileNameInputEl = document.getElementById("profileNameInput");
-    const handleSaveProfile = () => {
+    const handleSaveProfile = async () => {
       const pet = getPet();
       const rawName = (profileNameInputEl ? profileNameInputEl.value : "").trim();
-      const name = rawName || `${pet.name} (${state.AvoidMVPMode === 1 ? "Seguro" : "Custom"})`;
-      const packs = {};
-      for (const pid of PACK_IDS) {
-        const cb = document.getElementById(pid);
-        packs[pid] = cb ? cb.checked : false;
-      }
-      const entry = {
-        name,
-        selectedId,
-        currentEra,
-        state: Object.assign({}, state),
-        packs,
-        customMobs: customMobs.map(m => Object.assign({}, m))
-      };
+      const name = rawName || activeProfileName || `${pet.name} (${state.AvoidMVPMode === 1 ? "Seguro" : "Custom"})`;
+      const entry = captureCurrentProfileEntry(name);
       const list = loadSavedProfiles().filter(p => p.name.toLowerCase() !== name.toLowerCase());
       list.push(entry);
-      if (writeSavedProfiles(list)) {
-        if (profileNameInputEl) profileNameInputEl.value = "";
-        renderSavedProfiles();
+      const { localOk, diskOk } = await persistProfileStore(list, name);
+      if (profileNameInputEl) profileNameInputEl.value = name;
+      renderSavedProfiles();
+      if (diskOk) {
+        showToast(`💾 Perfil "${name}" salvo em disco (AI\\USER_AI\\AureumAI_Profiles.json)!`);
+      } else if (localOk) {
         showToast(`💾 Perfil "${name}" salvo no navegador!`);
       } else {
-        showToast("Não foi possível salvar no navegador (modo privado?).");
+        showToast("Não foi possível salvar o perfil.");
       }
     };
     if (saveProfileBtnEl) saveProfileBtnEl.addEventListener("click", handleSaveProfile);
@@ -2747,9 +2908,64 @@
       });
     }
 
+    const exportProfilesBtnEl = document.getElementById("exportProfilesBtn");
+    if (exportProfilesBtnEl) {
+      exportProfilesBtnEl.addEventListener("click", () => {
+        const list = loadSavedProfiles();
+        if (list.length === 0) {
+          showToast("Nenhum perfil salvo para exportar.");
+          return;
+        }
+        const json = JSON.stringify({
+          version: 1,
+          activeProfile: activeProfileName || "",
+          profiles: list
+        }, null, 2);
+        downloadFile("AureumAI_Profiles.json", json);
+        showToast(`📤 ${list.length} perfil(is) exportado(s) para AureumAI_Profiles.json!`);
+      });
+    }
+
+    const importProfilesBtnEl = document.getElementById("importProfilesBtn");
+    const importProfilesFileEl = document.getElementById("importProfilesFile");
+    if (importProfilesBtnEl && importProfilesFileEl) {
+      importProfilesBtnEl.addEventListener("click", () => importProfilesFileEl.click());
+      importProfilesFileEl.addEventListener("change", (ev) => {
+        const file = ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ""));
+            const rawList = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.profiles) ? parsed.profiles : []);
+            const imported = rawList.map(sanitizeProfileEntry).filter(Boolean);
+            if (imported.length === 0) {
+              showToast("Nenhum perfil válido encontrado neste arquivo JSON.");
+              return;
+            }
+            const merged = loadSavedProfiles();
+            for (const entry of imported) {
+              const existingIdx = merged.findIndex(p => p.name.toLowerCase() === entry.name.toLowerCase());
+              if (existingIdx >= 0) merged[existingIdx] = entry;
+              else merged.push(entry);
+            }
+            const importedActive = (!Array.isArray(parsed) && parsed && parsed.activeProfile) ? String(parsed.activeProfile) : imported[0].name;
+            await persistProfileStore(merged, importedActive);
+            const toApply = merged.find(p => p.name.toLowerCase() === importedActive.toLowerCase()) || imported[0];
+            applySavedProfile(toApply, { silent: true, skipPersistActive: true });
+            showToast(`📥 ${imported.length} perfil(is) importado(s) e sincronizado(s)! Perfil "${toApply.name}" ativo.`);
+          } catch (e) {
+            showToast("Arquivo JSON de perfis inválido.");
+          }
+        };
+        reader.readAsText(file);
+        ev.target.value = "";
+      });
+    }
+
     const resetDefaultBtnEl = document.getElementById("resetDefaultBtn");
     if (resetDefaultBtnEl) {
-      resetDefaultBtnEl.addEventListener("click", () => {
+      resetDefaultBtnEl.addEventListener("click", async () => {
         const pet = getPet();
         state = Object.assign({}, BASE_EXTRA_STATE, pet.defaults);
         applyPackCheckboxes({
@@ -2761,9 +2977,13 @@
           "pack-instancias": false
         });
         customMobs = [];
+        activeProfileName = "";
+        if (profileNameInputEl) profileNameInputEl.value = "";
+        await persistProfileStore(savedProfilesCache, "");
         renderHomunCards();
         renderPetSkills();
         renderCustomMobs();
+        renderSavedProfiles();
         syncInputs();
         updateSummaryAndPreview();
         showToast(`↺ Configurações de ${pet.name} restauradas para o padrão!`);
@@ -2883,6 +3103,49 @@
       }
     }
 
+    async function syncProfilesFromDiskOnStartup() {
+      if (!profilesServerEnabled || typeof fetch !== "function") return;
+      try {
+        const res = await fetch("/api/profiles", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const diskProfiles = (data && Array.isArray(data.profiles))
+          ? data.profiles.map(sanitizeProfileEntry).filter(Boolean)
+          : [];
+        const diskActive = (data && typeof data.activeProfile === "string") ? data.activeProfile.trim() : "";
+
+        // Mescla perfis existentes no localStorage (sem sobrescrever perfis já presentes em disco)
+        const merged = diskProfiles.slice();
+        let addedFromLocal = false;
+        for (const localProf of loadLocalSavedProfiles().map(sanitizeProfileEntry).filter(Boolean)) {
+          const exists = merged.some(p => p.name.toLowerCase() === localProf.name.toLowerCase());
+          if (!exists) {
+            merged.push(localProf);
+            addedFromLocal = true;
+          }
+        }
+
+        const resolvedActive = diskActive || activeProfileName || (merged.length === 1 ? merged[0].name : "");
+        savedProfilesCache = merged;
+        activeProfileName = resolvedActive;
+        writeLocalProfileStore(savedProfilesCache, activeProfileName);
+
+        if (addedFromLocal || (resolvedActive && resolvedActive !== diskActive)) {
+          await persistProfilesToDisk(savedProfilesCache, activeProfileName);
+        }
+
+        renderSavedProfiles();
+        if (activeProfileName) {
+          const match = savedProfilesCache.find(p => p.name.toLowerCase() === activeProfileName.toLowerCase());
+          if (match) {
+            applySavedProfile(match, { silent: true, skipPersistActive: true });
+          }
+        }
+      } catch (e) {
+        // Fallback silencioso para localStorage
+      }
+    }
+
     async function detectDirectSave() {
       try {
         if (typeof window !== "undefined" && window.location && /^https?:$/i.test(window.location.protocol) && typeof fetch === "function") {
@@ -2891,6 +3154,7 @@
             const data = await res.json();
             if (data && data.ok && data.dir) {
               directSaveDir = String(data.dir);
+              profilesServerEnabled = Boolean(data.profilesSupported);
             }
           }
         }
@@ -2898,6 +3162,10 @@
         // Sem servidor local ativo — usa modo offline/download normal
       }
       updateDirectSaveUI();
+      updateProfilesSyncBadge();
+      if (profilesServerEnabled) {
+        await syncProfilesFromDiskOnStartup();
+      }
     }
 
     async function postSingleFile(fileObj) {
@@ -2928,6 +3196,9 @@
     }
 
     async function saveFilesSmart(files) {
+      // Mantém o perfil ativo sincronizado com as alterações atuais antes de gravar os .lua
+      await syncActiveProfileOnLuaSave();
+
       if (directSaveDir && typeof fetch === "function") {
         let savedNames = [];
         try {
@@ -2939,7 +3210,8 @@
           const nowTime = new Date().toLocaleTimeString("pt-BR");
           const txt = document.getElementById("directSaveText");
           if (txt) {
-            txt.innerHTML = `✅ <strong>Salvo às ${nowTime}:</strong> <code>${escapeHtml(names)}</code> gravados direto em <code>${escapeHtml(directSaveDir)}</code>! Basta trocar de mapa no jogo.`;
+            const profNote = activeProfileName ? ` (perfil "${escapeHtml(activeProfileName)}" sincronizado)` : "";
+            txt.innerHTML = `✅ <strong>Salvo às ${nowTime}:</strong> <code>${escapeHtml(names)}</code> gravados direto em <code>${escapeHtml(directSaveDir)}</code>${profNote}! Basta trocar de mapa no jogo.`;
           }
           showToast(`✅ ${names} salvos direto em ${directSaveDir}!`);
           return true;
@@ -3030,13 +3302,22 @@
       ev.target.value = "";
     });
 
-    // Inicialização
+    // Inicialização (carrega perfis do localStorage e já aplica o último perfil ativo)
+    savedProfilesCache = loadLocalSavedProfiles().map(sanitizeProfileEntry).filter(Boolean);
+    activeProfileName = loadLocalActiveProfile();
     setEraTab("classic");
     renderHomunCards();
     renderPetSkills();
     renderSavedProfiles();
+    updateProfilesSyncBadge();
     syncInputs();
     updateSummaryAndPreview();
+    if (activeProfileName) {
+      const initialProfile = savedProfilesCache.find(p => p.name.toLowerCase() === activeProfileName.toLowerCase());
+      if (initialProfile) {
+        applySavedProfile(initialProfile, { silent: true, skipPersistActive: true });
+      }
+    }
     detectDirectSave();
   </script>
 </body>

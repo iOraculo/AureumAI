@@ -29,6 +29,8 @@ if (-not [System.IO.File]::Exists($HtmlPath)) {
 
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $AllowedFiles = @("H_Config.lua", "H_Tactics.lua", "M_Config.lua", "M_Tactics.lua")
+$PreferredPort = 47891
+$ProfilesFile = [System.IO.Path]::Combine($TargetDir, "AureumAI_Profiles.json")
 
 function Get-FreePort {
     $probe = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0)
@@ -36,6 +38,74 @@ function Get-FreePort {
     $p = $probe.LocalEndpoint.Port
     $probe.Stop()
     return $p
+}
+
+function Get-PreferredOrFreePort([int]$Preferred) {
+    try {
+        $probe = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $Preferred)
+        $probe.Start()
+        $probe.Stop()
+        return $Preferred
+    } catch {
+        return (Get-FreePort)
+    }
+}
+
+function Test-ExistingServerForDir([int]$Port) {
+    try {
+        $wc = New-Object System.Net.WebClient
+        $wc.Encoding = $Utf8NoBom
+        $raw = $wc.DownloadString("http://localhost:$Port/api/info")
+        $wc.Dispose()
+        if ($raw) {
+            $info = $raw | ConvertFrom-Json
+            if ($info -and $info.ok -and $info.dir) {
+                $existingDir = [System.IO.Path]::GetFullPath(([string]$info.dir).Trim()).TrimEnd('\')
+                if ([string]::Equals($existingDir, $TargetDir, [System.StringComparison]::OrdinalIgnoreCase)) {
+                    return $true
+                }
+            }
+        }
+    } catch {}
+    return $false
+}
+
+function Read-ProfilesJsonBytes {
+    if ([System.IO.File]::Exists($ProfilesFile)) {
+        try {
+            $raw = [System.IO.File]::ReadAllText($ProfilesFile, $Utf8NoBom)
+            if (-not [string]::IsNullOrWhiteSpace($raw)) {
+                $null = $raw | ConvertFrom-Json
+                return $Utf8NoBom.GetBytes($raw)
+            }
+        } catch {
+            Write-Host ("  [AVISO] AureumAI_Profiles.json inválido; usando lista vazia: " + $_.Exception.Message) -ForegroundColor Yellow
+        }
+    }
+    return $Utf8NoBom.GetBytes('{"version":1,"activeProfile":"","profiles":[]}')
+}
+
+function Save-ProfilesJsonBytes([byte[]]$Bytes) {
+    if ($null -eq $Bytes -or $Bytes.Length -eq 0) {
+        return $false
+    }
+    $text = $Utf8NoBom.GetString($Bytes)
+    $null = $text | ConvertFrom-Json
+    if ([System.IO.File]::Exists($ProfilesFile)) {
+        try {
+            $attrs = [System.IO.File]::GetAttributes($ProfilesFile)
+            if (($attrs -band [System.IO.FileAttributes]::ReadOnly) -ne 0) {
+                [System.IO.File]::SetAttributes($ProfilesFile, ($attrs -bxor [System.IO.FileAttributes]::ReadOnly))
+            }
+        } catch {}
+    }
+    $tmpFile = $ProfilesFile + ".tmp"
+    [System.IO.File]::WriteAllBytes($tmpFile, $Bytes)
+    [System.IO.File]::Copy($tmpFile, $ProfilesFile, $true)
+    try { [System.IO.File]::Delete($tmpFile) } catch {}
+    $ts = Get-Date -Format "HH:mm:ss"
+    Write-Host ("  [{0}] PERFIS SALVOS: AureumAI_Profiles.json ({1} bytes)" -f $ts, $Bytes.Length) -ForegroundColor Cyan
+    return $true
 }
 
 function Save-AllowedFile([string]$FileName, [byte[]]$Bytes) {
@@ -76,6 +146,7 @@ function Print-Banner([string]$Url, [string]$ModeName) {
     Write-Host "====================================================================" -ForegroundColor DarkYellow
     Write-Host "  Pasta AI\USER_AI : $TargetDir" -ForegroundColor Green
     Write-Host "  Endereço local   : $Url ($ModeName)" -ForegroundColor Cyan
+    Write-Host "  Perfis em disco  : AureumAI_Profiles.json" -ForegroundColor Cyan
     Write-Host ""
     Write-Host "  Mantenha esta janela aberta enquanto usa o Configurador no navegador." -ForegroundColor Gray
     Write-Host "  Ao clicar em Salvar no navegador, os arquivos serão gravados direto acima!" -ForegroundColor Gray
@@ -87,7 +158,7 @@ function Print-Banner([string]$Url, [string]$ModeName) {
 # Gerenciado pelo http.sys do Windows: multi-conexão, imune a preconnect
 # =====================================================================
 function Start-WithHttpListener {
-    $port = Get-FreePort
+    $port = Get-PreferredOrFreePort $PreferredPort
     $prefix = "http://localhost:$port/"
     $http = New-Object System.Net.HttpListener
     $http.Prefixes.Add($prefix)
@@ -121,9 +192,31 @@ function Start-WithHttpListener {
                     $res.ContentLength64 = $bytes.Length
                     $res.OutputStream.Write($bytes, 0, $bytes.Length)
                 } elseif ($method -eq "GET" -and $path -eq "/api/info") {
-                    $json = (@{ ok = $true; dir = $TargetDir } | ConvertTo-Json -Compress)
+                    $json = (@{ ok = $true; dir = $TargetDir; profilesSupported = $true; port = $port } | ConvertTo-Json -Compress)
                     $bytes = $Utf8NoBom.GetBytes($json)
                     $res.StatusCode = 200
+                    $res.ContentType = "application/json; charset=utf-8"
+                    $res.ContentLength64 = $bytes.Length
+                    $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                } elseif ($method -eq "GET" -and $path -eq "/api/profiles") {
+                    $bytes = Read-ProfilesJsonBytes
+                    $res.StatusCode = 200
+                    $res.ContentType = "application/json; charset=utf-8"
+                    $res.ContentLength64 = $bytes.Length
+                    $res.OutputStream.Write($bytes, 0, $bytes.Length)
+                } elseif ($method -eq "POST" -and $path -eq "/api/profiles") {
+                    $ms = New-Object System.IO.MemoryStream
+                    $req.InputStream.CopyTo($ms)
+                    $bodyBytes = $ms.ToArray()
+                    $ms.Dispose()
+                    if (Save-ProfilesJsonBytes $bodyBytes) {
+                        $json = (@{ ok = $true; file = "AureumAI_Profiles.json"; dir = $TargetDir; bytes = $bodyBytes.Length } | ConvertTo-Json -Compress)
+                        $bytes = $Utf8NoBom.GetBytes($json)
+                        $res.StatusCode = 200
+                    } else {
+                        $bytes = $Utf8NoBom.GetBytes('{"ok":false,"error":"JSON de perfis inválido."}')
+                        $res.StatusCode = 400
+                    }
                     $res.ContentType = "application/json; charset=utf-8"
                     $res.ContentLength64 = $bytes.Length
                     $res.OutputStream.Write($bytes, 0, $bytes.Length)
@@ -218,10 +311,11 @@ function Find-HeaderEnd([byte[]]$Buf, [int]$Len) {
 }
 
 function Start-WithTcpListener {
-    $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0)
+    $desiredPort = Get-PreferredOrFreePort $PreferredPort
+    $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, $desiredPort)
     $listener.Start()
     $port = $listener.LocalEndpoint.Port
-    $url  = "http://127.0.0.1:$port/"
+    $url  = "http://localhost:$port/"
 
     Print-Banner $url "TcpListener"
     Start-Process $url
@@ -287,8 +381,17 @@ function Start-WithTcpListener {
                 if ($method -eq "GET" -and ($path -eq "/" -or $path -eq "/index.html" -or $path -eq "/AureumAIConfig.html")) {
                     Send-TcpHttpResponse $stream 200 "OK" "text/html; charset=utf-8" ([System.IO.File]::ReadAllBytes($HtmlPath))
                 } elseif ($method -eq "GET" -and $path -eq "/api/info") {
-                    $json = (@{ ok = $true; dir = $TargetDir } | ConvertTo-Json -Compress)
+                    $json = (@{ ok = $true; dir = $TargetDir; profilesSupported = $true; port = $port } | ConvertTo-Json -Compress)
                     Send-TcpHttpResponse $stream 200 "OK" "application/json; charset=utf-8" ($Utf8NoBom.GetBytes($json))
+                } elseif ($method -eq "GET" -and $path -eq "/api/profiles") {
+                    Send-TcpHttpResponse $stream 200 "OK" "application/json; charset=utf-8" (Read-ProfilesJsonBytes)
+                } elseif ($method -eq "POST" -and $path -eq "/api/profiles") {
+                    if (Save-ProfilesJsonBytes $bodyBytes) {
+                        $json = (@{ ok = $true; file = "AureumAI_Profiles.json"; dir = $TargetDir; bytes = $bodyBytes.Length } | ConvertTo-Json -Compress)
+                        Send-TcpHttpResponse $stream 200 "OK" "application/json; charset=utf-8" ($Utf8NoBom.GetBytes($json))
+                    } else {
+                        Send-TcpHttpResponse $stream 400 "Bad Request" "application/json; charset=utf-8" ($Utf8NoBom.GetBytes('{"ok":false,"error":"JSON de perfis inválido."}'))
+                    }
                 } elseif ($method -eq "POST" -and $path -eq "/api/save-file") {
                     $fname = Get-QueryParam $rawUrl "name"
                     if (Save-AllowedFile $fname $bodyBytes) {
@@ -322,6 +425,13 @@ function Start-WithTcpListener {
     } finally {
         $listener.Stop()
     }
+}
+
+if (Test-ExistingServerForDir $PreferredPort) {
+    $existingUrl = "http://localhost:$PreferredPort/"
+    Write-Host "[OK] Configurador já está em execução em $existingUrl — abrindo no navegador..." -ForegroundColor Green
+    Start-Process $existingUrl
+    exit 0
 }
 
 try {

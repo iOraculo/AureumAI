@@ -1,6 +1,6 @@
 # ✨ AureumAI — IA Completa, Otimizada e em PT-BR para Ragnarok Online
 
-![Versão](https://img.shields.io/badge/versão-v2.8.0-f5b932?style=flat-square)
+![Versão](https://img.shields.io/badge/versão-v2.8.1-f5b932?style=flat-square)
 ![Lua](https://img.shields.io/badge/Lua-5.0%20%26%205.1-38bdf8?style=flat-square)
 ![Testes](https://img.shields.io/badge/testes-127%2F127%20passando-22c55e?style=flat-square)
 ![Idioma](https://img.shields.io/badge/idioma-PT--BR-c084fc?style=flat-square)
@@ -72,7 +72,7 @@ Interface amigável e lúdica (`docs/index.html`, instalada automaticamente como
 
 > **Pré-requisito:** tenha a base do **AzzyAI 1.56** (`AI.lua`, `Const_.lua`, `AzzyUtil.lua`, `Defaults.lua`, `H_SkillList.lua`) instalada em `<Pasta do RO>\AI\USER_AI\`.
 
-1. Baixe o arquivo **`AureumAI-v2.8.0.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia.
+1. Baixe o arquivo **`AureumAI-v2.8.1.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia.
 2. Dê um duplo clique em **`instalar.bat`**.
 3. Siga os passos na tela:
    - Informe (ou selecione na janela gráfica) a pasta do seu Ragnarok Online — um **backup automático** de `AI\USER_AI` é criado com data e hora.

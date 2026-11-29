@@ -4,6 +4,20 @@ Todas as implementações, melhorias e correções relevantes do **AureumAI** or
 
 ---
 
+## [v2.8.1] — 2026-11-29
+### Corrigido & Melhorado
+- **💾 Perfis Persistidos em Disco (`AI\USER_AI\AureumAI_Profiles.json`) + Porta Fixa Preferencial (`47891`) ([docs/AureumAIConfigServer.ps1](docs/AureumAIConfigServer.ps1), [docs/index.html](docs/index.html))**:
+  - Corrigido o bug onde perfis salvos no `Abrir_Configurador.bat` sumiam ao fechar e reabrir (o servidor local sorteava uma porta aleatória nova a cada abertura, zerando o `localStorage`, e ficava isolado do `AureumAIConfig.html` em `file://`).
+  - Agora o servidor local usa porta fixa preferencial (`http://localhost:47891/`, reutilizando a instância se já estiver aberta na mesma pasta) e grava os perfis + último perfil ativo diretamente em **`AI\USER_AI\AureumAI_Profiles.json`** via `/api/profiles`, mesclando automaticamente perfis existentes no navegador.
+- **⚡ Auto-Carregamento do Perfil Ativo + Sincronização Automática ao Salvar `.lua` ([docs/index.html](docs/index.html))**:
+  - Ao abrir o Configurador, o **último perfil ativo já entra carregado automaticamente de primeira** (destacado em dourado com `✓`).
+  - Ao clicar em **Salvar direto em `AI\USER_AI`** (ou baixar os `.lua`), o perfil ativo é atualizado automaticamente com suas alterações mais recentes para nunca reverter configurações ao clicar nele depois.
+  - **`selectHomunculus()`** agora preserva todos os ajustes globais/de combate (`AggroHP`, `AggroSP`, `UseIdleWalk`, `UseDanceAttack`, `AutoMobCount`, `VanilBioExplosionMinMobs`, `AureumSpecialPriorityOnly`, `StickyStandby`, `SuperPassive`) ao alternar cards de companheiro.
+- **📤 Exportar & 📥 Importar Perfis (`.json`) ([docs/index.html](docs/index.html))**:
+  - Novos botões na barra de perfis permitem migrar em 1 clique qualquer perfil antigo salvo no `AureumAIConfig.html` (`file://`) para o `Abrir_Configurador.bat` (e fazer backup dos perfis).
+
+---
+
 ## [v2.8.0] — 2026-11-28
 ### Adicionado
 - **🏴 PvP Facções em 3 Modos (`PVPmode = 0 | 1 | 2`) ([USER_AI/AI_main.lua](USER_AI/AI_main.lua), [USER_AI/H_Extra.lua](USER_AI/H_Extra.lua), [docs/index.html](docs/index.html))**:
