@@ -4,6 +4,23 @@ Todas as implementações, melhorias e correções relevantes do **AureumAI** or
 
 ---
 
+## [v3.1.3] — 2026-11-29
+### Corrigido — IDs Oficiais rAthena `82xx`, Níveis Exatos do AureumRO e Fim do Spam de 70 MB em `AAI_ERROR.log`
+- **🎯 IDs Oficiais rAthena/AzzyAI `8201..8240` Corrigidos ([USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:
+  - Auditados diretamente contra `rathena/src/map/skill.hpp` e `AzzyAI/USER_AI/M_SkillList.lua` e corrigidos os fallbacks desalinhados: `MS_REFLECTSHIELD = 8205` (antes caía em `8221 = ML_DEVOTION`), `MA_DOUBLE = 8207`, `MA_SHOWER = 8208`, `ML_BRANDISH = 8217`, `ML_DEFENDER = 8219` (antes caía em `8232 = MER_PROVOKE`), `ML_AUTOGUARD = 8220`, `ML_DEVOTION = 8221`, `MER_MAGNIFICAT = 8222` (antes caía em `8208 = MA_SHOWER`), `MER_BLESSING = 8239` e `MER_INCAGI = 8240`.
+- **📊 Níveis Exatos das Habilidades dos Espíritos no AureumRO ([USER_AI/AI_main.lua](USER_AI/AI_main.lua), [docs/index.html](docs/index.html))**:
+  - **Espírito do Templário (Paladino)**: todas as 4 habilidades ajustadas para **Nv. 5** (`Redenção`, `Bloqueio`, `Escudo Refletor`, `Aura Sagrada`).
+  - **Espírito do Sacerdote**: `Curar`, `Bênção`, `Aumentar Agilidade` e `Santuário` em **Nv. 10**; `Magnificat` em **Nv. 5**.
+  - **Espírito do Bruxo (HW)**: todas as magias (`Nevasca`, `Chuva de Meteoros`, `Ira de Thor`, `Fúria da Terra`) em **Nv. 10** (com fallback automático se o servidor usar nível menor).
+  - **Espírito do Caçador (Sniper)** & **Espírito do Cavaleiro**: todas em **Nv. 10**.
+- **🛑 Fim da Explosão de 70 MB em `AAI_ERROR.log` ([USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:
+  - `doInit()` agora normaliza automaticamente os índices `1..13` ausentes em `MyPVPTact[0]` e `MyTact[0]` legados (ex.: `H_PVP_Tact.lua` do AzzyAI 1.55 sem colunas `11..13`), eliminando definitivamente o spam contínuo de `Default PVP tactic 11/13 is undefined!` a cada tick.
+- **🔎 Log Diagnóstico Leve para `/merai` (`AI\USER_AI\data\AureumMercDiag.txt`) ([USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:
+  - Limitado a **40 linhas (<3 KB)** e reiniciado a cada troca de mapa: registra o estado inicial (`INIT v3.1.3`, `SpiritType`, `MercClass`, `SP`), cada tentativa/confirmação de buff (`CAST`/`OK`/`MISS`) e comandos manuais do `Ctrl+R` (`MANUAL_OBJ`/`MANUAL_AREA`).
+- **✅ Teste 32 ([tests/run_tests.lua](tests/run_tests.lua))**: valida todos os IDs oficiais `82xx`, buffs do Templário em Nv. 5 com fallback `MS_REFLECTSHIELD (8205)`, normalização de `MyPVPTact[0][11..13]` e gravação do log `AureumMercDiag.txt` (**144/144 testes passando**).
+
+---
+
 ## [v3.1.2] — 2026-11-29
 ### Corrigido — Self-Buffs / Buffs de Grupo (`Magnificat`, `Caminho do Vento` e demais buffs `/merai`)
 - **🧠 Novo Agendador com Confirmação Real (`AureumCastSmartBuff` + `AureumCheckPendingBuffs`) ([USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:

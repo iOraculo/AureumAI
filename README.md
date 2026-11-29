@@ -1,14 +1,14 @@
 # ✨ AureumAI — IA Completa, Otimizada e em PT-BR para Ragnarok Online
 
-![Versão](https://img.shields.io/badge/versão-v3.1.2-d8a547?style=flat-square)
+![Versão](https://img.shields.io/badge/versão-v3.1.3-d8a547?style=flat-square)
 ![Windows App](https://img.shields.io/badge/Windows-AureumAI.exe%20(Zero--CMD)-201d27?style=flat-square)
 ![Lua](https://img.shields.io/badge/Lua-5.0%20%26%205.1-38bdf8?style=flat-square)
-![Testes](https://img.shields.io/badge/testes-140%2F140%20passando-22c55e?style=flat-square)
+![Testes](https://img.shields.io/badge/testes-144%2F144%20passando-22c55e?style=flat-square)
 ![Idioma](https://img.shields.io/badge/idioma-PT--BR-c69a5c?style=flat-square)
 
 O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em português (PT-BR) e pronta para **Homúnculos Transclasse**, **Espíritos do Espiritualista (`/merai` — Rebalance Taekwon)**, **Mercenários / Assistentes (`/merai`)** e **Homúnculos S** no Ragnarok Online — com suporte nativo às **habilidades reformuladas do AureumRO** (Bioexplosão 9×9, S.B.R.44 5400%, Cura da Lif 1s e os **5 Espíritos de Invocação do Espiritualista**), **Prioridade para Monstros das Placas (Éden AureumRO)**, **PvP Facções em 3 modos (`@pk`)**, **Auto-Defesa Prioritária**, banco de busca com **518 monstros até o Episódio 13.3 — El Dicastes**, compatibilidade total com servidores **rAthena / Hercules** e clientes rodando **Lua 5.0** ou **Lua 5.1**.
 
-> **Novidade v3.1.2:** Confirmação real de **self-buffs / buffs de grupo** (`Magnificat`, `Caminho do Vento`, `Bloqueio`, `Escudo Refletor`, `Aura Sagrada`, `Rapidez`, `Aparar Golpe`) com ACDs reais (corrigindo colisão de `Agi → Magnificat`), sondagem automática de alvo (`myid → dono → 0`) para espíritos untargetable e nível (`10 → 5 → 3 → 1`), além da **limpeza do painel de Mercenários & Espíritos** (removendo opções inúteis de morte/HP/lealdade/kiting/berserk/SP-scale e controles ofensivos nos espíritos passivos)!
+> **Novidade v3.1.3:** Corrigidos **todos os IDs oficiais rAthena/AzzyAI `8201..8240`** (`MS_REFLECTSHIELD=8205`, `ML_DEFENDER=8219`, `ML_AUTOGUARD=8220`, `ML_DEVOTION=8221`, `MER_MAGNIFICAT=8222`, `MER_BLESSING=8239`, `MER_INCAGI=8240`), ajustados os **níveis exatos do AureumRO** (Templário Nv. 5, Magnificat Nv. 5, Sacerdote/Caçador/Bruxo/Cavaleiro Nv. 10), eliminada definitivamente a explosão de **`AAI_ERROR.log` (70 MB)** causada por `H_PVP_Tact.lua` legado e adicionado log diagnóstico leve (`AureumMercDiag.txt`, máx. 40 linhas)!
 
 ---
 
@@ -17,10 +17,10 @@ O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em portugu
 ### ⚡ Combate, Habilidades Reformuladas (AureumRO) e Compatibilidade Private
 - **👻 5 Espíritos de Invocação do Espiritualista (`AureumSpiritType = 1..5`, `/merai`)**:
   - **Espírito do Cavaleiro (`1`)**: Tanque de linha de frente — usa **Provocar** em monstros atacando você (inclusive MVPs) e **Brandir Lança (Nv. 10)** otimizado.
-  - **Espírito do Templário (`2`)**: Guardião passivo colado em você — mantém **Redenção** (sem limite de distância), **Bloqueio**, **Escudo Refletor** e **Aura Sagrada** sem sair atacando.
-  - **Espírito do Bruxo (`3`)**: Magia de área à distância (+50% dano final, sem ataque básico) — **Nevasca**, **Chuva de Meteoros**, **Ira de Thor** e **Fúria da Terra** com rotação inteligente ou prioridade elemental e posicionamento AoE otimizado em `O(1)`.
-  - **Espírito do Sacerdote (`4`)**: Suporte passivo — **Curar** automático (2× cura abaixo de 80% HP), **Santuário** aos seus pés, **Bênção**, **Aumentar Agilidade** e **Magnificat**.
-  - **Espírito do Caçador (`5`)**: Dano à distância — **Caminho do Vento** e **Rajada de Flechas (Nv. 10)** em combate.
+  - **Espírito do Templário (`2`)**: Guardião passivo colado em você — mantém **Redenção** (sem limite de distância), **Bloqueio**, **Escudo Refletor** e **Aura Sagrada** (todos Nv. 5) sem sair atacando.
+  - **Espírito do Bruxo (`3`)**: Magia de área à distância (+50% dano final, sem ataque básico) — **Nevasca**, **Chuva de Meteoros**, **Ira de Thor** e **Fúria da Terra** (todos Nv. 10) com rotação inteligente ou prioridade elemental e posicionamento AoE otimizado em `O(1)`.
+  - **Espírito do Sacerdote (`4`)**: Suporte passivo — **Curar** automático (2× cura abaixo de 80% HP), **Santuário** (Nv. 10) aos seus pés, **Bênção** (Nv. 10), **Aumentar Agilidade** (Nv. 10) e **Magnificat** (Nv. 5).
+  - **Espírito do Caçador (`5`)**: Dano à distância — **Caminho do Vento** (Nv. 10) e **Rajada de Flechas** (Nv. 10) em combate.
 - **💥 Bioexplosão (Vanilmirth) & S.B.R.44 (Filir) como Prioridade #1 (`UseVanilBioExplosion` + `UseFilirSBR44`)**:
   - **Vanilmirth evoluído**: dispara **Bioexplosão (`8016`, Nv. 3 — 1500% ATQM em área 9×9, alcance 9)** como prioridade #1 escolhendo automaticamente o alvo que atinge **mais monstros no 9×9**; com controle de **mínimo de monstros (`VanilBioExplosionMinMobs`)** e opção de **guardar para alvos prioritários (`AureumSpecialPriorityOnly`)**; respeita recarga de 10 s usando *Capricho* no intervalo e **reseta o delay automaticamente ao telar**!
   - **Filir evoluído**: dispara **S.B.R.44 (`8012`, Nv. 3 — até 5400% ATQ + crítico)** como prioridade #1 a cada 10 s (com opção `AureumSpecialPriorityOnly` para guardar contra alvos de Placa/MVP) e imediatamente ao telar!
@@ -70,7 +70,7 @@ O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em portugu
 
 > **Pré-requisito:** tenha a base do **AzzyAI 1.56** (`AI.lua`, `Const_.lua`, `AzzyUtil.lua`, `Defaults.lua`, `H_SkillList.lua`) instalada em `<Pasta do RO>\AI\USER_AI\`.
 
-1. Baixe **`AureumAI-v3.1.2.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia a pasta `AureumAI`.
+1. Baixe **`AureumAI-v3.1.3.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia a pasta `AureumAI`.
 2. Dê um duplo clique em **`AureumAI.exe`** (ícone dourado temático — nenhuma tela preta de CMD!).
 3. Na página que abrir no navegador:
    - Clique em **📂 Selecionar Pasta do Jogo** (ou clique em uma pasta do AureumRO detectada automaticamente).
