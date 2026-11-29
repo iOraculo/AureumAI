@@ -1,13 +1,13 @@
 # ✨ AureumAI — IA Completa, Otimizada e em PT-BR para Ragnarok Online
 
-![Versão](https://img.shields.io/badge/versão-v2.7.1-f5b932?style=flat-square)
+![Versão](https://img.shields.io/badge/versão-v2.8.0-f5b932?style=flat-square)
 ![Lua](https://img.shields.io/badge/Lua-5.0%20%26%205.1-38bdf8?style=flat-square)
-![Testes](https://img.shields.io/badge/testes-120%2F120%20passando-22c55e?style=flat-square)
+![Testes](https://img.shields.io/badge/testes-127%2F127%20passando-22c55e?style=flat-square)
 ![Idioma](https://img.shields.io/badge/idioma-PT--BR-c084fc?style=flat-square)
 
-O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em português (PT-BR) e pronta para **Homúnculos Transclasse**, **Mercenários / Assistentes (`/merai`)** e **Homúnculos S** no Ragnarok Online — com suporte nativo às **habilidades reformuladas do AureumRO** (Bioexplosão 9×9, S.B.R.44 5400%, Cura da Lif 1s), **Prioridade para Monstros das Placas (Éden AureumRO)**, **Modo PvP Facções (`@pk`)**, banco de busca com **518 monstros até o Episódio 13.3 — El Dicastes**, compatibilidade total com servidores **rAthena / Hercules** e clientes rodando **Lua 5.0** ou **Lua 5.1**.
+O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em português (PT-BR) e pronta para **Homúnculos Transclasse**, **Mercenários / Assistentes (`/merai`)** e **Homúnculos S** no Ragnarok Online — com suporte nativo às **habilidades reformuladas do AureumRO** (Bioexplosão 9×9, S.B.R.44 5400%, Cura da Lif 1s), **Prioridade para Monstros das Placas (Éden AureumRO)**, **PvP Facções em 3 modos (`@pk`)**, **Auto-Defesa Prioritária**, banco de busca com **518 monstros até o Episódio 13.3 — El Dicastes**, compatibilidade total com servidores **rAthena / Hercules** e clientes rodando **Lua 5.0** ou **Lua 5.1**.
 
-> **Destaques:** Instalador automático para Windows (`instalar.bat`), **Configurador Fácil Visual** com **salvamento direto em `AI\USER_AI`**, **Monstros das Placas do Éden**, **PvP Facções (`@pk`)**, **Bioexplosão / S.B.R.44 como prioridade #1 com reset ao telar**, ataque + skill instantâneos ao telar (**0 ms**), Dance Attack para ASPD, Proteção Pós-Teleporte contra MVPs, Proteção de Lealdade com controle duplo e Modo Guarda-Costas.
+> **Destaques:** Instalador automático para Windows (`instalar.bat`), **Configurador Fácil Visual** com **salvamento direto em `AI\USER_AI`**, **Monstros das Placas do Éden**, **PvP Facções em 3 modos (`@pk`)**, **Bioexplosão / S.B.R.44 com mínimo de mobs e foco em Placas/MVP**, **Auto-Defesa Prioritária**, ataque + skill instantâneos ao telar (**0 ms**), Dance Attack para ASPD, Proteção Pós-Teleporte contra MVPs e Proteção de Lealdade com controle duplo.
 
 ---
 
@@ -15,10 +15,13 @@ O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em portugu
 
 ### ⚡ Combate, Habilidades Reformuladas (AureumRO) e Compatibilidade Private
 - **💥 Bioexplosão (Vanilmirth) & S.B.R.44 (Filir) como Prioridade #1 (`UseVanilBioExplosion` + `UseFilirSBR44`)**:
-  - **Vanilmirth evoluído**: dispara **Bioexplosão (`8016`, Nv. 3 — 1500% ATQM em área 9×9, alcance 9)** como prioridade #1 escolhendo automaticamente o alvo que atinge **mais monstros no 9×9**; respeita a recarga de 10 s usando *Capricho* no intervalo e **reseta o delay automaticamente ao telar**!
-  - **Filir evoluído**: dispara **S.B.R.44 (`8012`, Nv. 3 — até 5400% ATQ + crítico)** como prioridade #1 a cada 10 s e imediatamente ao telar!
+  - **Vanilmirth evoluído**: dispara **Bioexplosão (`8016`, Nv. 3 — 1500% ATQM em área 9×9, alcance 9)** como prioridade #1 escolhendo automaticamente o alvo que atinge **mais monstros no 9×9**; com controle de **mínimo de monstros (`VanilBioExplosionMinMobs`)** e opção de **guardar para alvos prioritários (`AureumSpecialPriorityOnly`)**; respeita recarga de 10 s usando *Capricho* no intervalo e **reseta o delay automaticamente ao telar**!
+  - **Filir evoluído**: dispara **S.B.R.44 (`8012`, Nv. 3 — até 5400% ATQ + crítico)** como prioridade #1 a cada 10 s (com opção `AureumSpecialPriorityOnly` para guardar contra alvos de Placa/MVP) e imediatamente ao telar!
   - **Lif (`AureumLifFastHeal = 1`)**: ajusta a recarga da **Cura pelas Mãos (`HLIF_HEAL`)** para **1 segundo** (cura dobrada e sem consumo de poção).
-- **🏴 Modo PvP Facções / `@pk` (`PVPmode`)**: ataca jogadores de facções rivais em mundo aberto (Aether, Tártaro, Renegado) quando marcados como hostis, quando atacarem você ou quando você focar o rival — protegendo sempre amigos e dono, e pulando automaticamente Bioexplosão/S.B.R.44 em players (usando *Capricho* / *Pica-Pau* e golpes básicos).
+- **🏴 Modo PvP Facções / `@pk` em 3 Modos (`PVPmode`)**:
+  - `0` — **Desligado**: nunca ataca jogadores.
+  - `1` — **🛡️ Defesa / Revidar**: só ataca players se alguém atacar você/homúnculo ou se você mirar no rival (evita testar ataque em aliados da mesma facção ou em cidades).
+  - `2` — **🏴 Agressivo**: ataca proativamente qualquer jogador não-amigo na tela (pausa automaticamente aliados/cidade segura após 3 ciclos rejeitados) e pula Bioexplosão/S.B.R.44 em players.
 - **📜 Pacote Monstros das Placas — Éden AureumRO (`presets/taticas/Placas_Eden_Tactics.lua`)**: dá prioridade alta (`TACT_ATTACK_H`, peso `2`) para todos os monstros das missões de caça dos livros **10+, 26+, 51+, 70+ e 91+** do Éden AureumRO.
 - **Ataque + Skill Instantâneos ao Telar (`SpawnDelay = 0` + `FastChange` + Sync Pós-Teleporte)**: elimina o atraso de 500–1000 ms após usar Asa de Mosca, Teleporte ou trocar de mapa, e corrige o bug clássico do AzzyAI em que `OwnerPosX[1..10]` ficava preso em `MobileAggroDist` por 10 ticks (~1,5 s) após telar — garantindo engajamento imediato no **1º ciclo (0 ms)** tanto em monstros colados quanto afastados (até o raio completo de caça).
 - **💃 Dance Attack para ASPD (`UseDanceAttack = 1` + `Berserk_Dance = 1`)**: dá 1 passo lateral entre golpes básicos corpo-a-corpo para cancelar a animação de ataque e aumentar a velocidade de ataque (já ativado por padrão para Filir, Vanilmirth, Amistr e Homúnculos S, com botão liga/desliga no configurador).
@@ -30,6 +33,7 @@ O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em portugu
   - `AllowKS = 0` — **Proteção Anti-KS**: nunca ataca um monstro que já esteja sendo enfrentado por outro jogador.
 
 ### 🛡️ Sobrevivência, Proteção e Controle Tático
+- **🎯 Focar quem bate em você primeiro (`DefendOwnerFirst = 1`)**: prioriza imediatamente qualquer monstro ou rival que estiver batendo em você (protegendo seu cast e HP) antes de ir atrás de monstros passivos ou no homúnculo.
 - **🥶 Proteção Pós-Teleporte contra MVPs (`AvoidMVPMode`)**:
   - `0` — Combate normal contra MVPs (prioridade máxima + Modo Boss).
   - `1` — **Congelar ao ver MVP (Seguro ao Telar!)**: ao detectar qualquer MVP vivo na tela, congela totalmente ações automáticas (não anda, não ataca, não usa skill nem cura), preservando a invulnerabilidade pós-teleporte até você telar novamente.
@@ -68,7 +72,7 @@ Interface amigável e lúdica (`docs/index.html`, instalada automaticamente como
 
 > **Pré-requisito:** tenha a base do **AzzyAI 1.56** (`AI.lua`, `Const_.lua`, `AzzyUtil.lua`, `Defaults.lua`, `H_SkillList.lua`) instalada em `<Pasta do RO>\AI\USER_AI\`.
 
-1. Baixe o arquivo **`AureumAI-v2.7.1.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia.
+1. Baixe o arquivo **`AureumAI-v2.8.0.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia.
 2. Dê um duplo clique em **`instalar.bat`**.
 3. Siga os passos na tela:
    - Informe (ou selecione na janela gráfica) a pasta do seu Ragnarok Online — um **backup automático** de `AI\USER_AI` é criado com data e hora.
@@ -115,7 +119,7 @@ AureumAI/
 ├── instalar.bat                            # Atalho do Instalador Automático para Windows
 ├── instalar.ps1                            # Instalador Interativo PowerShell 5.1 / 7+ (UTF-8 BOM)
 ├── tests/
-│   └── run_tests.lua                       # Suíte com 120 testes automatizados (sintaxe Lua 5.0/5.1 + simulação)
+│   └── run_tests.lua                       # Suíte com 127 testes automatizados (sintaxe Lua 5.0/5.1 + simulação)
 ├── CHANGELOG.md                            # Histórico completo de versões e implementações
 └── .github/workflows/
     ├── lua-ci.yml                          # CI automático de sintaxe e testes a cada push/PR

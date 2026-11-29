@@ -802,8 +802,33 @@
       </div>
 
       <div>
+        <strong style="display:block;margin-bottom:8px;font-size:0.94rem;">🏴 Combate contra Players — Bandeira de Facções / <code>@pk</code></strong>
+        <div class="choice-grid" id="pvpChoices">
+          <div class="choice-card" data-pvp="0">
+            <strong>🕊️ Desligado (Só Monstros)</strong>
+            <p>Nunca ataca jogadores — ideal para farmar tranquilo sem interferir em duelos.</p>
+          </div>
+          <div class="choice-card" data-pvp="1">
+            <strong>🛡️ Apenas Defesa / Revidar (<code>@pk</code>)</strong>
+            <p>Só ataca players se alguém bater em você/homúnculo ou se <strong>você</strong> mirar no rival. Evita testar ataque em aliados da mesma facção ou em cidades!</p>
+          </div>
+          <div class="choice-card" data-pvp="2">
+            <strong>🏴 Agressivo (Ataca Rivais na Tela)</strong>
+            <p>Ataca proativamente qualquer jogador não-amigo na tela (pausa automaticamente aliados/cidade segura). Contra players usa Capricho/Pica-Pau e golpes básicos.</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
         <strong style="display:block;margin-bottom:8px;font-size:0.94rem;">🎮 Comportamento Geral e Sobrevivência</strong>
         <div class="toggle-grid">
+          <div class="toggle-card">
+            <div>
+              <strong>🎯 Focar quem bate em você primeiro (Auto-Defesa)</strong>
+              <p>Sempre prioriza imediatamente qualquer monstro ou rival que estiver batendo em você (protegendo seu cast e HP) antes de ir atrás de monstros passivos.</p>
+            </div>
+            <label class="switch"><input type="checkbox" data-key="DefendOwnerFirst" /><span class="slider"></span></label>
+          </div>
           <div class="toggle-card">
             <div>
               <strong>🤝 Modo Guarda-Costas (Foco Sincronizado)</strong>
@@ -873,13 +898,6 @@
               <p>Ao ver um MVP na tela, mantém o foco nele e ativa proteções automáticas.</p>
             </div>
             <label class="switch"><input type="checkbox" data-key="DynamicBossMode" /><span class="slider"></span></label>
-          </div>
-          <div class="toggle-card">
-            <div>
-              <strong>🏴 Atacar Players Rivais (Bandeira de Facções / <code>@pk</code>)</strong>
-              <p>Ataca jogadores de facções rivais em mundo aberto (Aether, Tártaro, Renegado) quando estiverem hostis ou atacando você. <em>Nunca ataca amigos ou dono; contra players usa Capricho/Pica-Pau e golpes básicos (pula Bioexplosão/S.B.R.44 que só acertam monstros).</em></p>
-            </div>
-            <label class="switch"><input type="checkbox" data-key="PVPmode" /><span class="slider"></span></label>
           </div>
         </div>
       </div>
@@ -1564,9 +1582,12 @@
       SurvivalRetreatHP: 0,
       SurvivalResumeHP: 55,
       AssistOwnerMode: 0,
+      DefendOwnerFirst: 0,
       PVPmode: 0,
       UseVanilBioExplosion: 1,
+      VanilBioExplosionMinMobs: 1,
       UseFilirSBR44: 1,
+      AureumSpecialPriorityOnly: 0,
       AureumLifFastHeal: 1,
       StationaryAggroDist: 12,
       MobileAggroDist: 7,
@@ -1781,14 +1802,17 @@
         `${padKey("SurvivalRetreatHP")}= ${s.SurvivalRetreatHP || 0}`,
         `${padKey("SurvivalResumeHP")}= ${s.SurvivalResumeHP || 55}`,
         `${padKey("AssistOwnerMode")}= ${s.AssistOwnerMode || 0}`,
+        `${padKey("DefendOwnerFirst")}= ${s.DefendOwnerFirst || 0}`,
         "",
         "-- Habilidades Reformuladas AureumRO (Bioexplosão 9x9, S.B.R.44 5400%, Cura da Lif 1s)",
         `${padKey("UseVanilBioExplosion")}= ${s.UseVanilBioExplosion !== undefined ? s.UseVanilBioExplosion : 1}`,
         `${padKey("VanilBioExplosionLevel")}= 3`,
         `${padKey("VanilBioExplosionCooldown")}= 10000`,
+        `${padKey("VanilBioExplosionMinMobs")}= ${s.VanilBioExplosionMinMobs || 1}`,
         `${padKey("UseFilirSBR44")}= ${s.UseFilirSBR44 !== undefined ? s.UseFilirSBR44 : 1}`,
         `${padKey("FilirSBR44Level")}= 3`,
         `${padKey("FilirSBR44Cooldown")}= 10000`,
+        `${padKey("AureumSpecialPriorityOnly")}= ${s.AureumSpecialPriorityOnly || 0}`,
         `${padKey("AureumLifFastHeal")}= ${s.AureumLifFastHeal !== undefined ? s.AureumLifFastHeal : 1}`,
         `${padKey("EnableTelemetry")}= ${s.EnableTelemetry}`,
         `${padKey("TelemetryInterval")}= ${s.TelemetryInterval}`,
@@ -1992,6 +2016,7 @@
         `${padKey("SurvivalRetreatHP")}= ${s.SurvivalRetreatHP || 0}`,
         `${padKey("SurvivalResumeHP")}= ${s.SurvivalResumeHP || 55}`,
         `${padKey("AssistOwnerMode")}= ${s.AssistOwnerMode || 0}`,
+        `${padKey("DefendOwnerFirst")}= ${s.DefendOwnerFirst || 0}`,
         `${padKey("EnableTelemetry")}= ${s.EnableTelemetry}`,
         `${padKey("TelemetryInterval")}= ${s.TelemetryInterval}`,
         `${padKey("LastSavedDate")}= "${formatNowBR()}"`
@@ -2122,6 +2147,7 @@
         SurvivalRetreatHP: state.SurvivalRetreatHP || 0,
         SurvivalResumeHP: state.SurvivalResumeHP || 55,
         AssistOwnerMode: state.AssistOwnerMode || 0,
+        DefendOwnerFirst: state.DefendOwnerFirst || 0,
         PVPmode: state.PVPmode || 0,
         StationaryAggroDist: state.StationaryAggroDist || 12,
         MobileAggroDist: state.MobileAggroDist || 7,
@@ -2177,11 +2203,14 @@
 
       if (pet.id === "filir") {
         addToggle("💥 S.B.R.44 como Skill Primária (AureumRO)", "Dispara S.B.R.44 (5400% ATQ + crítico, recarga 10s, reseta ao telar) como prioridade #1! Não gasta lealdade no AureumRO.", "UseFilirSBR44", 1, 0);
+        addToggle("📜 Guardar S.B.R.44 para Alvos Prioritários (Placas/MVP)", "Se houver algum monstro prioritário (Placa do Éden ou MVP) vivo na tela, guarda a recarga de 10s da S.B.R.44 para ele e usa Pica-Pau nos demais.", "AureumSpecialPriorityOnly", 1, 0);
         addToggle("⚡ Voo Frenético automático", "Aumenta ataque e velocidade do Filir automaticamente durante o combate.", "UseOffensiveBuff", 3, 0);
         addToggle("💨 Voo Acelerado automático", "Aumenta a esquiva do Filir para sobreviver melhor em mapas cheios.", "UseDefensiveBuff", 3, 0);
         addToggle("🎯 Usar Pica-Pau já perseguindo", "Dispara Pica-Pau (dano 3× no AureumRO) enquanto corre atrás de monstros.", "UseSkillOnly", -1, 0);
       } else if (pet.id === "vanilmirth") {
         addToggle("💥 Bioexplosão como Skill Primária (AureumRO)", "Dispara Bioexplosão (1500% ATQM em área 9×9, alcance 9, recarga 10s, reseta ao telar) como prioridade #1! Não mata nem gasta lealdade no AureumRO.", "UseVanilBioExplosion", 1, 0);
+        addRange("🎯 Mínimo de monstros no 9×9 para Bioexplosão:", "1 = dispara sempre (até em 1 mob); 2+ = guarda os 10s da Bioexplosão para grupos e usa Capricho em mob solitário.", "VanilBioExplosionMinMobs", 1, 5, 1, " mob(s)");
+        addToggle("📜 Guardar Bioexplosão para Alvos Prioritários (Placas/MVP)", "Se houver algum monstro prioritário (Placa do Éden ou MVP) vivo na tela, só dispara Bioexplosão quando acertar pelo menos 1 alvo prioritário no 9×9.", "AureumSpecialPriorityOnly", 1, 0);
         addToggle("🔮 Lançar Capricho à distância", "Dispara Capricho entre uma Bioexplosão e outra (tanto perseguindo quanto atacando).", "UseSkillOnly", -1, 0);
         addToggle("💚 Bênção Caótica (Cura automática)", "Tenta curar você ou a si mesmo quando o HP ficar baixo.", "UseAutoHeal", 1, 0);
         addRange("❤️ Curar quando HP cair abaixo de:", "Porcentagem de vida para o Vanilmirth começar a curar.", "HealOwnerHP", 20, 90, 5, "%");
@@ -2258,6 +2287,10 @@
       document.querySelectorAll("#radiusChoices .choice-card").forEach(el => {
         el.classList.toggle("selected", el.dataset.radius === radiusKey);
       });
+      // PvP Facções cards (0 = desligado, 1 = defesa/revidar, 2 = agressivo)
+      document.querySelectorAll("#pvpChoices .choice-card").forEach(el => {
+        el.classList.toggle("selected", Number(el.dataset.pvp) === Number(state.PVPmode || 0));
+      });
       // Proteção de Lealdade (SurvivalRetreatHP + SurvivalResumeHP)
       const survHP = Number(state.SurvivalRetreatHP || 0);
       const survOn = survHP > 0;
@@ -2302,17 +2335,19 @@
       const tacName = getTacticsFilename();
       const ksText = state.AllowKS === 2 ? "KS Liberado Total" : (state.AllowKS === 1 ? "KS em Mobs Comuns" : "Proteção Anti-KS");
       const mvpText = state.AvoidMVPMode === 1 ? " • 🥶 Congela ao ver MVP" : (state.AvoidMVPMode === 2 ? " • 🚫 Ignora MVPs" : "");
+      const defFirstText = state.DefendOwnerFirst ? " • 🎯 Auto-Defesa" : "";
       const assistText = state.AssistOwnerMode ? " • 🤝 Guarda-Costas" : "";
       const survText = Number(state.SurvivalRetreatHP || 0) > 0 ? ` • ❤️ Recua ≤${state.SurvivalRetreatHP}% / Volta ${state.SurvivalResumeHP || 55}%` : "";
       const danceCard = document.getElementById("danceToggleCard");
       if (danceCard) danceCard.classList.toggle("hidden", isMercSelected());
       const danceText = (!isMercSelected() && state.UseDanceAttack) ? " • 💃 Dance Attack" : "";
-      const pvpText = state.PVPmode ? " • 🏴 PvP Facções" : "";
+      const pvpVal = Number(state.PVPmode || 0);
+      const pvpText = pvpVal === 2 ? " • 🏴 PvP Agressivo" : (pvpVal === 1 ? " • 🛡️ PvP Defesa" : "");
       const eraLabel = pet.era === "classic" ? "Transclasse" : (pet.era === "merc" ? "Mercenário / Assistente" : "Homúnculo S");
       const cmd = isMercSelected() ? "/merai" : "/hoai";
 
       document.getElementById("summaryTitle").textContent = `Configurado para: ${pet.icon} ${pet.name} (${eraLabel})`;
-      document.getElementById("summarySub").textContent = `${ksText}${mvpText}${assistText}${survText}${danceText}${pvpText} • Gera ${cfgName} + ${tacName} (${cmd})`;
+      document.getElementById("summarySub").textContent = `${ksText}${mvpText}${defFirstText}${assistText}${survText}${danceText}${pvpText} • Gera ${cfgName} + ${tacName} (${cmd})`;
 
       document.getElementById("dlConfigOnlyBtn").textContent = cfgName;
       document.getElementById("dlTacticsOnlyBtn").textContent = tacName;
@@ -2461,6 +2496,20 @@
         updateSummaryAndPreview();
         const labels = { short: "📍 Raio Curto (6 células)", medium: "🧭 Raio Médio (10 células)", long: "🌍 Raio Largo (14 células)" };
         showToast(`${labels[key]} aplicado!`);
+      });
+    });
+
+    document.querySelectorAll("#pvpChoices .choice-card").forEach(card => {
+      card.addEventListener("click", () => {
+        state.PVPmode = parseInt(card.dataset.pvp, 10) || 0;
+        syncInputs();
+        updateSummaryAndPreview();
+        const labels = {
+          0: "🕊️ PvP desligado — ataca apenas monstros.",
+          1: "🛡️ PvP Defesa ativado — só revida quem atacar vocês ou quem você focar!",
+          2: "🏴 PvP Agressivo ativado — ataca jogadores rivais na tela proativamente!"
+        };
+        showToast(labels[state.PVPmode] || labels[0]);
       });
     });
 

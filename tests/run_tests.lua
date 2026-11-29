@@ -1148,25 +1148,43 @@ end
 verificar("PvP Facções (PVPmode=0): ignora jogador rival mesmo marcado hostil pelo @pk",
 	not atacouComPvpOff and MyEnemy ~= PVP_RIVAL)
 
--- 26b) Com PVPmode = 1: ataca jogador rival com Capricho/básico e NÃO desperdiça Bioexplosão (8016) em player; nunca ataca amigo
+-- 26b) Com PVPmode = 1 (Defesa / Revidar): NÃO ataca jogador parado/passando,
+--      mas revida IMEDIATAMENTE quando ele ataca o dono (com Capricho, pulando Bioexplosão)!
 PVPmode = 1
 DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
 AutoSkillTimeout = 0; GuardTimeout = 500000; SDefensiveTimeout = 500000
 tick = 201000
 actions = {}
 AI(PVP_VANIL)
-local atacouRivalCapricho, gastouBioEmPlayer, atacouAmigo = false, false, false
+local atacouParadoNoDefesa = false
 for _, a in ipairs(actions) do
-	if a[1] == "SkillObject" and a[4] == HVAN_CAPRICE and a[5] == PVP_RIVAL then atacouRivalCapricho = true end
+	if (a[1] == "Attack" and a[3] == PVP_RIVAL) or (a[1] == "SkillObject" and a[5] == PVP_RIVAL) then
+		atacouParadoNoDefesa = true
+	end
+end
+verificar("PvP Facções Modo 1 (Defesa/Revidar): NÃO ataca jogador parado/passando sem agressão",
+	not atacouParadoNoDefesa and MyEnemy ~= PVP_RIVAL)
+
+actors_db[PVP_RIVAL].target = PVP_OWNER
+actors_db[PVP_RIVAL].motion = MOTION_ATTACK
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
+AutoSkillTimeout = 0; GuardTimeout = 500000; SDefensiveTimeout = 500000
+tick = 201500
+actions = {}
+AI(PVP_VANIL)
+local revidouCapricho, gastouBioEmPlayer, atacouAmigo = false, false, false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == HVAN_CAPRICE and a[5] == PVP_RIVAL then revidouCapricho = true end
 	if a[1] == "SkillObject" and a[4] == HVAN_EXPLOSION and a[5] == PVP_RIVAL then gastouBioEmPlayer = true end
 	if (a[1] == "Attack" and a[3] == PVP_FRIEND) or (a[1] == "SkillObject" and a[5] == PVP_FRIEND) then atacouAmigo = true end
 end
-verificar("PvP Facções (PVPmode=1): ataca rival hostil com Capricho, pula Bioexplosão (só monstros) e protege amigos",
-	MyEnemy == PVP_RIVAL and atacouRivalCapricho and not gastouBioEmPlayer and not atacouAmigo)
+verificar("PvP Facções Modo 1 (Defesa/Revidar): revida rival atacando o dono com Capricho, pula Bioexplosão e protege amigos",
+	MyEnemy == PVP_RIVAL and revidouCapricho and not gastouBioEmPlayer and not atacouAmigo)
 
--- 26c) Com PVPmode = 1 em mundo aberto (@pk / Bandeira de Facções onde isMonster=0):
+-- 26c) Com PVPmode = 2 (Agressivo) em mundo aberto (@pk / Bandeira de Facções onde isMonster=0):
 --      ataca proativamente jogador rival parado/andando (sem precisar que ele ataque antes),
 --      usando GetPVPTact completo de H_Extra.lua, e ignora NPCs/portais (GID >= 110000000)!
+PVPmode = 2
 actors_db[PVP_RIVAL] = nil
 local PVP_NPC = 110009999
 actors_db[PVP_NPC] = {x=101, y=101, motion=MOTION_STAND, hp=100, maxhp=100, homunType=45, target=0, isMonster=0} -- Portal/NPC Kafra
@@ -1185,10 +1203,10 @@ for _, a in ipairs(actions) do
 		atacouNpc = true
 	end
 end
-verificar("PvP Facções @pk aberto (PVPmode=1, isMonster=0): ataca rival proativamente (GetPVPTact) e nunca ataca NPC/portal",
+verificar("PvP Facções Modo 2 (Agressivo @pk, isMonster=0): ataca rival proativamente (GetPVPTact) e nunca ataca NPC/portal",
 	MyEnemy == PVP_RIVAL_AGGRO and atacouRivalAberto and not atacouNpc)
 
--- 26d) Jogador da mesma facção / zona segura (servidor rejeita Attack -> mytarg continua 0 por 3 ciclos):
+-- 26d) Modo 2 com jogador da mesma facção / zona segura (servidor rejeita Attack -> mytarg continua 0 por 3 ciclos):
 --      entra em PvpIgnoreUntil e passa imediatamente para o monstro próximo sem travar!
 local PVP_MOB_NEAR = 110004099
 actors_db[PVP_MOB_NEAR] = {x=103, y=101, motion=MOTION_STAND, hp=5000, maxhp=5000, homunType=1002, target=0, isMonster=1}
@@ -1199,11 +1217,113 @@ for step = 1, 4 do
 	actions = {}
 	AI(PVP_VANIL)
 end
-verificar("PvP Facções (mesma facção / cidade segura): pausa jogador não-atacável após 3 ciclos rejeitados e foca o monstro",
+verificar("PvP Facções Modo 2 (mesma facção / cidade segura): pausa jogador não-atacável após 3 ciclos rejeitados e foca o monstro",
 	(PvpIgnoreUntil[PVP_RIVAL_AGGRO] or 0) > tick and MyEnemy == PVP_MOB_NEAR)
 
 PVPmode = 0
 MyFriends[PVP_FRIEND] = nil
+
+-- Teste 27: Ajuste Fino Bioexplosão (VanilBioExplosionMinMobs) & S.B.R.44 (AureumSpecialPriorityOnly)
+actors_db = {}
+local T27_OWNER, T27_VANIL, T27_FILIR = 2000060, 110005001, 110005002
+local T27_MOB_SOLO, T27_MOB_PAIR, T27_MOB_PRIO = 110005010, 110005011, 110005012
+dofile("presets/Vanilmirth_Transclasse_Config.lua")
+dofile("USER_AI/H_Tactics.lua")
+MyTact[1098] = {TACT_ATTACK_H,SKILL_ALWAYS,KITE_NEVER,CAST_REACT,PUSH_NEVER,DEBUFF_NEVER,CLASS_BOTH,RESCUE_NEVER,-1,SNIPE_DISABLE,KS_ALWAYS,2,CHASE_ALWAYS} -- Anubis (Placa)
+OwnerPosX, OwnerPosY = {0,0,0,0,0,0,0,0,0,0}, {0,0,0,0,0,0,0,0,0,0}
+actors_db[T27_OWNER]    = {x=100, y=100, motion=MOTION_STAND, hp=10000, maxhp=10000, sp=1000, maxsp=1000, homunType=4019, isMonster=0}
+actors_db[T27_VANIL]    = {owner=T27_OWNER, x=101, y=100, motion=MOTION_STAND, range=9, hp=5960, maxhp=5960, sp=991, maxsp=991, homunType=12, isMonster=0}
+actors_db[T27_MOB_SOLO] = {x=103, y=100, motion=MOTION_STAND, hp=8000, maxhp=8000, homunType=1002, target=0, isMonster=1}
+VanilBioExplosionMinMobs = 2
+AureumSpecialPriorityOnly = 0
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
+AutoSkillTimeout = 0; GuardTimeout = 600000; SDefensiveTimeout = 600000
+tick = 210000
+actions = {}
+AI(T27_VANIL)
+local bioSolo, capSolo = false, false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == HVAN_EXPLOSION then bioSolo = true end
+	if a[1] == "SkillObject" and a[4] == HVAN_CAPRICE then capSolo = true end
+end
+verificar("VanilBioExplosionMinMobs=2: com 1 monstro sozinho guarda Bioexplosão e usa Capricho",
+	not bioSolo and capSolo)
+
+-- Com 2 monstros dentro do 9x9: dispara Bioexplosão!
+actors_db[T27_MOB_PAIR] = {x=104, y=100, motion=MOTION_STAND, hp=8000, maxhp=8000, homunType=1002, target=0, isMonster=1}
+AutoSkillTimeout = 0
+tick = 211000
+actions = {}
+AI(T27_VANIL)
+local bioGrupo = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == HVAN_EXPLOSION then bioGrupo = true end
+end
+verificar("VanilBioExplosionMinMobs=2: com 2 monstros no 9x9 dispara Bioexplosão imediatamente", bioGrupo)
+
+-- Filir com AureumSpecialPriorityOnly=1: guarda S.B.R.44 contra mob comum quando há Anubis (Placa/TACT_ATTACK_H) vivo na tela
+actors_db[T27_VANIL] = nil; actors_db[T27_MOB_PAIR] = nil
+dofile("presets/Filir_Transclasse_Config.lua")
+AureumSpecialPriorityOnly = 1
+actors_db[T27_FILIR]    = {owner=T27_OWNER, x=102, y=100, motion=MOTION_STAND, range=1, hp=7440, maxhp=7440, sp=613, maxsp=613, homunType=11, isMonster=0}
+actors_db[T27_MOB_PRIO] = {x=109, y=100, motion=MOTION_STAND, hp=20000, maxhp=20000, homunType=1098, target=0, isMonster=1} -- Anubis distante (TACT_ATTACK_H)
+DoneInit = 0; MyState = ATTACK_ST; MyEnemy = T27_MOB_SOLO; MySkill = 0
+AutoSkillTimeout = 0; GuardTimeout = 600000; SDefensiveTimeout = 600000
+tick = 212000
+actions = {}
+AI(T27_FILIR)
+local sbrEmComum = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == HFLI_SBR44 and a[5] == T27_MOB_SOLO then sbrEmComum = true end
+end
+verificar("AureumSpecialPriorityOnly=1 (Filir): guarda S.B.R.44 em mob comum quando há alvo de Placa vivo na tela",
+	not sbrEmComum)
+
+-- Ao encostar no alvo de Placa (Anubis): dispara S.B.R.44 imediatamente!
+actors_db[T27_MOB_PRIO].x = 103
+MyEnemy = T27_MOB_PRIO; MyState = ATTACK_ST; AutoSkillTimeout = 0
+tick = 213000
+actions = {}
+AI(T27_FILIR)
+local sbrEmPrio = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == HFLI_SBR44 and a[5] == T27_MOB_PRIO then sbrEmPrio = true end
+end
+verificar("AureumSpecialPriorityOnly=1 (Filir): dispara S.B.R.44 imediatamente ao engajar o alvo de Placa", sbrEmPrio)
+VanilBioExplosionMinMobs = 1; AureumSpecialPriorityOnly = 0
+
+-- Teste 28: Prioridade de Auto-Defesa (DefendOwnerFirst = 1)
+actors_db = {}
+local T28_OWNER, T28_FILIR = 2000070, 110006001
+local T28_HITTING_HOMUN, T28_ATTACKING_OWNER = 110006010, 110006011
+dofile("presets/Filir_Transclasse_Config.lua")
+dofile("USER_AI/H_Tactics.lua")
+MyTact[1098] = {TACT_ATTACK_H,SKILL_ALWAYS,KITE_NEVER,CAST_REACT,PUSH_NEVER,DEBUFF_NEVER,CLASS_BOTH,RESCUE_NEVER,-1,SNIPE_DISABLE,KS_ALWAYS,2,CHASE_ALWAYS}
+OwnerPosX, OwnerPosY = {0,0,0,0,0,0,0,0,0,0}, {0,0,0,0,0,0,0,0,0,0}
+actors_db[T28_OWNER]           = {x=100, y=100, motion=MOTION_STAND, hp=10000, maxhp=10000, sp=1000, maxsp=1000, homunType=4019, isMonster=0}
+actors_db[T28_FILIR]           = {owner=T28_OWNER, x=101, y=100, motion=MOTION_STAND, range=1, hp=7440, maxhp=7440, sp=613, maxsp=613, homunType=11, isMonster=0}
+actors_db[T28_HITTING_HOMUN]   = {x=102, y=100, motion=MOTION_ATTACK, hp=20000, maxhp=20000, homunType=1098, target=T28_FILIR, isMonster=1} -- Placa batendo no homun (prio 5, dist 1)
+actors_db[T28_ATTACKING_OWNER] = {x=105, y=100, motion=MOTION_ATTACK, hp=8000, maxhp=8000, homunType=1002, target=T28_OWNER, isMonster=1} -- Mob comum batendo no dono (prio 4, dist 4)
+
+DefendOwnerFirst = 0
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
+AutoSkillTimeout = 0; GuardTimeout = 700000; SDefensiveTimeout = 700000
+tick = 220000
+actions = {}
+AI(T28_FILIR)
+verificar("DefendOwnerFirst=0: mantém prioridade normal (foca mob de Placa colado no homúnculo)",
+	MyEnemy == T28_HITTING_HOMUN)
+
+DefendOwnerFirst = 1
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
+AutoSkillTimeout = 0; GuardTimeout = 700000; SDefensiveTimeout = 700000
+tick = 221000
+actions = {}
+AI(T28_FILIR)
+verificar("DefendOwnerFirst=1: prioriza imediatamente o monstro que está batendo no dono acima do mob no homúnculo",
+	MyEnemy == T28_ATTACKING_OWNER)
+
+DefendOwnerFirst = 0
 actors_db = saved_actors_26
 
 -- ==================================================================

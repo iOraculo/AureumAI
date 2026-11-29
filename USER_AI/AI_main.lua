@@ -103,6 +103,23 @@ local function IsPlayerActor(id)
 	return 0
 end
 
+local function IsPriorityMobTarget(id)
+	if id == nil or id == 0 or IsMonster(id) ~= 1 or IsPlayerActor(id) == 1 then
+		return 0
+	end
+	if GetV(V_MOTION, id) == MOTION_DEAD then
+		return 0
+	end
+	local bt = GetTact(TACT_BASIC, id)
+	if bt == TACT_ATTACK_H then
+		return 1
+	end
+	if bt == TACT_ATTACK_TOP and (AvoidMVPMode == nil or AvoidMVPMode == 0) then
+		return 1
+	end
+	return 0
+end
+
 -- Prioridade #1 para habilidades reformuladas do AureumRO:
 -- * Vanilmirth evoluído (12/16): Bioexplosão (8016, alcance 9, área 9x9, 1500% ATQM, 10s, sem perda de lealdade/morte, reseta ao telar; apenas monstros)
 -- * Filir evoluído (11/15): S.B.R.44 (8012, até 5400% ATQ + crítico, 10s, sem perda de lealdade, reseta ao telar; apenas monstros)
@@ -129,63 +146,99 @@ local function TryAureumSpecialSkill(myid, enemy)
 	end
 	local htype = GetV(V_HOMUNTYPE, myid)
 
+	-- Verifica se há algum alvo prioritário (Placas / Prioridade Alta / MVP) vivo na tela
+	-- quando AureumSpecialPriorityOnly == 1 para não gastar a recarga de 10s em monstros comuns
+	local saveForPriority = false
+	if AureumSpecialPriorityOnly == 1 then
+		for cand, _ in pairs(Targets) do
+			if IsPriorityMobTarget(cand) == 1 then
+				saveForPriority = true
+				break
+			end
+		end
+	end
+
 	-- 1) Vanilmirth evoluído: Bioexplosão (HVAN_EXPLOSION = 8016, alvo selecionado, alcance 9, explosão 9x9)
 	if UseVanilBioExplosion == 1 and (htype == 12 or htype == 16) and now >= AureumBioExpTimeout then
 		local bioRange = 9
+		local minMobs = VanilBioExplosionMinMobs or 1
+		if minMobs < 1 then minMobs = 1 end
 		local distEnemy = GetDistanceA(myid, enemy)
 		if distEnemy ~= -1 and distEnemy <= bioRange then
 			-- Escolhe o alvo dentro de 9 células que maximiza monstros atingidos na explosão 9x9 (raio 4)
 			local bestTarget = enemy
 			local bestHits = 0
+			local bestPrioHits = 0
 			local mx, my = GetV(V_POSITION, myid)
 			for cand, _ in pairs(Targets) do
 				if IsMonster(cand) == 1 and IsPlayerActor(cand) == 0 and GetV(V_MOTION, cand) ~= MOTION_DEAD and not (AvoidMVPMode >= 1 and GetTact(TACT_BASIC, cand) == TACT_ATTACK_TOP) then
 					local cx, cy = GetV(V_POSITION, cand)
 					if cx ~= -1 and mx ~= -1 and math_max(math_abs(mx - cx), math_abs(my - cy)) <= bioRange then
 						local hits = 0
+						local prioHits = 0
 						for other, _ in pairs(Targets) do
 							if IsMonster(other) == 1 and IsPlayerActor(other) == 0 and GetV(V_MOTION, other) ~= MOTION_DEAD then
 								local ox2, oy2 = GetV(V_POSITION, other)
 								if ox2 ~= -1 and math_max(math_abs(cx - ox2), math_abs(cy - oy2)) <= 4 then
 									hits = hits + 1
+									if saveForPriority and IsPriorityMobTarget(other) == 1 then
+										prioHits = prioHits + 1
+									end
 								end
 							end
 						end
-						if hits > bestHits or (hits == bestHits and cand == enemy) then
+						local isBetter = false
+						if saveForPriority then
+							if prioHits > bestPrioHits then
+								isBetter = true
+							elseif prioHits == bestPrioHits and (hits > bestHits or (hits == bestHits and cand == enemy)) then
+								isBetter = true
+							end
+						else
+							if hits > bestHits or (hits == bestHits and cand == enemy) then
+								isBetter = true
+							end
+						end
+						if isBetter then
 							bestHits = hits
+							bestPrioHits = prioHits
 							bestTarget = cand
 						end
 					end
 				end
 			end
-			local lvl = VanilBioExplosionLevel or 3
-			if lvl < 1 then lvl = 1 elseif lvl > 3 then lvl = 3 end
-			SkillObject(myid, lvl, HVAN_EXPLOSION, bestTarget)
-			AureumBioExpTimeout = now + (VanilBioExplosionCooldown or 10000)
-			AutoSkillTimeout = now + (AutoSkillDelay or 300)
-			AutoSkillCastTimeout = now + (AutoSkillDelay or 300)
-			TraceAI("AureumRO: Bioexplosão (8016 Nv."..lvl..") disparada em "..bestTarget.." (hits 9x9: "..bestHits..")")
-			return 1
+			if bestHits >= minMobs and (not saveForPriority or bestPrioHits >= 1) then
+				local lvl = VanilBioExplosionLevel or 3
+				if lvl < 1 then lvl = 1 elseif lvl > 3 then lvl = 3 end
+				SkillObject(myid, lvl, HVAN_EXPLOSION, bestTarget)
+				AureumBioExpTimeout = now + (VanilBioExplosionCooldown or 10000)
+				AutoSkillTimeout = now + (AutoSkillDelay or 300)
+				AutoSkillCastTimeout = now + (AutoSkillDelay or 300)
+				TraceAI("AureumRO: Bioexplosão (8016 Nv."..lvl..") disparada em "..bestTarget.." (hits 9x9: "..bestHits..")")
+				return 1
+			end
 		end
 	end
 
 	-- 2) Filir evoluído: S.B.R.44 (HFLI_SBR44 = 8012, 5400% ATQ, recarga 10s, sem perda de lealdade)
 	if UseFilirSBR44 == 1 and (htype == 11 or htype == 15) and now >= AureumSBR44Timeout then
-		local sbrRange = 1
-		local rawRange = GetV(V_SKILLATTACKRANGE, myid, HFLI_SBR44)
-		if rawRange ~= nil and rawRange > 1 then
-			sbrRange = rawRange
-		end
-		local distEnemy = GetDistanceA(myid, enemy)
-		if distEnemy ~= -1 and distEnemy <= sbrRange then
-			local lvl = FilirSBR44Level or 3
-			if lvl < 1 then lvl = 1 elseif lvl > 3 then lvl = 3 end
-			SkillObject(myid, lvl, HFLI_SBR44, enemy)
-			AureumSBR44Timeout = now + (FilirSBR44Cooldown or 10000)
-			AutoSkillTimeout = now + (AutoSkillDelay or 300)
-			AutoSkillCastTimeout = now + (AutoSkillDelay or 300)
-			TraceAI("AureumRO: S.B.R.44 (8012 Nv."..lvl..") disparada em "..enemy)
-			return 1
+		if (not saveForPriority) or IsPriorityMobTarget(enemy) == 1 then
+			local sbrRange = 1
+			local rawRange = GetV(V_SKILLATTACKRANGE, myid, HFLI_SBR44)
+			if rawRange ~= nil and rawRange > 1 then
+				sbrRange = rawRange
+			end
+			local distEnemy = GetDistanceA(myid, enemy)
+			if distEnemy ~= -1 and distEnemy <= sbrRange then
+				local lvl = FilirSBR44Level or 3
+				if lvl < 1 then lvl = 1 elseif lvl > 3 then lvl = 3 end
+				SkillObject(myid, lvl, HFLI_SBR44, enemy)
+				AureumSBR44Timeout = now + (FilirSBR44Cooldown or 10000)
+				AutoSkillTimeout = now + (AutoSkillDelay or 300)
+				AutoSkillCastTimeout = now + (AutoSkillDelay or 300)
+				TraceAI("AureumRO: S.B.R.44 (8012 Nv."..lvl..") disparada em "..enemy)
+				return 1
+			end
 		end
 	end
 
@@ -275,6 +328,7 @@ function doInit(myid)
 	if SurvivalRetreatHP == nil then SurvivalRetreatHP = 0 end
 	if SurvivalResumeHP == nil then SurvivalResumeHP = 55 end
 	if AssistOwnerMode == nil then AssistOwnerMode = 0 end
+	if DefendOwnerFirst == nil then DefendOwnerFirst = 0 end
 	if EnableTelemetry == nil then EnableTelemetry = 0 end
 	if TelemetryInterval == nil then TelemetryInterval = 60000 end
 	if SpawnDelay == nil then SpawnDelay = 0 end
@@ -282,9 +336,11 @@ function doInit(myid)
 	if UseVanilBioExplosion == nil then UseVanilBioExplosion = 1 end
 	if VanilBioExplosionLevel == nil then VanilBioExplosionLevel = 3 end
 	if VanilBioExplosionCooldown == nil then VanilBioExplosionCooldown = 10000 end
+	if VanilBioExplosionMinMobs == nil then VanilBioExplosionMinMobs = 1 end
 	if UseFilirSBR44 == nil then UseFilirSBR44 = 1 end
 	if FilirSBR44Level == nil then FilirSBR44Level = 3 end
 	if FilirSBR44Cooldown == nil then FilirSBR44Cooldown = 10000 end
+	if AureumSpecialPriorityOnly == nil then AureumSpecialPriorityOnly = 0 end
 	if AureumLifFastHeal == nil then AureumLifFastHeal = 1 end
 	-- Delay de Bioexplosão / S.B.R.44 reseta ao telar / trocar de mapa
 	AureumBioExpTimeout = 0
@@ -1297,10 +1353,10 @@ function OnATTACK_ST ()
 	local mytarg=GetV(V_TARGET,MyID)
 	if mytarg~=MyEnemy and MyStates[1]==ATTACK_ST then
 		AttackGiveUpCount=AttackGiveUpCount+1
-		-- Em @pk / Facções (mundo aberto onde IsMonster==0), se o servidor rejeitar o ataque
-		-- por 3 ciclos seguidos (mesma facção, @pk desligado ou cidade segura), ignora
-		-- temporariamente esse jogador e volta a atacar monstros/rivais reais.
-		if PVPmode == 1 and IsPlayerActor(MyEnemy) == 1 and IsMonster(MyEnemy) ~= 1 and AttackGiveUpCount >= 3 and enemyMotion ~= MOTION_DAMAGE then
+		-- Em @pk / Facções modo Agressivo (PVPmode==2, mundo aberto onde IsMonster==0), se o servidor
+		-- rejeitar o ataque por 3 ciclos seguidos (mesma facção, @pk desligado ou cidade segura),
+		-- pausa esse jogador por 15s e volta a atacar monstros/rivais reais.
+		if PVPmode == 2 and IsPlayerActor(MyEnemy) == 1 and IsMonster(MyEnemy) ~= 1 and AttackGiveUpCount >= 3 and enemyMotion ~= MOTION_DAMAGE then
 			local eTarg = GetV(V_TARGET, MyEnemy)
 			local oTarg = GetV(V_TARGET, GetV(V_OWNER, MyID))
 			if eTarg ~= MyID and IsFriend(eTarg) == 0 and oTarg ~= MyEnemy then
@@ -1340,7 +1396,7 @@ function OnATTACK_ST ()
 			end
 		end
 	else -- Ataque realizado com sucesso
-		if PVPmode == 1 and IsPlayerActor(MyEnemy) == 1 then
+		if PVPmode ~= nil and PVPmode >= 1 and IsPlayerActor(MyEnemy) == 1 then
 			PvpRejectedStreak = 0
 		end
 		if enemyMotion==MOTION_DAMAGE then
@@ -2379,7 +2435,7 @@ function GetFriendTargets() -- retorna lista de alvos que amigos/dono estão ata
 					local isPlayerTarget = IsPlayerActor(target)
 					local canAttackTarget = false
 					if isPlayerTarget == 1 then
-						canAttackTarget = (PVPmode == 1 and target ~= owner and target ~= MyID and IsFriendOrSelf(target) == 0)
+						canAttackTarget = (PVPmode ~= nil and PVPmode >= 1 and target ~= owner and target ~= MyID and IsFriendOrSelf(target) == 0)
 					elseif IsMonster(target) == 1 then
 						canAttackTarget = true
 					end
@@ -2484,14 +2540,30 @@ function SelectEnemy(enemys,curenemy)
 	local dis
 	local result=0
 	local max_reachable=1
+	local owner = GetV(V_OWNER, MyID)
+	local defendFirst = (DefendOwnerFirst == 1)
 	if curenemy~=nil then -- troca oportunista de alvo
 		local dist = GetDistanceA(MyID,curenemy)
+		local curTarg = GetV(V_TARGET,curenemy)
 		local aggrotemp=0
-		if IsFriendOrSelf(GetV(V_TARGET,curenemy)) ==1 then
+		if IsFriendOrSelf(curTarg) ==1 then
 			aggrotemp=1
 		end
 		min_priority=convpriority(GetTact(TACT_BASIC,curenemy),aggrotemp)
-		if dist < 3 then
+		local curHitsOwner = (defendFirst and curTarg == owner)
+		if curHitsOwner then
+			min_priority = min_priority + 15
+		end
+		local urgentOwnerAttacker = false
+		if defendFirst and not curHitsOwner then
+			for k,v in pairs(enemys) do
+				if GetV(V_TARGET, k) == owner or (v[2] == 2 and (v[1] == 3 or v[4] >= CAST_REACT)) then
+					urgentOwnerAttacker = true
+					break
+				end
+			end
+		end
+		if dist < 3 and not urgentOwnerAttacker then
 			return curenemy
 		else
 			min_dis = dist - 3
@@ -2506,6 +2578,9 @@ function SelectEnemy(enemys,curenemy)
 			aggro=0
 		end
 		priority=convpriority(basepriority,aggro)
+		if defendFirst and (GetV(V_TARGET, k) == owner or (v[2] == 2 and aggro == 1)) then
+			priority = priority + 15
+		end
 		dis = GetDistanceA (MyID,k)
 		local unreachable=Unreachable[k] or 0
 
@@ -3892,7 +3967,7 @@ function AI(myid)
 			TraceAI("Legião da Sera: cooldown cancelado (insetos travados)")
 		end
 	end
-	if PVPmode==1 then
+	if PVPmode ~= nil and PVPmode >= 1 then
 		local ownerTarget = GetV(V_TARGET, owner)
 		for k,v in pairs(Players) do
 			if k ~= owner and k ~= MyID and IsFriendOrSelf(k) == 0 and IsPlayerActor(k) == 1 then
@@ -3902,14 +3977,22 @@ function AI(myid)
 					local ptarg = GetV(V_TARGET,k)
 					local attackingUs = (ptarg == owner or ptarg == MyID or IsFriend(ptarg) == 1)
 					local ownerTargeting = (ownerTarget == k)
-					local ignoredUntil = PvpIgnoreUntil[k] or 0
-					local proactiveOK = (now >= ignoredUntil and now >= PvpMapPauseUntil)
-					if isHomun==1 then
-						TraceAI("PVP Facções: Jogador "..k.." ("..(GetV(V_HOMUNTYPE,k) or 0)..") Animação: "..FormatMotion(pmotion).." Hostil? "..pisMon)
+					local shouldEngage = false
+					if PVPmode == 1 then
+						-- Modo 1 (Defesa / Revidar): só ataca se o rival atacar você/homúnculo/amigo ou se você mirar nele
+						shouldEngage = (attackingUs or ownerTargeting)
 					else
-						TraceAI("PVP Facções: Jogador "..k.." Animação: "..FormatMotion(pmotion).." Hostil? "..pisMon)
+						-- Modo 2 (Agressivo): ataca qualquer rival na tela proativamente (com pausa automática para aliados/cidade)
+						local ignoredUntil = PvpIgnoreUntil[k] or 0
+						local proactiveOK = (now >= ignoredUntil and now >= PvpMapPauseUntil)
+						shouldEngage = (pisMon==1 or attackingUs or ownerTargeting or proactiveOK)
 					end
-					if pisMon==1 or attackingUs or ownerTargeting or proactiveOK then
+					if isHomun==1 then
+						TraceAI("PVP Facções (modo "..PVPmode.."): Jogador "..k.." ("..(GetV(V_HOMUNTYPE,k) or 0)..") Animação: "..FormatMotion(pmotion).." Hostil? "..pisMon)
+					else
+						TraceAI("PVP Facções (modo "..PVPmode.."): Jogador "..k.." Animação: "..FormatMotion(pmotion).." Hostil? "..pisMon)
+					end
+					if shouldEngage then
 						Targets[k] = {MotionClassLU[pmotion] or 3, GetTargetClass(ptarg)}
 					end
 				end

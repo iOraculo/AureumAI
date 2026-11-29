@@ -128,7 +128,7 @@ AssumeHomun              = 1     -- 1 = reconhece automaticamente o homúnculo d
 AutoDetectPlant          = 1     -- 1 = detecta automaticamente plantas/monstros imóveis
 RescueOwnerLowHP         = 0
 AttackLastFullSP         = 0
-PVPmode                  = 0
+PVPmode                  = 0     -- 0 = desligado, 1 = defesa/revidar (@pk), 2 = agressivo (ataca rivais na tela)
 LagReduction             = 0
 LiveMobID                = 0
 
@@ -143,6 +143,7 @@ AvoidMVPMode             = 0     -- 0 = ataca MVPs normalmente, 1 = congela tota
 SurvivalRetreatHP        = 0     -- 0 = off; >0 = recua para junto do dono se HP cair abaixo desta %
 SurvivalResumeHP         = 55    -- % de HP para retornar ao combate após recuo
 AssistOwnerMode          = 0     -- 1 = Modo Guarda-Costas: foca apenas o alvo do dono ou monstros que atacarem vocês
+DefendOwnerFirst         = 0     -- 1 = Prioriza imediatamente qualquer monstro/rival que esteja batendo em você
 EnableTelemetry          = 0     -- 1 = grava relatório de diagnóstico em data/AureumStats_M.txt
 TelemetryInterval        = 60000 -- Intervalo (ms) entre gravações de telemetria
 

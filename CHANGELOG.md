@@ -4,6 +4,23 @@ Todas as implementações, melhorias e correções relevantes do **AureumAI** or
 
 ---
 
+## [v2.8.0] — 2026-11-28
+### Adicionado
+- **🏴 PvP Facções em 3 Modos (`PVPmode = 0 | 1 | 2`) ([USER_AI/AI_main.lua](USER_AI/AI_main.lua), [USER_AI/H_Extra.lua](USER_AI/H_Extra.lua), [docs/index.html](docs/index.html))**:
+  - `0` — **Desligado (Só Monstros)**: nunca ataca jogadores.
+  - `1` — **🛡️ Apenas Defesa / Revidar (`@pk`)**: só ataca players se alguém bater em você/homúnculo ou se **você** mirar no rival (evita testar ataque em aliados da mesma facção ou em cidades enquanto upa com `@pk` ligado).
+  - `2` — **🏴 Agressivo (Ataca Rivais na Tela)**: ataca proativamente qualquer jogador não-amigo na tela, pausando automaticamente aliados da mesma facção / cidade segura após 3 ciclos rejeitados.
+- **💥 Ajuste Fino para Bioexplosão & S.B.R.44 ([USER_AI/AI_main.lua](USER_AI/AI_main.lua), [docs/index.html](docs/index.html))**:
+  - `VanilBioExplosionMinMobs` (`1` a `5`, padrão `1`): define o mínimo de monstros na área 9×9 para disparar Bioexplosão (`1` = dispara sempre; `2+` = guarda a recarga de 10 s para grupos e usa *Capricho* em mob solitário).
+  - `AureumSpecialPriorityOnly` (`0` ou `1`, padrão `0`): quando há algum alvo prioritário (Monstro das Placas `TACT_ATTACK_H` ou MVP `TACT_ATTACK_TOP`) vivo na tela, guarda a recarga de 10 s da Bioexplosão / S.B.R.44 para acertar o alvo prioritário em vez de gastar em monstros comuns.
+- **🎯 Modo Auto-Defesa Prioritária (`DefendOwnerFirst = 1`) ([USER_AI/AI_main.lua](USER_AI/AI_main.lua), [docs/index.html](docs/index.html))**:
+  - Prioriza imediatamente (+15 de prioridade em `SelectEnemy`) qualquer monstro ou rival que estiver batendo em você (protegendo seu cast e HP) antes de ir atrás de monstros passivos ou no homúnculo.
+### Corrigido
+- **`MyTact[0]` base em [USER_AI/H_Tactics.lua](USER_AI/H_Tactics.lua)**: ajustado de `TACT_ATTACK_H` para `TACT_ATTACK_M`, garantindo que monstros das Placas do Éden (`Placas_Eden_Tactics.lua`, `TACT_ATTACK_H`) e `AureumSpecialPriorityOnly` tenham prioridade real acima de monstros comuns mesmo instalando direto via `instalar.bat`.
+- **Testes**: adicionados **Testes 26 (3 modos PvP), 27 (Bioexplosão MinMobs + PriorityOnly) e 28 (`DefendOwnerFirst`)** em [tests/run_tests.lua](tests/run_tests.lua) (**127/127 testes passando**).
+
+---
+
 ## [v2.7.1] — 2026-11-28
 ### Corrigido
 - **🏴 Correção real de ataque a Players Rivais em Bandeira de Facções / `@pk` ([USER_AI/H_Extra.lua](USER_AI/H_Extra.lua), [USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:

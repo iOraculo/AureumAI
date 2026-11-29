@@ -193,7 +193,7 @@ TankMonsterLimit         = 20    -- Máximo de monstros tankados simultaneamente
 AssumeHomun              = 0     -- 1 = tenta identificar automaticamente o assistente como amigo
 AttackLastFullSP         = 0     -- 1 = só ataca monstros TACT_ATTACK_LAST com SP 100%
 DanceMinSP               = 0     -- SP mínimo para dance attack (negativo = % do SP máximo)
-PVPmode                  = 0     -- 1 = ativa modo PVP/GdE
+PVPmode                  = 0     -- 0 = desligado, 1 = defesa/revidar (@pk), 2 = agressivo (ataca rivais na tela)
 LagReduction             = 0     -- 0 = desativado; >0 = reduz frequência de pacotes (twRO lag fix)
 
 -- ==================================================================
@@ -218,13 +218,16 @@ AvoidMVPMode              = 0     -- 0 = ataca MVPs normalmente, 1 = congela tot
 SurvivalRetreatHP         = 0     -- 0 = off; >0 = recua para junto do dono e prioriza cura se HP cair abaixo desta % (protege lealdade)
 SurvivalResumeHP          = 55    -- % de HP para sair do modo sobrevivência e voltar a atacar
 AssistOwnerMode           = 0     -- 1 = Modo Guarda-Costas: só ataca o alvo do dono ou monstros que atacarem vocês
+DefendOwnerFirst          = 0     -- 1 = Prioriza imediatamente qualquer monstro/rival que esteja batendo em você
 -- Habilidades Reformuladas AureumRO (Bioexplosão 9x9, S.B.R.44 5400%, Cura da Lif 1s)
 UseVanilBioExplosion      = 1     -- 1 = Bioexplosão (8016) como prioridade #1 no Vanilmirth evoluído (reseta ao telar)
 VanilBioExplosionLevel    = 3
 VanilBioExplosionCooldown = 10000 -- 10s de recarga (resetada automaticamente ao telar)
+VanilBioExplosionMinMobs  = 1     -- Mínimo de monstros na área 9x9 para disparar Bioexplosão (1 = sempre, 2+ = guarda para grupos)
 UseFilirSBR44             = 1     -- 1 = S.B.R.44 (8012) como prioridade #1 no Filir evoluído (reseta ao telar)
 FilirSBR44Level           = 3
 FilirSBR44Cooldown        = 10000 -- 10s de recarga (resetada automaticamente ao telar)
+AureumSpecialPriorityOnly = 0     -- 1 = guarda Bioexplosão/S.B.R.44 para alvos prioritários (Placas/MVP) quando houver um vivo na tela
 AureumLifFastHeal         = 1     -- 1 = Cura pelas Mãos da Lif com recarga de 1s (sem poção no AureumRO)
 EnableTelemetry           = 0     -- 1 = grava relatório leve de diagnóstico em data/AureumStats_H.txt
 TelemetryInterval         = 60000 -- Intervalo (ms) entre gravações de telemetria (mínimo 5000)

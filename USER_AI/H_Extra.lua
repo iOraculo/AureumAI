@@ -92,7 +92,7 @@ local AureumPvpDefaultTact = {
 }
 
 function GetPVPTact(t, m)
-	if PVPmode ~= 1 or m == nil or m == 0 then
+	if PVPmode == nil or PVPmode == 0 or m == nil or m == 0 then
 		return 0
 	end
 	if m == MyID or IsFriendOrSelf(m) == 1 then
@@ -128,7 +128,7 @@ if AureumOriginalGetTact == nil and GetTact ~= nil then
 			return AureumOriginalGetTact(t, m)
 		end
 		if Players ~= nil and Players[m] == 1 then
-			if PVPmode == 1 then
+			if PVPmode ~= nil and PVPmode >= 1 then
 				return GetPVPTact(t, m)
 			else
 				return 0
@@ -347,7 +347,7 @@ function IsNotKS(myid,target)
 	if (target == MyEnemy and BypassKSProtect == 1) then
 		return 1
 	end
-	if (IsPlayer(target) == 1) or (PVPmode == 1 and Players ~= nil and Players[target] == 1) then
+	if (IsPlayer(target) == 1) or (PVPmode ~= nil and PVPmode >= 1 and Players ~= nil and Players[target] == 1) then
 		return 1
 	end
 	local targettarget = GetV(V_TARGET,target)
