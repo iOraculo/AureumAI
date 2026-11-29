@@ -1,4 +1,4 @@
-name: Verificação Lua (AureumAI)
+name: Verificação Lua e Build AureumAI.exe
 
 on:
   push:
@@ -29,3 +29,34 @@ jobs:
 
       - name: Executar suíte de testes automatizados
         run: lua5.1 tests/run_tests.lua
+
+  build-launcher-windows:
+    name: Compilar AureumAI.exe (Windows Zero-CMD)
+    runs-on: windows-latest
+
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Compilar launcher/AureumAI.cs com ícone temático
+        shell: pwsh
+        run: |
+          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (-not (Test-Path $csc)) {
+            throw "csc.exe não encontrado em $csc"
+          }
+          & $csc `
+            /nologo `
+            /target:winexe `
+            /optimize+ `
+            /platform:anycpu `
+            /win32icon:docs\assets\aureumai.ico `
+            /out:AureumAI.exe `
+            /r:System.Windows.Forms.dll `
+            /r:System.Drawing.dll `
+            /r:System.Web.Extensions.dll `
+            launcher\AureumAI.cs
+          if ($LASTEXITCODE -ne 0) {
+            throw "Falha na compilação de AureumAI.exe (exit $LASTEXITCODE)"
+          }
+          Get-Item AureumAI.exe | Select-Object Name, Length

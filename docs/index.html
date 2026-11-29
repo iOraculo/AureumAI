@@ -3,29 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AureumAI — Configurador Fácil (PT-BR)</title>
+  <title>AureumAI — Alquimia de Combate para Ragnarok Online</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0e1118;
-      --surface: #171c27;
-      --surface-2: #1f2636;
-      --surface-hover: #262f42;
-      --border: #2e374d;
-      --gold: #f5b932;
-      --gold-2: #fcd34d;
-      --gold-soft: rgba(245, 185, 50, 0.14);
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --green: #22c55e;
-      --green-soft: rgba(34, 197, 94, 0.14);
-      --blue: #38bdf8;
-      --purple: #c084fc;
-      --red: #f87171;
+      --bg: #0f0e13;
+      --bg-deep: #0a090d;
+      --surface: #17151c;
+      --surface-2: #201d27;
+      --surface-hover: #292533;
+      --border: #322d3d;
+      --border-soft: rgba(255, 255, 255, 0.07);
+      --border-gold: rgba(216, 165, 71, 0.42);
+      --gold: #d8a547;
+      --gold-2: #f0c975;
+      --gold-deep: #9c7026;
+      --gold-soft: rgba(216, 165, 71, 0.12);
+      --text: #f4efe6;
+      --text-soft: #d5cdc2;
+      --muted: #9e968b;
+      --green: #32c478;
+      --green-soft: rgba(50, 196, 120, 0.13);
+      --amber: #e6a03c;
+      --amber-soft: rgba(230, 160, 60, 0.13);
+      --bronze: #c69a5c;
+      --bronze-soft: rgba(198, 154, 92, 0.12);
+      --red: #e26363;
       --radius: 14px;
-      --sans: "Segoe UI", "Inter", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
-      --mono: "Cascadia Code", "Consolas", ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+      --radius-sm: 10px;
+      --display: "Cinzel", Georgia, "Times New Roman", serif;
+      --sans: "Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: "JetBrains Mono", "Cascadia Code", "Consolas", ui-monospace, monospace;
+      --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.34);
     }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
       font-family: var(--sans);
@@ -33,19 +49,22 @@
       -moz-osx-font-smoothing: grayscale;
       text-rendering: optimizeLegibility;
       background:
-        radial-gradient(circle at 12% 10%, rgba(245, 185, 50, 0.10) 0%, transparent 38%),
-        radial-gradient(circle at 88% 15%, rgba(56, 189, 248, 0.08) 0%, transparent 40%),
+        radial-gradient(ellipse 75% 42% at 50% -8%, rgba(216, 165, 71, 0.13) 0%, transparent 65%),
+        radial-gradient(circle at 8% 35%, rgba(156, 112, 38, 0.06) 0%, transparent 40%),
         var(--bg);
       color: var(--text);
-      line-height: 1.5;
-      padding-bottom: 110px;
+      line-height: 1.55;
+      padding-bottom: 118px;
+      min-height: 100vh;
     }
+
     p code, small code {
-      background: rgba(255, 255, 255, 0.08);
-      padding: 1px 5px;
+      background: rgba(216, 165, 71, 0.10);
+      border: 1px solid rgba(216, 165, 71, 0.22);
+      padding: 1px 6px;
       border-radius: 5px;
       font-family: var(--mono);
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       color: var(--gold-2);
     }
 
@@ -53,126 +72,419 @@
     header {
       position: sticky;
       top: 0;
-      z-index: 30;
-      background: rgba(14, 17, 24, 0.9);
-      backdrop-filter: blur(10px);
+      z-index: 35;
+      background: rgba(13, 12, 17, 0.92);
+      backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.38);
+    }
+    header::after {
+      content: "";
+      display: block;
+      height: 1px;
+      background: linear-gradient(90deg, transparent 5%, rgba(216, 165, 71, 0.45) 50%, transparent 95%);
     }
     .header-inner {
-      max-width: 1080px;
+      max-width: 1140px;
       margin: 0 auto;
-      padding: 14px 20px;
+      padding: 12px 22px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 14px;
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
     }
-    .logo {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, #fde047, #d97706);
-      color: #111318;
+    .crest-wrap {
+      width: 50px;
+      height: 50px;
+      border-radius: 13px;
+      flex-shrink: 0;
+      position: relative;
       display: grid;
       place-items: center;
-      font-size: 22px;
-      font-weight: 900;
-      box-shadow: 0 4px 18px rgba(245, 185, 50, 0.35);
+      background: var(--bg-deep);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
     }
-    .brand h1 { margin: 0; font-size: 1.2rem; }
-    .brand p { margin: 0; font-size: 0.82rem; color: var(--muted); }
-    .top-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .crest-img {
+      width: 50px;
+      height: 50px;
+      border-radius: 13px;
+      object-fit: cover;
+      display: block;
+    }
+    .crest-fallback {
+      display: none;
+      width: 50px;
+      height: 50px;
+      border-radius: 13px;
+      border: 1.5px solid var(--gold);
+      background: radial-gradient(circle at 30% 25%, #3b2d14, #141118);
+      color: var(--gold-2);
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: 1.3rem;
+      place-items: center;
+    }
+    .brand-title-row {
+      display: flex;
+      align-items: baseline;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+    .brand h1 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: 1.32rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--text);
+    }
+    .brand-version {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--gold-2);
+      background: var(--gold-soft);
+      border: 1px solid var(--border-gold);
+      padding: 1px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+    }
+    .brand p {
+      margin: 1px 0 0;
+      font-size: 0.81rem;
+      color: var(--muted);
+    }
+    .top-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .app-status-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.77rem;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .app-status-dot .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+    .app-status-dot.connected {
+      border-color: rgba(50, 196, 120, 0.42);
+      background: var(--green-soft);
+      color: #a9f0c8;
+    }
+    .app-status-dot.connected .dot { background: var(--green); }
 
     button {
       font-family: inherit;
       cursor: pointer;
-      border-radius: 10px;
+      border-radius: var(--radius-sm);
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
       padding: 9px 14px;
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       font-weight: 600;
-      transition: all 0.16s ease;
+      transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, transform 0.14s ease;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
     }
-    button:hover { border-color: var(--gold); color: var(--gold); transform: translateY(-1px); }
-    button.primary {
-      background: linear-gradient(135deg, var(--gold-2), var(--gold));
+    button:hover {
       border-color: var(--gold);
-      color: #111318;
-      font-weight: 800;
-      box-shadow: 0 4px 16px rgba(245, 185, 50, 0.28);
+      background: var(--surface-hover);
+      color: var(--gold-2);
+      transform: translateY(-1px);
     }
-    button.primary:hover { filter: brightness(1.06); color: #111318; }
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+    button.primary {
+      background: linear-gradient(180deg, #ebd08c 0%, #c99438 100%);
+      border-color: #e4bd68;
+      color: #151109;
+      font-weight: 800;
+      box-shadow: 0 4px 16px rgba(216, 165, 71, 0.24);
+    }
+    button.primary:hover {
+      filter: brightness(1.06);
+      color: #151109;
+      border-color: #f4d892;
+    }
+    button.ghost-gold {
+      background: var(--gold-soft);
+      border-color: var(--border-gold);
+      color: var(--gold-2);
+    }
+    button.ghost-gold:hover {
+      background: rgba(216, 165, 71, 0.20);
+      border-color: var(--gold-2);
+    }
     button.active-pill {
       background: var(--gold-soft);
       border-color: var(--gold);
       color: var(--gold-2);
     }
     button.danger {
-      border-color: rgba(248, 113, 113, 0.4);
-      color: #fca5a5;
+      border-color: rgba(226, 99, 99, 0.36);
+      color: #f4a4a4;
       padding: 6px 10px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
     }
-    button.danger:hover { background: rgba(248, 113, 113, 0.15); border-color: var(--red); color: #fecaca; }
+    button.danger:hover {
+      background: rgba(226, 99, 99, 0.14);
+      border-color: var(--red);
+      color: #ffd0d0;
+    }
 
     .container {
-      max-width: 1080px;
-      margin: 22px auto;
-      padding: 0 20px;
+      max-width: 1140px;
+      margin: 24px auto;
+      padding: 0 22px;
       display: flex;
       flex-direction: column;
       gap: 22px;
     }
 
-    /* STEPPER BANNER */
-    .welcome-banner {
-      background: linear-gradient(135deg, rgba(245, 185, 50, 0.12), rgba(56, 189, 248, 0.08));
-      border: 1px solid rgba(245, 185, 50, 0.35);
+    /* STUDIO CONNECTION / INSTALLER PANEL */
+    .studio-panel {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 60% 100% at 100% 0%, rgba(216, 165, 71, 0.11) 0%, transparent 65%),
+        linear-gradient(180deg, #1b1822 0%, #15131a 100%);
+      border: 1px solid var(--border-gold);
       border-radius: var(--radius);
-      padding: 18px 20px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow-card);
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
-    .welcome-banner h2 { margin: 0; font-size: 1.08rem; color: var(--gold-2); }
-    .welcome-banner p { margin: 0; font-size: 0.9rem; color: #dbeafe; }
+    .studio-panel.ready-state {
+      border-color: rgba(50, 196, 120, 0.36);
+      background:
+        radial-gradient(ellipse 55% 100% at 100% 0%, rgba(50, 196, 120, 0.08) 0%, transparent 65%),
+        linear-gradient(180deg, #171a1c 0%, #141319 100%);
+    }
+    .studio-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .studio-title-group h2 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--gold-2);
+    }
+    .studio-title-group p {
+      margin: 4px 0 0;
+      font-size: 0.87rem;
+      color: var(--text-soft);
+    }
+    .studio-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .studio-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 0.82rem;
+    }
+    .path-chip {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--gold-2);
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 8px;
+      word-break: break-all;
+    }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-soft);
+    }
+    .status-badge.ok {
+      border-color: rgba(50, 196, 120, 0.4);
+      background: var(--green-soft);
+      color: #9bf2c1;
+    }
+    .status-badge.warn {
+      border-color: rgba(230, 160, 60, 0.45);
+      background: var(--amber-soft);
+      color: #f8ce86;
+    }
+    .candidate-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.81rem;
+      color: var(--muted);
+    }
+    .candidate-btn {
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      font-family: var(--mono);
+      border-radius: 8px;
+      background: rgba(216, 165, 71, 0.08);
+      border: 1px solid rgba(216, 165, 71, 0.34);
+      color: var(--gold-2);
+    }
+
+    /* OFFLINE 3-STEP STRIP */
     .steps-row {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      gap: 12px;
     }
-    @media (max-width: 720px) { .steps-row { grid-template-columns: 1fr; } }
+    @media (max-width: 760px) { .steps-row { grid-template-columns: 1fr; } }
     .step-chip {
-      background: rgba(14, 17, 24, 0.65);
+      background: rgba(12, 11, 16, 0.65);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
+      border-radius: 11px;
+      padding: 11px 13px;
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-size: 0.86rem;
+      gap: 11px;
+      font-size: 0.85rem;
     }
     .step-num {
-      width: 26px;
-      height: 26px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
-      background: var(--gold);
-      color: #111318;
+      background: linear-gradient(180deg, var(--gold-2), var(--gold));
+      color: #151109;
+      font-family: var(--display);
       font-weight: 800;
+      font-size: 0.86rem;
       display: grid;
       place-items: center;
       flex-shrink: 0;
+    }
+
+    /* LEGACY DIRECT SAVE BAR (for PowerShell fallback) */
+    .direct-save-bar {
+      background: var(--green-soft);
+      border: 1px solid rgba(50, 196, 120, 0.4);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.85rem;
+      color: #d6f9e6;
+    }
+    .direct-save-bar.info-mode {
+      background: var(--bronze-soft);
+      border-color: var(--border-gold);
+      color: var(--text-soft);
+    }
+    .direct-save-bar code {
+      background: rgba(0, 0, 0, 0.36);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 0.79rem;
+      color: var(--gold-2);
+      word-break: break-all;
+    }
+
+    /* PROFILES BAR */
+    .profiles-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+    }
+    .profiles-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .profile-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 0.8rem;
+      transition: border-color 0.14s ease, background 0.14s ease;
+    }
+    .profile-pill.active {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+    .profile-pill.active button:first-child {
+      color: var(--gold-2);
+      font-weight: 700;
+    }
+    .profile-pill button {
+      padding: 2px 6px;
+      font-size: 0.74rem;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+    }
+    .profile-pill button:hover { transform: none; color: var(--gold-2); }
+    .profiles-sync-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+    .profiles-sync-badge.disk {
+      border-color: rgba(50, 196, 120, 0.42);
+      background: var(--green-soft);
+      color: #9bf2c1;
     }
 
     /* SECTION CARDS */
@@ -180,10 +492,11 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 20px;
+      padding: 22px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 18px;
+      box-shadow: var(--shadow-card);
     }
     .step-header {
       display: flex;
@@ -192,18 +505,43 @@
       align-items: center;
       gap: 10px;
       border-bottom: 1px solid var(--border);
-      padding-bottom: 12px;
+      padding-bottom: 14px;
+    }
+    .step-header-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .step-roman {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border-gold);
+      background: var(--gold-soft);
+      color: var(--gold-2);
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 0.92rem;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
     }
     .step-header h2 {
       margin: 0;
+      font-family: var(--display);
       font-size: 1.12rem;
-      display: flex;
-      align-items: center;
-      gap: 10px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--text);
     }
-    .step-header small { color: var(--muted); font-size: 0.85rem; display: block; margin-top: 2px; }
+    .step-header small {
+      color: var(--muted);
+      font-size: 0.84rem;
+      display: block;
+      margin-top: 2px;
+    }
 
-    /* ERA TABS (Transclasse vs Mercenários vs Homunculo S) */
+    /* ERA TABS */
     .era-tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -212,104 +550,218 @@
     @media (max-width: 820px) { .era-tabs { grid-template-columns: 1fr; } }
     .era-tab {
       text-align: left;
-      padding: 14px 16px;
+      padding: 13px 16px;
       border-radius: 12px;
       background: var(--surface-2);
-      border: 2px solid var(--border);
+      border: 1.5px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       width: 100%;
     }
-    .era-tab strong { display: block; font-size: 0.98rem; color: var(--text); }
-    .era-tab span { display: block; font-size: 0.8rem; color: var(--muted); font-weight: 400; margin-top: 2px; }
+    .era-tab strong { display: block; font-size: 0.94rem; color: var(--text); font-weight: 700; }
+    .era-tab span { display: block; font-size: 0.78rem; color: var(--muted); font-weight: 400; margin-top: 2px; }
     .era-tab.active {
       border-color: var(--gold);
-      background: var(--gold-soft);
+      background: linear-gradient(180deg, rgba(216, 165, 71, 0.16), rgba(216, 165, 71, 0.06));
     }
     .era-tab.active strong { color: var(--gold-2); }
     .tag {
-      font-size: 0.72rem;
-      padding: 3px 8px;
+      font-family: var(--mono);
+      font-size: 0.71rem;
+      padding: 3px 9px;
       border-radius: 999px;
-      font-weight: 700;
+      font-weight: 600;
       white-space: nowrap;
     }
-    .tag-active { background: var(--green-soft); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
-    .tag-future { background: rgba(192, 132, 252, 0.14); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.35); }
+    .tag-active { background: var(--green-soft); color: #9bf2c1; border: 1px solid rgba(50, 196, 120, 0.35); }
+    .tag-future { background: var(--bronze-soft); color: #e7c894; border: 1px solid rgba(198, 154, 92, 0.38); }
 
-    /* HOMUNCULUS CARDS */
+    /* COMPANION PORTRAIT SHOWCASE CARDS */
     .homun-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
     }
+    .homun-grid.grid-five {
+      grid-template-columns: repeat(5, 1fr);
+    }
+    @media (max-width: 1020px) {
+      .homun-grid, .homun-grid.grid-five { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .homun-grid, .homun-grid.grid-five { grid-template-columns: 1fr; }
+    }
+
     .homun-card {
       background: var(--surface-2);
-      border: 2px solid var(--border);
+      border: 1.5px solid var(--border);
       border-radius: 14px;
-      padding: 16px;
+      overflow: hidden;
       cursor: pointer;
-      transition: all 0.18s ease;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
       display: flex;
       flex-direction: column;
-      gap: 8px;
       position: relative;
     }
     .homun-card:hover {
-      border-color: rgba(245, 185, 50, 0.6);
-      background: var(--surface-hover);
-      transform: translateY(-2px);
+      border-color: rgba(216, 165, 71, 0.65);
+      transform: translateY(-3px);
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.42);
     }
     .homun-card.selected {
       border-color: var(--gold);
-      background: linear-gradient(180deg, rgba(245, 185, 50, 0.16), rgba(245, 185, 50, 0.04));
-      box-shadow: 0 0 0 1px rgba(245, 185, 50, 0.25), 0 8px 22px rgba(0,0,0,0.3);
+      background: linear-gradient(180deg, #25202c 0%, #1d1a23 100%);
+      box-shadow: 0 0 0 1px rgba(216, 165, 71, 0.45), 0 16px 32px rgba(0, 0, 0, 0.5);
     }
-    .homun-card.selected::after {
-      content: "✓ Escolhido";
+    .homun-card.selected::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--gold-deep), var(--gold-2), var(--gold-deep));
+      z-index: 4;
+    }
+    .homun-selected-pill {
       position: absolute;
       top: 10px;
       right: 10px;
-      background: var(--gold);
-      color: #111318;
-      font-size: 0.7rem;
+      z-index: 4;
+      background: linear-gradient(180deg, var(--gold-2), var(--gold));
+      color: #161108;
+      font-size: 0.69rem;
       font-weight: 800;
-      padding: 3px 8px;
+      letter-spacing: 0.02em;
+      padding: 3px 9px;
       border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.48);
+      opacity: 0;
+      transform: translateY(-3px);
+      transition: opacity 0.16s ease, transform 0.16s ease;
     }
-    .homun-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
-      display: grid;
-      place-items: center;
-      font-size: 26px;
-      background: rgba(255,255,255,0.06);
-    }
-    .homun-card h3 { margin: 0; font-size: 1.05rem; }
-    .homun-role {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--gold-2);
-    }
-    .homun-card p {
-      margin: 0;
-      font-size: 0.82rem;
-      color: var(--muted);
-      line-height: 1.4;
-    }
-    .future-notice {
-      background: rgba(192, 132, 252, 0.10);
-      border: 1px dashed rgba(192, 132, 252, 0.45);
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 0.84rem;
-      color: #e9d5ff;
+    .homun-card.selected .homun-selected-pill {
+      opacity: 1;
+      transform: translateY(0);
     }
 
-    /* KS RADIO CARDS */
+    .homun-art {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3.4;
+      background: var(--bg-deep);
+      overflow: hidden;
+    }
+    .homun-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      display: block;
+      transition: transform 0.35s ease, filter 0.25s ease;
+      filter: brightness(0.95) contrast(1.03);
+    }
+    .homun-card:hover .homun-art img,
+    .homun-card.selected .homun-art img {
+      transform: scale(1.05);
+      filter: brightness(1.03) contrast(1.04);
+    }
+    .homun-art::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(15, 14, 19, 0.06) 35%, rgba(23, 21, 28, 0.72) 78%, var(--surface-2) 100%);
+      pointer-events: none;
+    }
+    .homun-card.selected .homun-art::after {
+      background: linear-gradient(180deg, rgba(15, 14, 19, 0.02) 35%, rgba(30, 26, 36, 0.70) 78%, #241f2b 100%);
+    }
+    .homun-art-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      place-items: center;
+      font-size: 2.6rem;
+      background: radial-gradient(circle at 50% 40%, #2a2433, #110f16);
+    }
+    .homun-name-overlay {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 8px;
+      z-index: 3;
+    }
+    .homun-name-overlay h3 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--text);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+    }
+    .homun-card.selected .homun-name-overlay h3 { color: var(--gold-2); }
+
+    .homun-body {
+      padding: 8px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .homun-role {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: 0.01em;
+    }
+    .homun-body p {
+      margin: 0;
+      font-size: 0.79rem;
+      color: var(--muted);
+      line-height: 1.46;
+      flex: 1;
+    }
+    .homun-traits {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .trait-chip {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-soft);
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .homun-card.selected .trait-chip {
+      background: rgba(216, 165, 71, 0.12);
+      border-color: rgba(216, 165, 71, 0.30);
+      color: var(--gold-2);
+    }
+
+    .future-notice {
+      background: var(--bronze-soft);
+      border: 1px solid rgba(198, 154, 92, 0.35);
+      border-radius: 11px;
+      padding: 11px 14px;
+      font-size: 0.84rem;
+      color: #ecd7b2;
+    }
+
+    /* CHOICE CARDS */
+    .sub-heading {
+      display: block;
+      margin-bottom: 9px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+    }
     .choice-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -318,26 +770,37 @@
     @media (max-width: 720px) { .choice-grid { grid-template-columns: 1fr; } }
     .choice-card {
       background: var(--surface-2);
-      border: 2px solid var(--border);
+      border: 1.5px solid var(--border);
       border-radius: 12px;
-      padding: 14px;
+      padding: 14px 15px;
       cursor: pointer;
-      transition: all 0.16s ease;
+      transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease;
     }
-    .choice-card:hover { border-color: rgba(245, 185, 50, 0.55); }
+    .choice-card:hover {
+      border-color: rgba(216, 165, 71, 0.55);
+      background: var(--surface-hover);
+    }
     .choice-card.selected {
       border-color: var(--gold);
-      background: var(--gold-soft);
+      background: linear-gradient(180deg, rgba(216, 165, 71, 0.14), rgba(216, 165, 71, 0.05));
     }
-    .choice-card > strong { display: block; font-size: 0.93rem; font-weight: 700; line-height: 1.35; margin-bottom: 6px; color: var(--text); }
-    .choice-card p { margin: 0; font-size: 0.82rem; line-height: 1.5; color: var(--muted); }
+    .choice-card > strong {
+      display: block;
+      font-size: 0.91rem;
+      font-weight: 700;
+      line-height: 1.35;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+    .choice-card.selected > strong { color: var(--gold-2); }
+    .choice-card p { margin: 0; font-size: 0.81rem; line-height: 1.5; color: var(--muted); }
     .choice-card p strong { display: inline; font-size: inherit; font-weight: 600; color: var(--text); }
 
     /* TOGGLE CARDS */
     .toggle-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 11px;
     }
     .toggle-card {
       background: var(--surface-2);
@@ -348,12 +811,22 @@
       justify-content: space-between;
       align-items: flex-start;
       gap: 12px;
+      transition: border-color 0.15s ease;
     }
+    .toggle-card:hover { border-color: rgba(216, 165, 71, 0.34); }
     .toggle-card > div { flex: 1; min-width: 0; }
-    .toggle-card > div > strong { display: block; font-size: 0.92rem; font-weight: 700; line-height: 1.35; margin-bottom: 5px; color: var(--text); }
-    .toggle-card p { margin: 0; font-size: 0.82rem; line-height: 1.5; color: var(--muted); }
+    .toggle-card > div > strong {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 700;
+      line-height: 1.35;
+      margin-bottom: 5px;
+      color: var(--text);
+    }
+    .toggle-card p { margin: 0; font-size: 0.81rem; line-height: 1.5; color: var(--muted); }
     .toggle-card p strong { display: inline; font-size: inherit; font-weight: 600; color: var(--text); }
     .toggle-card p em { color: var(--gold-2); font-style: normal; font-weight: 500; }
+
     .switch {
       position: relative;
       display: inline-block;
@@ -366,7 +839,7 @@
     .slider {
       position: absolute;
       inset: 0;
-      background: #374151;
+      background: #363242;
       border-radius: 999px;
       transition: 0.2s;
       cursor: pointer;
@@ -378,12 +851,12 @@
       height: 20px;
       left: 3px;
       top: 3px;
-      background: #fff;
+      background: #f4efe6;
       border-radius: 50%;
       transition: 0.2s;
     }
-    .switch input:checked + .slider { background: var(--green); }
-    .switch input:checked + .slider:before { transform: translateX(20px); }
+    .switch input:checked + .slider { background: var(--gold); }
+    .switch input:checked + .slider:before { transform: translateX(20px); background: #141008; }
 
     /* INPUT CONTROLS */
     .control-box {
@@ -396,7 +869,7 @@
       gap: 6px;
     }
     .control-box label {
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 700;
       line-height: 1.35;
       color: var(--text);
@@ -405,25 +878,26 @@
       align-items: center;
       gap: 8px;
     }
-    .control-box p { margin: 0; font-size: 0.82rem; line-height: 1.5; color: var(--muted); }
+    .control-box p { margin: 0; font-size: 0.81rem; line-height: 1.5; color: var(--muted); }
     input[type="number"], input[type="text"], select {
       width: 100%;
       padding: 9px 11px;
-      border-radius: 8px;
+      border-radius: 9px;
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: var(--bg-deep);
       color: var(--text);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-family: inherit;
     }
     input[type="range"] { width: 100%; accent-color: var(--gold); }
     input:focus, select:focus { outline: none; border-color: var(--gold); }
     .val-pill {
       background: var(--gold-soft);
+      border: 1px solid var(--border-gold);
       color: var(--gold-2);
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 999px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 700;
       flex-shrink: 0;
     }
@@ -431,70 +905,43 @@
     /* PACKS */
     .pack-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
+      gap: 11px;
     }
     .pack-card {
       background: var(--surface-2);
-      border: 2px solid var(--border);
+      border: 1.5px solid var(--border);
       border-radius: 12px;
       padding: 14px 15px;
       display: flex;
       align-items: flex-start;
       gap: 11px;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
+    .pack-card:hover { border-color: rgba(216, 165, 71, 0.5); }
     .pack-card.checked {
       border-color: var(--gold);
-      background: var(--gold-soft);
+      background: linear-gradient(180deg, rgba(216, 165, 71, 0.13), rgba(216, 165, 71, 0.04));
     }
     .pack-card > div { flex: 1; min-width: 0; }
     .pack-card input { margin-top: 2px; width: 18px; height: 18px; accent-color: var(--gold); flex-shrink: 0; }
-    .pack-card > div > strong { display: block; font-size: 0.92rem; font-weight: 700; line-height: 1.35; margin-bottom: 5px; color: var(--text); }
-    .pack-card small { display: block; color: var(--muted); font-size: 0.82rem; line-height: 1.5; }
+    .pack-card > div > strong { display: block; font-size: 0.9rem; font-weight: 700; line-height: 1.35; margin-bottom: 5px; color: var(--text); }
+    .pack-card.checked > div > strong { color: var(--gold-2); }
+    .pack-card small { display: block; color: var(--muted); font-size: 0.81rem; line-height: 1.5; }
     .pack-card small strong { display: inline; font-size: inherit; font-weight: 600; color: var(--text); }
     .pack-card small em { color: var(--gold-2); font-style: normal; font-weight: 500; }
-
-    /* DIRECT SAVE BAR */
-    .direct-save-bar {
-      background: rgba(34, 197, 94, 0.10);
-      border: 1px solid rgba(34, 197, 94, 0.42);
-      border-radius: var(--radius);
-      padding: 12px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 0.85rem;
-      color: #dcfce7;
-    }
-    .direct-save-bar.info-mode {
-      background: rgba(56, 189, 248, 0.10);
-      border-color: rgba(56, 189, 248, 0.38);
-      color: #e0f2fe;
-    }
-    .direct-save-bar code {
-      background: rgba(0, 0, 0, 0.35);
-      padding: 2px 7px;
-      border-radius: 6px;
-      font-family: var(--mono);
-      font-size: 0.8rem;
-      color: var(--gold-2);
-      word-break: break-all;
-    }
 
     /* CUSTOM MOB FORM & SEARCH */
     .mob-form {
       display: grid;
-      grid-template-columns: 140px 1fr 265px auto;
+      grid-template-columns: 140px 1fr 270px auto;
       gap: 8px;
     }
     #mobId { -moz-appearance: textfield; appearance: textfield; }
     #mobId::-webkit-outer-spin-button,
     #mobId::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-    @media (max-width: 720px) { .mob-form { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 740px) { .mob-form { grid-template-columns: 1fr 1fr; } }
     .search-results {
       display: flex;
       flex-wrap: wrap;
@@ -509,65 +956,20 @@
       font-size: 0.78rem;
       cursor: pointer;
       color: var(--text);
-      transition: all 0.14s ease;
+      transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
     }
     .mob-chip:hover { border-color: var(--gold); color: var(--gold-2); background: var(--gold-soft); }
-    .profiles-bar {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .profiles-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .profile-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 5px 10px;
-      font-size: 0.8rem;
-      transition: border-color 0.14s ease, background 0.14s ease;
-    }
-    .profile-pill.active {
-      border-color: var(--gold);
-      background: var(--gold-soft);
-      box-shadow: 0 0 0 1px rgba(245, 185, 50, 0.25);
-    }
-    .profile-pill.active button:first-child {
-      color: var(--gold-2);
-      font-weight: 700;
-    }
-    .profile-pill button { padding: 2px 6px; font-size: 0.72rem; border-radius: 999px; }
-    .profiles-sync-badge {
-      font-size: 0.72rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--muted);
-    }
-    .profiles-sync-badge.disk {
-      border-color: rgba(46, 204, 113, 0.45);
-      background: rgba(46, 204, 113, 0.12);
-      color: #6ee7a0;
-    }
+
     table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
-    th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; }
 
     /* ADVANCED & CODE DRAWER */
     .hidden { display: none !important; }
     .code-panel {
-      background: #090c12;
+      background: var(--bg-deep);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: var(--radius);
       overflow: hidden;
     }
     .code-head {
@@ -582,72 +984,92 @@
     }
     pre {
       margin: 0;
-      padding: 14px;
+      padding: 15px;
       max-height: 360px;
       overflow: auto;
       font-family: var(--mono);
       font-size: 0.78rem;
-      color: #dbeafe;
+      color: #e7decb;
       white-space: pre;
     }
 
-    /* STICKY BOTTOM DOWNLOAD BAR */
+    /* STICKY BOTTOM BAR */
     .bottom-bar {
       position: fixed;
       left: 0;
       right: 0;
       bottom: 0;
       z-index: 40;
-      background: rgba(18, 22, 32, 0.96);
-      backdrop-filter: blur(12px);
-      border-top: 2px solid rgba(245, 185, 50, 0.45);
-      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45);
+      background: rgba(15, 14, 19, 0.96);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border-gold);
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.52);
     }
     .bottom-inner {
-      max-width: 1080px;
+      max-width: 1140px;
       margin: 0 auto;
-      padding: 12px 20px;
+      padding: 12px 22px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
     }
-    .summary-text strong { color: var(--gold-2); font-size: 0.95rem; display: block; }
-    .summary-text span { color: var(--muted); font-size: 0.8rem; }
-    .bottom-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .summary-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .summary-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center 20%;
+      border: 2px solid var(--gold);
+      background: var(--bg-deep);
+      flex-shrink: 0;
+    }
+    .summary-text strong {
+      color: var(--gold-2);
+      font-size: 0.93rem;
+      display: block;
+    }
+    .summary-text span { color: var(--muted); font-size: 0.79rem; }
+    .bottom-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
     .toast {
       position: fixed;
-      right: 20px;
-      bottom: 92px;
-      background: #14532d;
-      color: #dcfce7;
-      border: 1px solid var(--green);
+      right: 22px;
+      bottom: 94px;
+      background: #1a2c22;
+      color: #d9fae6;
+      border: 1px solid rgba(50, 196, 120, 0.55);
       padding: 10px 16px;
       border-radius: 10px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 700;
       opacity: 0;
       pointer-events: none;
       transform: translateY(10px);
       transition: all 0.2s ease;
       z-index: 60;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
     }
     .toast.show { opacity: 1; transform: translateY(0); }
 
     .howto-box {
-      background: rgba(34, 197, 94, 0.08);
-      border: 1px solid rgba(34, 197, 94, 0.35);
+      background: rgba(50, 196, 120, 0.08);
+      border: 1px solid rgba(50, 196, 120, 0.30);
       border-radius: 12px;
       padding: 14px 16px;
-      font-size: 0.86rem;
-      color: #dcfce7;
+      font-size: 0.85rem;
+      color: #d7f7e4;
     }
     .howto-box ol { margin: 8px 0 0 18px; padding: 0; }
     .howto-box li { margin-bottom: 4px; }
     .howto-box code {
-      background: rgba(0,0,0,0.35);
+      background: rgba(0, 0, 0, 0.36);
       padding: 2px 6px;
       border-radius: 5px;
       font-family: var(--mono);
@@ -659,33 +1081,67 @@
   <header>
     <div class="header-inner">
       <div class="brand">
-        <div class="logo">✨</div>
+        <div class="crest-wrap">
+          <img src="assets/emblem.webp" alt="Emblema AureumAI" class="crest-img" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';" />
+          <div class="crest-fallback">A</div>
+        </div>
         <div>
-          <h1>AureumAI — Configurador Fácil</h1>
-          <p>Personalize seu Homúnculo ou Mercenário clicando — sem precisar entender código!</p>
+          <div class="brand-title-row">
+            <h1>AUREUMAI</h1>
+            <span class="brand-version">v3.0</span>
+          </div>
+          <p>Alquimia de Combate para Homúnculos &amp; Mercenários — AureumRO</p>
         </div>
       </div>
       <div class="top-tools">
+        <span id="headerAppStatus" class="app-status-dot hidden"><span class="dot"></span><span id="headerAppStatusText">Aguardando pasta</span></span>
         <input type="file" id="importFile" accept=".lua" style="display:none" />
-        <button type="button" id="importBtn">📂 Abrir H_Config / M_Config</button>
-        <button type="button" id="toggleAdvancedBtn">⚙️ Modo Avançado: Desligado</button>
+        <button type="button" id="importBtn">📂 Abrir .lua</button>
+        <button type="button" id="toggleAdvancedBtn">⚙️ Modo Avançado: Off</button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- BANNER DE BOAS-VINDAS -->
-    <section class="welcome-banner">
-      <h2>👋 Como funciona em 3 passos simples</h2>
-      <p>Escolha seu Homúnculo ou Mercenário abaixo, ligue ou desligue o que preferir e clique no botão dourado lá embaixo para baixar os arquivos prontos.</p>
+    <!-- PAINEL DE CONEXÃO E INSTALAÇÃO (INTEGRADO NO APP NATIVO AUREUMAI.EXE) -->
+    <section id="nativeStudioPanel" class="studio-panel hidden">
+      <div class="studio-head">
+        <div class="studio-title-group">
+          <h2 id="studioTitle">Conecte a pasta do seu AureumRO</h2>
+          <p id="studioDesc">Selecione a pasta do jogo uma única vez para instalar o motor AureumAI, fazer backup automático e salvar suas configurações em 1 clique.</p>
+        </div>
+        <div class="studio-actions">
+          <button type="button" class="primary" id="browseRoBtn">📂 Selecionar Pasta do Jogo</button>
+          <button type="button" class="ghost-gold hidden" id="installEngineBtn">⚡ Instalar / Atualizar Motor</button>
+          <button type="button" class="hidden" id="openFolderBtn" title="Abrir pasta AI\USER_AI no Windows Explorer">📁 Abrir Pasta</button>
+          <button type="button" id="createShortcutBtn" title="Criar atalho AureumAI com ícone dourado na Área de Trabalho">📌 Atalho Desktop</button>
+        </div>
+      </div>
+      <div id="studioMetaRow" class="studio-meta-row hidden">
+        <span id="studioPathChip" class="path-chip"></span>
+        <span id="studioEngineBadge" class="status-badge"></span>
+        <span id="studioAzzyBadge" class="status-badge"></span>
+      </div>
+      <div id="studioCandidatesRow" class="candidate-row hidden"></div>
+      <div id="studioFeedback" class="hidden" style="font-size:0.83rem;color:#c9f5dc;"></div>
+    </section>
+
+    <!-- BANNER DE BOAS-VINDAS (MODO WEB / OFFLINE SEM AUREUMAI.EXE) -->
+    <section id="offlineWelcomeBanner" class="studio-panel">
+      <div class="studio-head">
+        <div class="studio-title-group">
+          <h2>Configure seu companheiro em 3 passos</h2>
+          <p>Escolha seu Homúnculo ou Mercenário abaixo, personalize as regras de combate e salve os arquivos prontos na pasta <code>AI\USER_AI</code> do seu Ragnarok Online.</p>
+        </div>
+      </div>
       <div class="steps-row">
-        <div class="step-chip"><div class="step-num">1</div><div><strong>Escolha o companheiro</strong><br><span style="color:var(--muted);font-size:0.78rem;">Homúnculo, Mercenário ou Homúnculo S</span></div></div>
-        <div class="step-chip"><div class="step-num">2</div><div><strong>Ajuste KS e habilidades</strong><br><span style="color:var(--muted);font-size:0.78rem;">Só aparece o que ele realmente usa</span></div></div>
-        <div class="step-chip"><div class="step-num">3</div><div><strong>Baixe e salve em AI\USER_AI</strong><br><span style="color:var(--muted);font-size:0.78rem;">Use /hoai ou /merai no jogo</span></div></div>
+        <div class="step-chip"><div class="step-num">I</div><div><strong>Escolha o companheiro</strong><br><span style="color:var(--muted);font-size:0.78rem;">Homúnculo, Mercenário ou Homúnculo S</span></div></div>
+        <div class="step-chip"><div class="step-num">II</div><div><strong>Personalize combate e placas</strong><br><span style="color:var(--muted);font-size:0.78rem;">KS, PvP Facções, MVP e habilidades exclusivas</span></div></div>
+        <div class="step-chip"><div class="step-num">III</div><div><strong>Salve em AI\USER_AI</strong><br><span style="color:var(--muted);font-size:0.78rem;">No jogo, digite <code>/hoai</code> ou <code>/merai</code></span></div></div>
       </div>
     </section>
 
-    <!-- BARRA DE SALVAMENTO DIRETO NA PASTA DA INSTALAÇÃO -->
+    <!-- BARRA DE SALVAMENTO DIRETO LEGADA (PowerShell fallback) -->
     <section id="directSaveBar" class="direct-save-bar hidden">
       <div id="directSaveText"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -696,52 +1152,55 @@
     <!-- BARRA DE PERFIS SALVOS (DISCO + NAVEGADOR) -->
     <section class="profiles-bar">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;">
-        <strong style="font-size:0.86rem;color:var(--gold-2);">💾 Meus Perfis Salvos:</strong>
-        <span id="profilesSyncBadge" class="profiles-sync-badge" title="Quando aberto pelo Abrir_Configurador.bat, os perfis são gravados direto em AI\USER_AI\AureumAI_Profiles.json">Navegador</span>
+        <strong style="font-size:0.86rem;color:var(--gold-2);">💾 Perfis Salvos:</strong>
+        <span id="profilesSyncBadge" class="profiles-sync-badge" title="Os perfis são gravados direto em AI\USER_AI\AureumAI_Profiles.json">Navegador</span>
         <div id="savedProfilesList" class="profiles-chips">
           <span style="font-size:0.8rem;color:var(--muted);">Nenhum perfil salvo ainda.</span>
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <input type="text" id="profileNameInput" placeholder="Nome (ex: Vanil UP Seguro)" style="width:185px;padding:7px 10px;font-size:0.82rem;" />
+        <input type="text" id="profileNameInput" placeholder="Nome (ex: Vanil Placas)" style="width:180px;padding:7px 10px;font-size:0.82rem;" />
         <button type="button" id="saveProfileBtn">💾 Salvar Perfil</button>
         <button type="button" id="exportProfilesBtn" title="Exportar todos os perfis salvos para AureumAI_Profiles.json">📤 Exportar</button>
-        <button type="button" id="importProfilesBtn" title="Importar perfis de um arquivo AureumAI_Profiles.json (útil para migrar perfis do AureumAIConfig.html)">📥 Importar</button>
+        <button type="button" id="importProfilesBtn" title="Importar perfis de um arquivo AureumAI_Profiles.json">📥 Importar</button>
         <input type="file" id="importProfilesFile" accept=".json,application/json" class="hidden" />
-        <button type="button" id="resetDefaultBtn" title="Voltar para as configurações padrão do companheiro atual">↺ Restaurar Padrão</button>
+        <button type="button" id="resetDefaultBtn" title="Voltar para as configurações padrão do companheiro atual">↺ Padrão</button>
       </div>
     </section>
 
     <!-- PASSO 1: ESCOLHER HOMUNCULO OU MERCENARIO -->
     <section class="step-card">
       <div class="step-header">
-        <div>
-          <h2>1️⃣ Qual companheiro você quer configurar?</h2>
-          <small>Homúnculos Transclasse e Mercenários (Assistentes) ficam em destaque; Homúnculos S ficam separados para o futuro.</small>
+        <div class="step-header-title">
+          <div class="step-roman">I</div>
+          <div>
+            <h2>Escolha seu Companheiro</h2>
+            <small>Selecione o Homúnculo ou Mercenário para carregar habilidades, buffs e táticas sob medida para o AureumRO.</small>
+          </div>
         </div>
       </div>
 
       <div class="era-tabs">
         <button type="button" class="era-tab active" id="eraClassicBtn">
           <div>
-            <strong>🌟 Homúnculos Transclasse</strong>
-            <span>Lif, Amistr, Filir e Vanilmirth</span>
+            <strong>Homúnculos Transclasse</strong>
+            <span>Filir, Vanilmirth, Amistr e Lif</span>
           </div>
           <span class="tag tag-active">/hoai</span>
         </button>
         <button type="button" class="era-tab" id="eraMercBtn">
           <div>
-            <strong>⚔️ Mercenários / Assistentes</strong>
+            <strong>Mercenários / Assistentes</strong>
             <span>Arqueiro, Espadachim, Lanceiro e Suporte</span>
           </div>
           <span class="tag tag-active">/merai</span>
         </button>
         <button type="button" class="era-tab" id="eraSBtn">
           <div>
-            <strong>🔥 Homúnculos S (3ª Classe)</strong>
+            <strong>Homúnculos S (3ª Classe)</strong>
             <span>Dieter, Sera, Eira, Bayeri e Eleanor</span>
           </div>
-          <span class="tag tag-future">Futuro</span>
+          <span class="tag tag-future">Expansão</span>
         </button>
       </div>
 
@@ -750,7 +1209,7 @@
 
       <!-- LISTA MERCENÁRIOS / ASSISTENTES -->
       <div id="panel-merc" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
-        <div class="howto-box" style="background:rgba(56,189,248,0.10);border-color:rgba(56,189,248,0.38);color:#e0f2fe;">
+        <div class="future-notice">
           ⚔️ <strong>Modo Mercenário / Assistente:</strong> os arquivos gerados aqui são <code>M_Config.lua</code> e <code>M_Tactics.lua</code>. No jogo, ative com <code>/merai</code> (atalho de descanso: <code>Ctrl+T</code>).
         </div>
         <div id="grid-merc" class="homun-grid"></div>
@@ -759,23 +1218,26 @@
       <!-- LISTA HOMUNCULOS S (SEPARADA) -->
       <div id="panel-homuns" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
         <div class="future-notice">
-          🔮 <strong>Área de Expansão Futura:</strong> use estes perfis apenas quando o servidor liberar a evolução para <strong>Homúnculos S</strong>. Se o seu servidor ainda é Transclasse, use as abas <strong>🌟 Homúnculos Transclasse</strong> ou <strong>⚔️ Mercenários / Assistentes</strong>.
+          📜 <strong>Área de Expansão (3ª Classe):</strong> use estes perfis apenas quando o servidor liberar a evolução para <strong>Homúnculos S</strong>. No servidor Transclasse, utilize as abas <strong>Homúnculos Transclasse</strong> ou <strong>Mercenários / Assistentes</strong>.
         </div>
-        <div id="grid-homuns" class="homun-grid"></div>
+        <div id="grid-homuns" class="homun-grid grid-five"></div>
       </div>
     </section>
 
     <!-- PASSO 2: ESTILO DE JOGO E KS -->
     <section class="step-card">
       <div class="step-header">
-        <div>
-          <h2>2️⃣ Como você quer que ele se comporte?</h2>
-          <small>Escolha a regra de KS do servidor e ligue ou desligue o que fizer sentido para o seu estilo.</small>
+        <div class="step-header-title">
+          <div class="step-roman">II</div>
+          <div>
+            <h2>Comportamento, Combate &amp; Habilidades</h2>
+            <small>Defina a regra de KS, postura contra MVPs, modo de Facções/PvP e as habilidades exclusivas do seu companheiro.</small>
+          </div>
         </div>
       </div>
 
       <div>
-        <strong style="display:block;margin-bottom:8px;font-size:0.94rem;">🎯 Regra de KS (atacar monstros perto de outros jogadores)</strong>
+        <strong class="sub-heading">🎯 Regra de KS (atacar monstros perto de outros jogadores)</strong>
         <div class="choice-grid" id="ksChoices">
           <div class="choice-card" data-ks="2">
             <strong>🚀 Liberado Total (Private)</strong>
@@ -793,7 +1255,7 @@
       </div>
 
       <div>
-        <strong style="display:block;margin-bottom:8px;font-size:0.94rem;">👑 O que fazer ao encontrar um MVP? (Proteção pós-teleporte)</strong>
+        <strong class="sub-heading">👑 O que fazer ao encontrar um MVP? (Proteção pós-teleporte)</strong>
         <div class="choice-grid" id="mvpAvoidChoices">
           <div class="choice-card" data-avoidmvp="0">
             <strong>⚔️ Atacar normalmente</strong>
@@ -811,7 +1273,7 @@
       </div>
 
       <div>
-        <strong style="display:block;margin-bottom:8px;font-size:0.94rem;">📏 Raio de Caça (até onde ele pode se afastar de você)</strong>
+        <strong class="sub-heading">📏 Raio de Caça (até onde ele pode se afastar de você)</strong>
         <div class="choice-grid" id="radiusChoices">
           <div class="choice-card" data-radius="short">
             <strong>📍 Curto (6 células)</strong>
@@ -829,7 +1291,7 @@
       </div>
 
       <div>
-        <strong style="display:block;margin-bottom:8px;font-size:0.94rem;">🏴 Combate contra Players — Bandeira de Facções / <code>@pk</code></strong>
+        <strong class="sub-heading">🏴 Combate contra Players — Bandeira de Facções / <code>@pk</code></strong>
         <div class="choice-grid" id="pvpChoices">
           <div class="choice-card" data-pvp="0">
             <strong>🕊️ Desligado (Só Monstros)</strong>
@@ -847,7 +1309,7 @@
       </div>
 
       <div>
-        <strong style="display:block;margin-bottom:8px;font-size:0.94rem;">🎮 Comportamento Geral e Sobrevivência</strong>
+        <strong class="sub-heading">🎮 Comportamento Geral e Sobrevivência</strong>
         <div class="toggle-grid">
           <div class="toggle-card">
             <div>
@@ -931,7 +1393,7 @@
 
       <!-- HABILIDADES ESPECÍFICAS DO HOMÚNCULO ESCOLHIDO -->
       <div>
-        <strong id="petSkillsTitle" style="display:block;margin-bottom:8px;font-size:0.94rem;">✨ Habilidades do seu Homúnculo</strong>
+        <strong id="petSkillsTitle" class="sub-heading">✨ Habilidades exclusivas do seu Homúnculo</strong>
         <div id="petSkillsContainer" class="toggle-grid"></div>
       </div>
     </section>
@@ -939,9 +1401,12 @@
     <!-- PASSO 3: MONSTROS E MVPS -->
     <section class="step-card">
       <div class="step-header">
-        <div>
-          <h2>3️⃣ Regras especiais para mapas, placas e MVPs</h2>
-          <small>Seu companheiro <strong>já ataca qualquer monstro do jogo automaticamente</strong>. Os pacotes abaixo apenas ensinam quem <strong>ignorar</strong>, quem <strong>focar primeiro</strong> e quais chefes <strong>reconhecer como MVP</strong>.</small>
+        <div class="step-header-title">
+          <div class="step-roman">III</div>
+          <div>
+            <h2>Placas do Éden, Mapas de Farm &amp; MVPs</h2>
+            <small>Seu companheiro <strong>já ataca qualquer monstro automaticamente</strong>. Os pacotes abaixo definem quem <strong>ignorar</strong>, quem <strong>focar primeiro</strong> e quais chefes <strong>reconhecer como MVP</strong>.</small>
+          </div>
         </div>
       </div>
 
@@ -991,7 +1456,7 @@
       </div>
 
       <div>
-        <strong style="display:block;margin-bottom:8px;font-size:0.9rem;">🔎 Adicionar um monstro ou MVP específico (busque pelo nome — não precisa saber o ID!)</strong>
+        <strong class="sub-heading">🔎 Adicionar um monstro ou MVP específico (busque pelo nome — não precisa saber o ID!)</strong>
         <input type="text" id="mobSearchInput" placeholder="Digite o nome ou ID (ex: Anubis, Scaraba, Titã de Gelo, Raydric, Bafomé, Kasa — até El Dicastes 13.3)..." style="margin-bottom:6px;" />
         <div id="mobSearchResults" class="search-results"></div>
         <div class="mob-form" style="margin-top:8px;">
@@ -1013,11 +1478,11 @@
         </div>
       </div>
 
-      <div class="howto-box">
-        <strong>📌 Depois de baixar os 2 arquivos, faça só isso:</strong>
-        <ol>
-          <li>Pegue os arquivos <code id="howtoCfgFile">H_Config.lua</code> e <code id="howtoTacFile">H_Tactics.lua</code> baixados na sua pasta <strong>Downloads</strong>.</li>
-          <li>Cole dentro da pasta <code>AI\USER_AI</code> do seu Ragnarok Online (clique em <strong>Substituir</strong>).</li>
+      <div id="howtoBox" class="howto-box">
+        <strong id="howtoBoxTitle">📌 Depois de salvar/baixar os 2 arquivos, faça só isso:</strong>
+        <ol id="howtoBoxList">
+          <li id="howtoStep1">Pegue os arquivos <code id="howtoCfgFile">H_Config.lua</code> e <code id="howtoTacFile">H_Tactics.lua</code> baixados na sua pasta <strong>Downloads</strong>.</li>
+          <li id="howtoStep2">Cole dentro da pasta <code>AI\USER_AI</code> do seu Ragnarok Online (clique em <strong>Substituir</strong>).</li>
           <li id="howtoCmdLine">No jogo, digite <code>/hoai</code> e <strong>troque de mapa</strong> (ou vaporize e invoque o homúnculo novamente).</li>
         </ol>
       </div>
@@ -1026,9 +1491,12 @@
     <!-- MODO AVANÇADO (ESCONDIDO POR PADRÃO) -->
     <section id="advancedSection" class="step-card hidden">
       <div class="step-header">
-        <div>
-          <h2>⚙️ Ajustes Avançados (Opcional)</h2>
-          <small>Só mexa aqui se quiser personalizar distâncias, porcentagens de HP/SP ou diagnóstico.</small>
+        <div class="step-header-title">
+          <div class="step-roman">IV</div>
+          <div>
+            <h2>Ajustes Avançados (Opcional)</h2>
+            <small>Personalize limites de HP/SP, distância de seguimento, kiting e relatório de telemetria.</small>
+          </div>
         </div>
       </div>
       <div class="toggle-grid">
@@ -1089,15 +1557,18 @@
     </section>
   </main>
 
-  <!-- BARRA INFERIOR FIXA DE DOWNLOAD -->
+  <!-- BARRA INFERIOR FIXA DE DOWNLOAD / SALVAMENTO DIRETO -->
   <div class="bottom-bar">
     <div class="bottom-inner">
-      <div class="summary-text">
-        <strong id="summaryTitle">Configurado para: 🐦 Filir (Transclasse)</strong>
-        <span id="summarySub">KS Liberado Total • Pronto para baixar e colocar em AI\USER_AI</span>
+      <div class="summary-box">
+        <img id="summaryAvatar" class="summary-avatar" src="assets/filir.webp" alt="Companheiro selecionado" onerror="this.style.display='none';" />
+        <div class="summary-text">
+          <strong id="summaryTitle">Configurado para: Filir (Transclasse)</strong>
+          <span id="summarySub">KS Liberado Total • Pronto para salvar em AI\USER_AI</span>
+        </div>
       </div>
       <div class="bottom-actions">
-        <button type="button" id="toggleCodeBtn">👀 Ver código Lua</button>
+        <button type="button" id="toggleCodeBtn">👀 Código Lua</button>
         <button type="button" id="dlConfigOnlyBtn">H_Config.lua</button>
         <button type="button" id="dlTacticsOnlyBtn">H_Tactics.lua</button>
         <button type="button" class="primary" id="downloadBothBtn">⬇️ Baixar Configuração Pronta (2 arquivos)</button>
@@ -2131,7 +2602,23 @@
     function generateCurrentConfig() { return isMercSelected() ? generateMConfig() : generateHConfig(); }
     function generateCurrentTactics() { return isMercSelected() ? generateMTactics() : generateHTactics(); }
 
-    // === RENDERIZAÇÃO LÚDICA DOS CARTÕES DE HOMÚNCULO E MERCENÁRIO ===
+    const PET_TRAITS = {
+      filir:        ["S.B.R.44 5400%", "Crítico 100", "+10% ASPD Dono"],
+      vanilmirth:   ["Bioexplosão 9×9", "Alcance 9", "Bomba Ácida +30%"],
+      amistr:       ["35.000 HP", "Troca de Lugar", "+10 DEF/DEFM"],
+      lif:          ["Cura 2× (1s)", "Sem Poção", "Arremesso +50%"],
+      merc_archer:  ["Chuva de Flechas", "Kiting", "Magnificat"],
+      merc_sword:   ["Impacto de Tyr", "Aparar Golpe", "Provocar"],
+      merc_spear:   ["Brandir Lança", "Bloqueio", "Redenção"],
+      merc_support: ["Bênção", "Agilidade", "Kyrie Eleison"],
+      dieter:       ["Lava Slide", "Granito", "Piroclástico"],
+      sera:         ["Analgésico", "Névoa Venenosa", "Paralisia"],
+      eira:         ["Eraser Cutter", "Xeno Slasher", "Overed Boost"],
+      bayeri:       ["Stein Wand", "Hailege Star", "Tanque Sagrado"],
+      eleanor:      ["Sonic Claw", "Combos Auto", "Corpo-a-Corpo"]
+    };
+
+    // === RENDERIZAÇÃO TEMÁTICA DOS CARTÕES DE HOMÚNCULO E MERCENÁRIO ===
     function renderHomunCards() {
       const classicGrid = document.getElementById("grid-classic");
       const mercGrid = document.getElementById("grid-merc");
@@ -2142,11 +2629,20 @@
       for (const h of HOMUNCULI) {
         const card = document.createElement("div");
         card.className = "homun-card" + (h.id === selectedId ? " selected" : "");
+        const traits = PET_TRAITS[h.id] || [];
+        const traitsHtml = traits.map(t => `<span class="trait-chip">${t}</span>`).join("");
         card.innerHTML = `
-          <div class="homun-icon">${h.icon}</div>
-          <h3>${h.name}</h3>
-          <div class="homun-role">${h.role}</div>
-          <p>${h.desc}</p>
+          <span class="homun-selected-pill">✓ Selecionado</span>
+          <div class="homun-art">
+            <img src="assets/${h.id}.webp" alt="${h.name}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid';" />
+            <div class="homun-art-fallback">${h.icon}</div>
+            <div class="homun-name-overlay"><h3>${h.name}</h3></div>
+          </div>
+          <div class="homun-body">
+            <div class="homun-role">${h.role}</div>
+            <p>${h.desc}</p>
+            <div class="homun-traits">${traitsHtml}</div>
+          </div>
         `;
         card.addEventListener("click", () => selectHomunculus(h.id));
         const target = h.era === "classic" ? classicGrid : (h.era === "merc" ? mercGrid : sGrid);
@@ -2382,8 +2878,14 @@
       const eraLabel = pet.era === "classic" ? "Transclasse" : (pet.era === "merc" ? "Mercenário / Assistente" : "Homúnculo S");
       const cmd = isMercSelected() ? "/merai" : "/hoai";
 
-      document.getElementById("summaryTitle").textContent = `Configurado para: ${pet.icon} ${pet.name} (${eraLabel})`;
+      document.getElementById("summaryTitle").textContent = `Configurado para: ${pet.name} (${eraLabel})`;
       document.getElementById("summarySub").textContent = `${ksText}${mvpText}${defFirstText}${assistText}${survText}${danceText}${pvpText} • Gera ${cfgName} + ${tacName} (${cmd})`;
+      const summaryAvatar = document.getElementById("summaryAvatar");
+      if (summaryAvatar) {
+        summaryAvatar.style.display = "";
+        summaryAvatar.src = `assets/${pet.id}.webp`;
+        summaryAvatar.alt = pet.name;
+      }
 
       document.getElementById("dlConfigOnlyBtn").textContent = cfgName;
       document.getElementById("dlTacticsOnlyBtn").textContent = tacName;
@@ -2717,13 +3219,13 @@
       const badge = document.getElementById("profilesSyncBadge");
       if (!badge) return;
       if (profilesServerEnabled) {
-        badge.textContent = "📁 Em disco (AI\\USER_AI)";
+        badge.textContent = "📁 Em disco (AureumAI_Profiles.json)";
         badge.classList.add("disk");
-        badge.title = "Perfis sincronizados diretamente em AI\\USER_AI\\AureumAI_Profiles.json — nunca somem ao reabrir!";
+        badge.title = "Perfis sincronizados diretamente em disco (AureumAI_Profiles.json) — nunca somem ao reabrir!";
       } else {
         badge.textContent = "🌐 Navegador (offline)";
         badge.classList.remove("disk");
-        badge.title = "Modo offline (file://): perfis salvos só neste navegador. Use 'Exportar' ou abra pelo Abrir_Configurador.bat para salvar em disco!";
+        badge.title = "Modo offline: perfis salvos só neste navegador. Use 'Exportar' ou abra pelo AureumAI.exe para salvar em disco!";
       }
     }
 
@@ -3036,7 +3538,7 @@
     document.getElementById("toggleAdvancedBtn").addEventListener("click", (e) => {
       showAdvanced = !showAdvanced;
       document.getElementById("advancedSection").classList.toggle("hidden", !showAdvanced);
-      e.target.textContent = showAdvanced ? "⚙️ Modo Avançado: Ligado" : "⚙️ Modo Avançado: Desligado";
+      e.target.textContent = showAdvanced ? "⚙️ Modo Avançado: On" : "⚙️ Modo Avançado: Off";
       e.target.classList.toggle("active-pill", showAdvanced);
     });
 
@@ -3072,21 +3574,183 @@
       }
     });
 
-    // === SALVAMENTO DIRETO NA PASTA DA INSTALAÇÃO (AI\USER_AI) ===
+    // === CONEXÃO NATIVA (AUREUMAI.EXE) & SALVAMENTO DIRETO EM AI\USER_AI ===
     const INSTALLED_USER_AI_PATH = /*__AUREUMAI_INSTALL_DIR__*/"";
     let directSaveDir = "";
+    let nativeAppMode = false;
+    let nativeInfo = null;
 
     function escapeHtml(s) {
       return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
+    function setStudioFeedback(html, isWarn) {
+      const el = document.getElementById("studioFeedback");
+      if (!el) return;
+      if (!html) {
+        el.classList.add("hidden");
+        el.innerHTML = "";
+        return;
+      }
+      el.classList.remove("hidden");
+      el.style.color = isWarn ? "#f8ce86" : "#c9f5dc";
+      el.innerHTML = html;
+    }
+
+    function applyServerInfoPayload(data) {
+      if (!data || !data.ok) return;
+      nativeAppMode = Boolean(data.nativeApp);
+      nativeInfo = nativeAppMode ? data : null;
+      directSaveDir = data.dir ? String(data.dir) : "";
+      profilesServerEnabled = Boolean(data.profilesSupported);
+      updateDirectSaveUI();
+      updateProfilesSyncBadge();
+    }
+
     function updateDirectSaveUI() {
+      const studioPanel = document.getElementById("nativeStudioPanel");
+      const offlineBanner = document.getElementById("offlineWelcomeBanner");
       const bar = document.getElementById("directSaveBar");
       const txt = document.getElementById("directSaveText");
       const copyDirBtn = document.getElementById("copyInstallDirBtn");
       const mainBtn = document.getElementById("downloadBothBtn");
-      if (!bar || !txt) return;
+      const headerStatus = document.getElementById("headerAppStatus");
+      const headerStatusText = document.getElementById("headerAppStatusText");
+      const howtoTitle = document.getElementById("howtoBoxTitle");
+      const howtoStep1 = document.getElementById("howtoStep1");
+      const howtoStep2 = document.getElementById("howtoStep2");
 
+      if (nativeAppMode && nativeInfo) {
+        if (studioPanel) studioPanel.classList.remove("hidden");
+        if (offlineBanner) offlineBanner.classList.add("hidden");
+        if (bar) bar.classList.add("hidden");
+
+        const titleEl = document.getElementById("studioTitle");
+        const descEl = document.getElementById("studioDesc");
+        const browseBtn = document.getElementById("browseRoBtn");
+        const installBtn = document.getElementById("installEngineBtn");
+        const openBtn = document.getElementById("openFolderBtn");
+        const metaRow = document.getElementById("studioMetaRow");
+        const pathChip = document.getElementById("studioPathChip");
+        const engBadge = document.getElementById("studioEngineBadge");
+        const azzyBadge = document.getElementById("studioAzzyBadge");
+        const candRow = document.getElementById("studioCandidatesRow");
+
+        const hasDir = Boolean(nativeInfo.dir);
+        const installed = Boolean(nativeInfo.installed);
+        const azzyOk = Boolean(nativeInfo.azzyOk);
+        const missing = Array.isArray(nativeInfo.missingBase) ? nativeInfo.missingBase : [];
+        const candidates = Array.isArray(nativeInfo.detectedCandidates) ? nativeInfo.detectedCandidates : [];
+
+        if (headerStatus) {
+          headerStatus.classList.remove("hidden");
+          headerStatus.classList.toggle("connected", hasDir && installed);
+          if (headerStatusText) {
+            headerStatusText.textContent = hasDir
+              ? (installed ? "Conectado ao AureumRO" : "Pasta selecionada")
+              : "Selecione a pasta do RO";
+          }
+        }
+
+        if (studioPanel) studioPanel.classList.toggle("ready-state", hasDir && installed);
+
+        if (hasDir) {
+          if (titleEl) {
+            titleEl.textContent = installed
+              ? "AureumRO conectado — pronto para salvar com 1 clique"
+              : "Pasta do AureumRO selecionada — instale o motor para começar";
+          }
+          if (descEl) {
+            descEl.textContent = installed
+              ? "Suas alterações abaixo serão gravadas diretamente em AI\\USER_AI e seus perfis ficam salvos em disco."
+              : "Clique em \"Instalar Motor\" (ou direto em Salvar lá embaixo) — um backup automático da sua AI\\USER_AI atual será criado antes.";
+          }
+          if (browseBtn) {
+            browseBtn.textContent = "📂 Trocar Pasta";
+            browseBtn.classList.remove("primary");
+          }
+          if (installBtn) {
+            installBtn.classList.remove("hidden");
+            installBtn.textContent = installed ? "🔄 Atualizar Motor AureumAI" : "⚡ Instalar Motor AureumAI";
+            installBtn.classList.toggle("primary", !installed);
+            installBtn.classList.toggle("ghost-gold", installed);
+          }
+          if (openBtn) openBtn.classList.remove("hidden");
+          if (metaRow) metaRow.classList.remove("hidden");
+          if (pathChip) pathChip.textContent = nativeInfo.dir;
+          if (engBadge) {
+            engBadge.className = "status-badge " + (installed ? "ok" : "warn");
+            engBadge.textContent = installed ? "✓ Motor AureumAI instalado" : "⚡ Motor ainda não instalado";
+          }
+          if (azzyBadge) {
+            if (azzyOk) {
+              azzyBadge.className = "status-badge ok";
+              azzyBadge.textContent = "✓ Base AzzyAI 1.56 OK";
+            } else {
+              azzyBadge.className = "status-badge warn";
+              azzyBadge.textContent = missing.length > 0
+                ? `⚠️ Base AzzyAI pendente (${missing.join(", ")})`
+                : "⚠️ Verifique a base AzzyAI 1.56";
+            }
+          }
+          if (mainBtn) {
+            mainBtn.textContent = installed
+              ? "💾 Salvar direto em AI\\USER_AI (2 arquivos)"
+              : "⚡ Instalar Motor e Salvar em AI\\USER_AI";
+          }
+          if (howtoTitle) howtoTitle.textContent = "📌 Depois de clicar em Salvar lá embaixo:";
+          if (howtoStep1) howtoStep1.classList.add("hidden");
+          if (howtoStep2) howtoStep2.classList.add("hidden");
+        } else {
+          if (titleEl) titleEl.textContent = "Conecte a pasta do seu AureumRO";
+          if (descEl) {
+            descEl.textContent = "Escolha a pasta do seu Ragnarok Online uma única vez para instalar o motor AureumAI (com backup automático) e salvar direto sem passar por Downloads.";
+          }
+          if (browseBtn) {
+            browseBtn.textContent = "📂 Selecionar Pasta do Jogo";
+            browseBtn.classList.add("primary");
+          }
+          if (installBtn) installBtn.classList.add("hidden");
+          if (openBtn) openBtn.classList.add("hidden");
+          if (metaRow) metaRow.classList.add("hidden");
+          if (mainBtn) mainBtn.textContent = "📂 Selecionar Pasta e Salvar (2 arquivos)";
+          if (howtoTitle) howtoTitle.textContent = "📌 Depois de salvar na pasta do jogo:";
+          if (howtoStep1) howtoStep1.classList.add("hidden");
+          if (howtoStep2) howtoStep2.classList.add("hidden");
+        }
+
+        if (candRow) {
+          candRow.innerHTML = "";
+          const otherCandidates = candidates.filter(c => !nativeInfo.roDir || c.toLowerCase() !== String(nativeInfo.roDir).toLowerCase());
+          if (!hasDir && otherCandidates.length > 0) {
+            candRow.classList.remove("hidden");
+            const label = document.createElement("span");
+            label.textContent = "Pastas detectadas automaticamente:";
+            candRow.appendChild(label);
+            otherCandidates.slice(0, 4).forEach(cand => {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "candidate-btn";
+              btn.textContent = cand;
+              btn.addEventListener("click", () => selectRoFolderPath(cand));
+              candRow.appendChild(btn);
+            });
+          } else {
+            candRow.classList.add("hidden");
+          }
+        }
+        return;
+      }
+
+      // Modo Web / Offline / Servidor PowerShell legado
+      if (studioPanel) studioPanel.classList.add("hidden");
+      if (offlineBanner) offlineBanner.classList.remove("hidden");
+      if (headerStatus) headerStatus.classList.add("hidden");
+      if (howtoStep1) howtoStep1.classList.remove("hidden");
+      if (howtoStep2) howtoStep2.classList.remove("hidden");
+      if (howtoTitle) howtoTitle.textContent = "📌 Depois de baixar os 2 arquivos, faça só isso:";
+
+      if (!bar || !txt) return;
       if (directSaveDir) {
         bar.classList.remove("hidden", "info-mode");
         txt.innerHTML = `✅ <strong>Salvamento Direto Ativo:</strong> ao clicar em salvar, os arquivos vão direto para <code>${escapeHtml(directSaveDir)}</code> (sem passar por Downloads!).`;
@@ -3095,12 +3759,126 @@
       } else if (INSTALLED_USER_AI_PATH) {
         bar.classList.remove("hidden");
         bar.classList.add("info-mode");
-        txt.innerHTML = `📁 <strong>Pasta da instalação:</strong> <code>${escapeHtml(INSTALLED_USER_AI_PATH)}</code> — <span>para gravar direto com 1 clique, abra pelo <code>Abrir_Configurador.bat</code> dentro dessa pasta!</span>`;
+        txt.innerHTML = `📁 <strong>Pasta da instalação:</strong> <code>${escapeHtml(INSTALLED_USER_AI_PATH)}</code> — <span>para gravar direto com 1 clique, abra pelo <code>AureumAI.exe</code>!</span>`;
         if (copyDirBtn) copyDirBtn.classList.remove("hidden");
         if (mainBtn) mainBtn.textContent = "⬇️ Baixar Configuração Pronta (2 arquivos)";
       } else {
         bar.classList.add("hidden");
+        if (mainBtn) mainBtn.textContent = "⬇️ Baixar Configuração Pronta (2 arquivos)";
       }
+    }
+
+    async function browseRoFolderNative() {
+      const btn = document.getElementById("browseRoBtn");
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch("/api/browse-folder", { method: "POST", cache: "no-store" });
+        const data = await res.json();
+        if (data && data.ok) {
+          applyServerInfoPayload(data);
+          if (!data.cancelled && data.dir) {
+            setStudioFeedback(`📂 Pasta conectada: <code>${escapeHtml(data.dir)}</code>.`, false);
+            showToast("📂 Pasta do AureumRO conectada!");
+            await syncProfilesFromDiskOnStartup();
+          }
+          return !data.cancelled && Boolean(data.dir);
+        }
+      } catch (e) {
+        showToast("Não foi possível abrir o seletor de pastas.");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+      return false;
+    }
+
+    async function selectRoFolderPath(roDirPath) {
+      try {
+        const res = await fetch("/api/select-folder", {
+          method: "POST",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json; charset=utf-8" },
+          body: JSON.stringify({ roDir: roDirPath })
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          applyServerInfoPayload(data);
+          setStudioFeedback(`📂 Pasta selecionada: <code>${escapeHtml(data.dir)}</code>.`, false);
+          showToast("📂 Pasta do AureumRO conectada!");
+          await syncProfilesFromDiskOnStartup();
+          return true;
+        }
+        showToast((data && data.error) || "Pasta inválida.");
+      } catch (e) {
+        showToast("Erro ao selecionar a pasta.");
+      }
+      return false;
+    }
+
+    async function runEngineInstall(silentToast) {
+      const btn = document.getElementById("installEngineBtn");
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch("/api/install", {
+          method: "POST",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json; charset=utf-8" },
+          body: JSON.stringify({ overwriteConfig: false })
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          applyServerInfoPayload(data);
+          const bkNote = data.backupDir ? ` • Backup salvo em <code>${escapeHtml(data.backupDir)}</code>` : "";
+          const missing = Array.isArray(data.missingBase) ? data.missingBase : [];
+          if (missing.length > 0) {
+            setStudioFeedback(`✅ <strong>Motor AureumAI instalado</strong> em <code>${escapeHtml(data.dir)}</code>${bkNote}.<br>⚠️ Aviso: faltam arquivos base do AzzyAI 1.56 (<code>${escapeHtml(missing.join(", "))}</code>) nessa pasta.`, true);
+          } else {
+            setStudioFeedback(`✅ <strong>Motor AureumAI instalado e atualizado</strong> em <code>${escapeHtml(data.dir)}</code>${bkNote}.`, false);
+          }
+          if (!silentToast) {
+            showToast("✅ Motor AureumAI instalado com sucesso!");
+          }
+          await syncProfilesFromDiskOnStartup();
+          return true;
+        }
+        const errMsg = (data && data.error) || "Não foi possível instalar o motor.";
+        setStudioFeedback(`⚠️ ${escapeHtml(errMsg)}`, true);
+        showToast("⚠️ " + errMsg);
+      } catch (e) {
+        showToast("⚠️ Falha de comunicação ao instalar o motor.");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+      return false;
+    }
+
+    const browseRoBtnEl = document.getElementById("browseRoBtn");
+    if (browseRoBtnEl) browseRoBtnEl.addEventListener("click", () => browseRoFolderNative());
+
+    const installEngineBtnEl = document.getElementById("installEngineBtn");
+    if (installEngineBtnEl) installEngineBtnEl.addEventListener("click", () => runEngineInstall(false));
+
+    const openFolderBtnEl = document.getElementById("openFolderBtn");
+    if (openFolderBtnEl) {
+      openFolderBtnEl.addEventListener("click", async () => {
+        try { await fetch("/api/open-folder", { method: "POST", cache: "no-store" }); } catch (e) {}
+      });
+    }
+
+    const createShortcutBtnEl = document.getElementById("createShortcutBtn");
+    if (createShortcutBtnEl) {
+      createShortcutBtnEl.addEventListener("click", async () => {
+        try {
+          const res = await fetch("/api/create-shortcut", { method: "POST", cache: "no-store" });
+          const data = await res.json();
+          if (data && data.ok) {
+            showToast("📌 Atalho AureumAI criado na Área de Trabalho!");
+          } else {
+            showToast("⚠️ Não foi possível criar o atalho.");
+          }
+        } catch (e) {
+          showToast("⚠️ Falha ao criar atalho.");
+        }
+      });
     }
 
     async function syncProfilesFromDiskOnStartup() {
@@ -3152,9 +3930,8 @@
           const res = await fetch("/api/info", { cache: "no-store" });
           if (res.ok) {
             const data = await res.json();
-            if (data && data.ok && data.dir) {
-              directSaveDir = String(data.dir);
-              profilesServerEnabled = Boolean(data.profilesSupported);
+            if (data && data.ok) {
+              applyServerInfoPayload(data);
             }
           }
         }
@@ -3192,10 +3969,25 @@
           }
         }
       }
-      throw lastErr || new Error("Falha de conexão com o servidor local");
+      throw lastErr || new Error("Falha de conexão com o aplicativo AureumAI");
     }
 
     async function saveFilesSmart(files) {
+      // No aplicativo nativo, se o jogador ainda não escolheu a pasta do RO, abre o seletor automaticamente!
+      if (nativeAppMode && !directSaveDir) {
+        const picked = await browseRoFolderNative();
+        if (!picked || !directSaveDir) {
+          showToast("Selecione a pasta do seu AureumRO para salvar diretamente.");
+          return false;
+        }
+      }
+
+      // Se o motor AureumAI ainda não foi instalado na pasta selecionada, instala automaticamente (com backup!)
+      if (nativeAppMode && nativeInfo && !nativeInfo.installed && directSaveDir) {
+        const okInstall = await runEngineInstall(true);
+        if (!okInstall) return false;
+      }
+
       // Mantém o perfil ativo sincronizado com as alterações atuais antes de gravar os .lua
       await syncActiveProfileOnLuaSave();
 
@@ -3208,18 +4000,25 @@
           }
           const names = savedNames.join(" e ");
           const nowTime = new Date().toLocaleTimeString("pt-BR");
-          const txt = document.getElementById("directSaveText");
-          if (txt) {
-            const profNote = activeProfileName ? ` (perfil "${escapeHtml(activeProfileName)}" sincronizado)` : "";
-            txt.innerHTML = `✅ <strong>Salvo às ${nowTime}:</strong> <code>${escapeHtml(names)}</code> gravados direto em <code>${escapeHtml(directSaveDir)}</code>${profNote}! Basta trocar de mapa no jogo.`;
+          const profNote = activeProfileName ? ` (perfil "${escapeHtml(activeProfileName)}" sincronizado)` : "";
+          const msgHtml = `✅ <strong>Salvo às ${nowTime}:</strong> <code>${escapeHtml(names)}</code> gravados direto em <code>${escapeHtml(directSaveDir)}</code>${profNote}! No jogo, basta trocar de mapa.`;
+          if (nativeAppMode) {
+            setStudioFeedback(msgHtml, false);
+          } else {
+            const txt = document.getElementById("directSaveText");
+            if (txt) txt.innerHTML = msgHtml;
           }
-          showToast(`✅ ${names} salvos direto em ${directSaveDir}!`);
+          showToast(`✅ ${names} salvos direto em AI\\USER_AI!`);
           return true;
         } catch (e) {
           const detail = (e && e.message) ? ` (${e.message})` : "";
-          const txt = document.getElementById("directSaveText");
-          if (txt) {
-            txt.innerHTML = `⚠️ <strong>Não foi possível gravar direto${escapeHtml(detail)}:</strong> confirme se a janela preta do <code>Abrir_Configurador.bat</code> continua aberta (ou reabra-a). Baixando cópia pelo navegador...`;
+          if (nativeAppMode) {
+            setStudioFeedback(`⚠️ <strong>Não foi possível gravar direto${escapeHtml(detail)}:</strong> verifique se o ícone dourado do AureumAI continua aberto na bandeja do relógio. Baixando cópia pelo navegador...`, true);
+          } else {
+            const txt = document.getElementById("directSaveText");
+            if (txt) {
+              txt.innerHTML = `⚠️ <strong>Não foi possível gravar direto${escapeHtml(detail)}:</strong> baixe a cópia pelo navegador ou reabra o AureumAI.`;
+            }
           }
           showToast(`⚠️ Falha no salvamento direto${detail} — baixando para Downloads.`);
         }

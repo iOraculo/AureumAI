@@ -7,26 +7,26 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Versão da release (ex: v2.0.0)'
+        description: 'Versão da release (ex: v3.0.0)'
         required: true
-        default: 'v2.0.0'
+        default: 'v3.0.0'
 
 permissions:
   contents: write
 
 jobs:
-  build-e-release:
-    name: Validar, Empacotar e Publicar Release ZIP
+  validar-lua:
+    name: Validar Lua 5.0/5.1 e Testes
     runs-on: ubuntu-latest
 
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
 
-      - name: Instalar Lua 5.1 e zip
+      - name: Instalar Lua 5.1
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq lua5.1 zip
+          sudo apt-get install -y -qq lua5.1
 
       - name: Validar sintaxe de todos os arquivos Lua
         run: |
@@ -38,43 +38,96 @@ jobs:
       - name: Executar suíte de testes automatizados
         run: lua5.1 tests/run_tests.lua
 
+  build-e-release:
+    name: Compilar AureumAI.exe, Empacotar ZIP Limpo e Publicar Release
+    needs: validar-lua
+    runs-on: windows-latest
+
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
       - name: Definir versão da release
         id: meta
+        shell: pwsh
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ github.event.inputs.tag }}"
-          else
-            TAG="${GITHUB_REF_NAME}"
-          fi
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "zip_name=AureumAI-${TAG}.zip" >> "$GITHUB_OUTPUT"
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $tag = "${{ github.event.inputs.tag }}"
+          } else {
+            $tag = $env:GITHUB_REF_NAME
+          }
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          "zip_name=AureumAI-$tag.zip" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
 
-      - name: Montar pacote pronto para extração
+      - name: Compilar AureumAI.exe com ícone temático (Zero-CMD)
+        shell: pwsh
         run: |
-          mkdir -p dist/AureumAI
-          cp -r USER_AI presets docs instalar.bat instalar.ps1 README.md CHANGELOG.md dist/AureumAI/
-          cp docs/index.html dist/AureumAI/USER_AI/AureumAIConfig.html
-          (cd dist && zip -r "../${{ steps.meta.outputs.zip_name }}" AureumAI)
-          ls -lh "${{ steps.meta.outputs.zip_name }}"
+          $pkgRoot = Join-Path $PWD "dist\AureumAI"
+          New-Item -ItemType Directory -Force -Path $pkgRoot | Out-Null
+          $outExe = Join-Path $pkgRoot "AureumAI.exe"
+          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc `
+            /nologo `
+            /target:winexe `
+            /optimize+ `
+            /platform:anycpu `
+            /win32icon:docs\assets\aureumai.ico `
+            /out:$outExe `
+            /r:System.Windows.Forms.dll `
+            /r:System.Drawing.dll `
+            /r:System.Web.Extensions.dll `
+            launcher\AureumAI.cs
+          if ($LASTEXITCODE -ne 0) {
+            throw "Falha na compilação de AureumAI.exe (exit $LASTEXITCODE)"
+          }
+
+      - name: Montar pacote limpo (AureumAI.exe + pasta app/)
+        shell: pwsh
+        run: |
+          $pkgRoot = Join-Path $PWD "dist\AureumAI"
+          $appDir  = Join-Path $pkgRoot "app"
+          $uiDir   = Join-Path $appDir "ui"
+
+          New-Item -ItemType Directory -Force -Path $appDir, $uiDir | Out-Null
+          Copy-Item -Recurse -Force "USER_AI" (Join-Path $appDir "USER_AI")
+          Copy-Item -Recurse -Force "presets" (Join-Path $appDir "presets")
+          Copy-Item -Force "docs\index.html" (Join-Path $uiDir "index.html")
+          Copy-Item -Recurse -Force "docs\assets" (Join-Path $uiDir "assets")
+
+          $zipName = "${{ steps.meta.outputs.zip_name }}"
+          $zipPath = Join-Path $PWD $zipName
+          if (Test-Path $zipPath) { Remove-Item -Force $zipPath }
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::CreateFromDirectory((Join-Path $PWD "dist"), $zipPath)
+
+          Write-Host "Conteúdo do pacote raiz (dist\AureumAI):"
+          Get-ChildItem $pkgRoot | Select-Object Name, Length
+          Get-Item $zipPath | Select-Object Name, Length
 
       - name: Publicar GitHub Release
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="${{ steps.meta.outputs.tag }}"
-          ZIP="${{ steps.meta.outputs.zip_name }}"
-          NOTES="Release **AureumAI ${TAG}** (PT-BR, compatível com Lua 5.0 e Lua 5.1 — Transclasse, Mercenários e Homúnculos S).
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $zip = "${{ steps.meta.outputs.zip_name }}"
+          $notesLines = @(
+            "Release **AureumAI $tag** — Aplicativo nativo Windows (Zero-CMD) com ícone temático, instalador integrado e visual renovado AureumRO (PT-BR, compatível com Lua 5.0 e Lua 5.1).",
+            "",
+            "### Como instalar e usar",
+            ('1. Extraia `' + $zip + '`.'),
+            '2. Dê um duplo clique em **`AureumAI.exe`** (nenhuma tela preta de CMD!).',
+            '3. Na página que abrir, clique em **Selecionar Pasta do Jogo** (ex: `C:\Games\AureumRO`), escolha seu Homúnculo ou Mercenário e clique no botão dourado para **instalar e salvar direto em `AI\USER_AI`** (com backup automático).',
+            '4. No jogo, digite `/hoai` (Homúnculo) ou `/merai` (Mercenário/Assistente) e troque de mapa.',
+            "",
+            "Consulte o [CHANGELOG.md](https://github.com/iOraculo/AureumAI/blob/main/CHANGELOG.md) para ver todas as novidades."
+          )
+          $notes = $notesLines -join "`n"
 
-          ### Como instalar
-          1. Extraia \`${ZIP}\`.
-          2. Execute \`instalar.bat\` (Windows) **ou** copie o conteúdo de \`USER_AI/\` para \`<Pasta do RO>/AI/USER_AI/\`.
-          3. Para personalizar visualmente e salvar direto na pasta do jogo, abra \`Abrir_Configurador.bat\` dentro de \`AI/USER_AI/\` (ou \`AureumAIConfig.html\`).
-          4. No jogo, digite \`/hoai\` (Homúnculo) ou \`/merai\` (Mercenário/Assistente) e troque de mapa.
-
-          Consulte o [CHANGELOG.md](https://github.com/iOraculo/AureumAI/blob/main/CHANGELOG.md) para ver todas as novidades."
-
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$ZIP" --clobber
-          else
-            gh release create "$TAG" "$ZIP" --title "AureumAI ${TAG}" --notes "$NOTES"
-          fi
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $zip --clobber
+          } else {
+            gh release create $tag $zip --title "AureumAI $tag" --notes $notes
+          }

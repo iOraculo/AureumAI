@@ -1,13 +1,14 @@
 # ✨ AureumAI — IA Completa, Otimizada e em PT-BR para Ragnarok Online
 
-![Versão](https://img.shields.io/badge/versão-v2.8.1-f5b932?style=flat-square)
+![Versão](https://img.shields.io/badge/versão-v3.0.0-d8a547?style=flat-square)
+![Windows App](https://img.shields.io/badge/Windows-AureumAI.exe%20(Zero--CMD)-201d27?style=flat-square)
 ![Lua](https://img.shields.io/badge/Lua-5.0%20%26%205.1-38bdf8?style=flat-square)
 ![Testes](https://img.shields.io/badge/testes-127%2F127%20passando-22c55e?style=flat-square)
-![Idioma](https://img.shields.io/badge/idioma-PT--BR-c084fc?style=flat-square)
+![Idioma](https://img.shields.io/badge/idioma-PT--BR-c69a5c?style=flat-square)
 
 O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em português (PT-BR) e pronta para **Homúnculos Transclasse**, **Mercenários / Assistentes (`/merai`)** e **Homúnculos S** no Ragnarok Online — com suporte nativo às **habilidades reformuladas do AureumRO** (Bioexplosão 9×9, S.B.R.44 5400%, Cura da Lif 1s), **Prioridade para Monstros das Placas (Éden AureumRO)**, **PvP Facções em 3 modos (`@pk`)**, **Auto-Defesa Prioritária**, banco de busca com **518 monstros até o Episódio 13.3 — El Dicastes**, compatibilidade total com servidores **rAthena / Hercules** e clientes rodando **Lua 5.0** ou **Lua 5.1**.
 
-> **Destaques:** Instalador automático para Windows (`instalar.bat`), **Configurador Fácil Visual** com **salvamento direto em `AI\USER_AI`**, **Monstros das Placas do Éden**, **PvP Facções em 3 modos (`@pk`)**, **Bioexplosão / S.B.R.44 com mínimo de mobs e foco em Placas/MVP**, **Auto-Defesa Prioritária**, ataque + skill instantâneos ao telar (**0 ms**), Dance Attack para ASPD, Proteção Pós-Teleporte contra MVPs e Proteção de Lealdade com controle duplo.
+> **Novidade v3.0.0:** Aplicativo nativo **`AureumAI.exe`** com ícone dourado temático e **zero janelas pretas de CMD** (roda silenciosamente na bandeja do Windows), instalador visual integrado na própria página (escolha da pasta do jogo, backup automático, verificação AzzyAI 1.56 e atalho na Área de Trabalho) e visual renovado **AureumRO Alchemical Gold** com retratos ilustrados para todos os Homúnculos e Mercenários!
 
 ---
 
@@ -50,38 +51,28 @@ O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em portugu
 - **Reaplicação Automática de Debuffs (`ReapplyAttackDebuff`)**: reaplica **Cinzas Vulcânicas** automaticamente em lutas longas contra MVPs.
 - **Otimização AoE em `O(1)` por célula (`USER_AI/H_Extra.lua`)**: `GetBestAoECoord` com **Soma de Prefixos 2D** + **Cache por Ciclo (`OnAIstart`)** + **Telemetria Opcional (`EnableTelemetry`)**.
 
-### 🎨 Configurador Fácil Visual & Salvamento Direto em `AI\USER_AI`
-Interface amigável e lúdica (`docs/index.html`, instalada automaticamente como `AI\USER_AI\AureumAIConfig.html` + `Abrir_Configurador.bat`):
-- **💾 Salvamento Direto com 1 Clique (`Abrir_Configurador.bat` + `AureumAIConfigServer.ps1`)**: servidor local leve em `localhost` (`HttpListener` + fallback `TcpListener`, sem precisar de Administrador) que grava `H_Config.lua`, `H_Tactics.lua`, `M_Config.lua` e `M_Tactics.lua` **direto na pasta `AI\USER_AI`** informada na instalação — sem passar por Downloads!
-- **🌟 Abas Separadas por Categoria**:
-  - **Homúnculos Transclasse (`/hoai`)**: `Filir`, `Vanilmirth`, `Amistr` e `Lif`.
-  - **Mercenários / Assistentes (`/merai`)**: `Arqueiro`, `Espadachim`, `Lanceiro` e `Suporte` (gera `M_Config.lua` e `M_Tactics.lua`).
-  - **Homúnculos S (Expansão Futura)**: `Dieter`, `Sera`, `Eira`, `Bayeri` e `Eleanor`.
-- **📏 Seletor Visual de Raio de Caça**: Curto (`6 células`), Médio (`10 células`) ou Largo (`14 células`).
-- **🔎 Busca de Monstros por Nome (518 monstros até o Episódio 13.3 — El Dicastes)**: pesquisa sem acento (ex.: `scaraba`, `tita de gelo`, `anubis`, `golem de bradium`, `bafome`, `orc arqueiro`, `ghostring`, `raydric`) com **4 ações claras e sem ambiguidade**:
-  - `🎯 Focar Primeiro (Prioridade Alta)` — `TACT_ATTACK_H` (foca antes de monstros comuns, sem nunca acionar congelamento de MVP)
-  - `⚔️ Atacar normalmente` — `TACT_ATTACK_M`
-  - `🚫 Ignorar este monstro` — `TACT_REACT_L` + `SKILL_NEVER`
-  - `👑 / 🥶 / 🚫 É MVP` — `TACT_ATTACK_TOP` com texto dinâmico que reflete automaticamente a regra de MVP escolhida no Passo 2
-- **💾 Múltiplos Perfis Salvos (`localStorage`) + ↺ Restaurar Padrão**: salve diferentes perfis no navegador (ex.: *Vanil UP Seguro*, *Filir Farm*, *Mercenário Arqueiro*) e alterne com 1 clique.
-- **📂 Importar Configuração Existente**: abra qualquer `H_Config.lua` ou `M_Config.lua` atual para editar visualmente.
+### 🎨 Aplicativo Nativo `AureumAI.exe` (Zero-CMD) & Interface Temática AureumRO
+- **✨ Executável Único com Ícone Temático (`AureumAI.exe`, Zero CMD)**: pacote ZIP super limpo contendo apenas `AureumAI.exe` e a pasta interna `app/` — sem telas pretas de prompt/PowerShell, sem instaladores duplicados; roda silenciosamente na bandeja do sistema (ícone dourado ao lado do relógio) com servidor local integrado na porta preferencial `47891`.
+- **📂 Instalador Visual Integrado na Página**: detecta automaticamente pastas do AureumRO ou abre o seletor nativo do Windows, faz **backup automático** com data e hora de `AI\USER_AI`, verifica os arquivos base do **AzzyAI 1.56**, instala/atualiza o motor Lua e cria atalho na Área de Trabalho com 1 clique.
+- **🖼️ Cards Ilustrados de Companheiros**: retratos artísticos exclusivos em estilo RPG para todos os **Homúnculos Transclasse** (`Filir`, `Vanilmirth`, `Amistr`, `Lif`), **Mercenários / Assistentes** (`Arqueiro`, `Espadachim`, `Lanceiro`, `Suporte`) e **Homúnculos S** (`Dieter`, `Sera`, `Eira`, `Bayeri`, `Eleanor`).
+- **🔎 Busca de Monstros por Nome (518 monstros até o Episódio 13.3 — El Dicastes)**: pesquisa sem acento com 4 ações claras (`Focar Primeiro`, `Atacar normalmente`, `Ignorar`, `É MVP`).
+- **💾 Perfis Persistidos em Disco (`AureumAI_Profiles.json`) + Exportar/Importar `.json`**: seus perfis nunca somem ao fechar e reabrir o aplicativo, e o último perfil ativo carrega automaticamente.
 
 ---
 
-## 📦 Como Instalar (Windows — Recomendado)
+## 📦 Como Instalar e Usar (Windows — 1 Clique)
 
 > **Pré-requisito:** tenha a base do **AzzyAI 1.56** (`AI.lua`, `Const_.lua`, `AzzyUtil.lua`, `Defaults.lua`, `H_SkillList.lua`) instalada em `<Pasta do RO>\AI\USER_AI\`.
 
-1. Baixe o arquivo **`AureumAI-v2.8.1.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia.
-2. Dê um duplo clique em **`instalar.bat`**.
-3. Siga os passos na tela:
-   - Informe (ou selecione na janela gráfica) a pasta do seu Ragnarok Online — um **backup automático** de `AI\USER_AI` é criado com data e hora.
-   - Escolha seu **Homúnculo Transclasse** (`Filir`, `Vanilmirth`, `Amistr` ou `Lif`), ou acesse o submenu de **Homúnculos S** (`[5]`), ou escolha **`[6]`** para manter seu `H_Config.lua` atual ao apenas atualizar a IA.
-   - Escolha a regra de **KS** e os **pacotes de táticas** (já incluindo **Placas do Éden AureumRO** + MVPs no padrão `[1]`).
-   - Ao final, pressione **Enter** para abrir o **Configurador Visual** já conectado à sua pasta `AI\USER_AI`!
-4. No jogo, digite `/hoai` (para Homúnculo) ou `/merai` (para Mercenário/Assistente) e **troque de mapa** (ou invoque novamente).
+1. Baixe **`AureumAI-v3.0.0.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia a pasta `AureumAI`.
+2. Dê um duplo clique em **`AureumAI.exe`** (ícone dourado temático — nenhuma tela preta de CMD!).
+3. Na página que abrir no navegador:
+   - Clique em **📂 Selecionar Pasta do Jogo** (ou clique em uma pasta do AureumRO detectada automaticamente).
+   - Escolha seu **Homúnculo ou Mercenário**, ajuste KS, PvP Facções, Placas do Éden e habilidades.
+   - Clique no botão dourado lá embaixo (**Instalar Motor e Salvar em `AI\USER_AI`**) — o motor é instalado com **backup automático** e seus arquivos `.lua` são gravados direto na pasta do jogo!
+4. No jogo, digite `/hoai` (Homúnculo) ou `/merai` (Mercenário/Assistente) e **troque de mapa**.
 
-Sempre que quiser mudar alguma opção depois, basta dar um duplo clique em **`Abrir_Configurador.bat`** dentro da pasta `AI\USER_AI` do seu jogo, ajustar e clicar em **`💾 Salvar direto em AI\USER_AI`**.
+Sempre que quiser ajustar alguma configuração depois, basta abrir o **`AureumAI.exe`** (ou clicar no ícone dourado na bandeja do Windows), editar e salvar com 1 clique.
 
 ---
 
@@ -89,6 +80,8 @@ Sempre que quiser mudar alguma opção depois, basta dar um duplo clique em **`A
 
 ```text
 AureumAI/
+├── launcher/
+│   └── AureumAI.cs                         # Aplicativo Windows nativo Zero-CMD (tray + servidor + instalador)
 ├── USER_AI/                                # Núcleo da IA copiado para AI\USER_AI
 │   ├── AI_main.lua                         # Motor principal otimizado, corrigido e traduzido (Lua 5.0/5.1)
 │   ├── H_Config.lua                        # Configuração padrão do Homúnculo

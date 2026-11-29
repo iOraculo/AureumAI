@@ -4,6 +4,21 @@ Todas as implementações, melhorias e correções relevantes do **AureumAI** or
 
 ---
 
+## [v3.0.0] — 2026-11-29
+### Novidade Principal — Aplicativo Nativo Windows (Zero-CMD) & Visual AureumRO
+- **✨ Executável Único `AureumAI.exe` com Ícone Dourado Temático e ZERO Janelas CMD ([launcher/AureumAI.cs](launcher/AureumAI.cs), [.github/workflows/release.yml](.github/workflows/release.yml))**:
+  - Substituídos os antigos instaladores duplicados (`instalar.bat` + `instalar.ps1`) e as duas telas pretas de CMD/PowerShell por um único aplicativo nativo Windows compilado com `/target:winexe` e ícone temático embutido (`docs/assets/aureumai.ico`).
+  - Roda silenciosamente na **bandeja do sistema (System Tray)** ao lado do relógio com menu rápido (*Abrir Configurador*, *Abrir pasta `AI\USER_AI`*, *Criar atalho na Área de Trabalho*, *Sair*) e servidor HTTP local integrado na porta preferencial `47891`.
+  - **ZIP de Release limpo e organizado**: apenas **`AureumAI.exe`** na raiz + pasta interna **`app/`** (`USER_AI/`, `presets/`, `ui/`).
+- **📂 Instalador Visual 100% Integrado na Página ([docs/index.html](docs/index.html), [launcher/AureumAI.cs](launcher/AureumAI.cs))**:
+  - Removidos todos os menus de terminal (escolha de Homúnculo, KS e Táticas agora acontece 100% visualmente dentro da página!).
+  - Novo painel superior **Conectar / Instalar Pasta do AureumRO**: detecta automaticamente instalações do jogo, abre o seletor nativo de pastas do Windows (`/api/browse-folder`), cria **backup automático** com data e hora antes de instalar/atualizar `AI\USER_AI` (`/api/install`), verifica a presença dos arquivos base do **AzzyAI 1.56** e permite instalar + salvar em 1 clique.
+- **🎨 Redesign Completo — Identidade Visual AureumRO Alchemical Gold ([docs/index.html](docs/index.html), `docs/assets/`)**:
+  - Nova paleta **Warm Obsidian & Burnished Gold** (`Cinzel` + `Plus Jakarta Sans` + `JetBrains Mono`) com brasão dourado temático no cabeçalho (`assets/emblem.webp`) no lugar do antigo bloco genérico.
+  - **Cards Ilustrados de Companheiros**: retratos artísticos exclusivos em estilo RPG (`docs/assets/*.webp`) para todos os **Homúnculos Transclasse** (`Filir`, `Vanilmirth`, `Amistr`, `Lif`), **Mercenários / Assistentes** (`Arqueiro`, `Espadachim`, `Lanceiro`, `Suporte`) e **Homúnculos S** (`Dieter`, `Sera`, `Eira`, `Bayeri`, `Eleanor`), com tags de especialidade, efeito hover e mini-retrato dinâmico na barra inferior.
+
+---
+
 ## [v2.8.1] — 2026-11-29
 ### Corrigido & Melhorado
 - **💾 Perfis Persistidos em Disco (`AI\USER_AI\AureumAI_Profiles.json`) + Porta Fixa Preferencial (`47891`) ([docs/AureumAIConfigServer.ps1](docs/AureumAIConfigServer.ps1), [docs/index.html](docs/index.html))**:
