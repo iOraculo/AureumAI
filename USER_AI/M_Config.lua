@@ -146,10 +146,12 @@ AssistOwnerMode          = 0     -- 1 = Modo Guarda-Costas: foca apenas o alvo d
 DefendOwnerFirst         = 0     -- 1 = Prioriza imediatamente qualquer monstro/rival que esteja batendo em você
 
 -- ==================================================================
--- Espíritos de Invocação do Espiritualista (AureumRO - Rebalance Taekwon)
--- 0 = Mercenário clássico | 1 = Cavaleiro | 2 = Templário
--- 3 = Bruxo (AoE)         | 4 = Sacerdote | 5 = Caçador
+-- Classe do Mercenário Clássico & Espíritos do Espiritualista (AureumRO)
+-- AureumMercClass: 0 = Auto | 1 = Arqueiro | 2 = Espadachim | 3 = Lanceiro | 4 = Suporte
+-- AureumSpiritType: 0 = Mercenário clássico | 1 = Cavaleiro | 2 = Templário
+--                   3 = Bruxo (AoE)         | 4 = Sacerdote | 5 = Caçador
 -- ==================================================================
+AureumMercClass          = 0     -- Fallback de classe para Mercenários clássicos em servidores private
 AureumSpiritType         = 0     -- Tipo do Espírito do Espiritualista (0 = mercenário clássico)
 SpiritSkillDelay         = 1500  -- Intervalo mínimo (ms) entre skills ofensivas do Espírito
 SpiritKnightProvoke      = 1     -- Cavaleiro: Provocar em monstros atacando o dono / prioritários

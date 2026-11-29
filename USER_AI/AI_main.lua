@@ -1,5 +1,6 @@
 ---------------------------------------------------------------------
 -- AureumAI - Motor Principal da IA de Homúnculo e Assistente
+-- AureumAI-Engine-Version: 3.1.1
 -- Baseado no AzzyAI 1.56 de Dr. Azzy (iRO Chaos)
 -- Otimizado, traduzido para PT-BR e corrigido para servidores RO (Lua 5.0/5.1)
 -- Expansões adicionais podem ser feitas nos arquivos H_Extra.lua e M_Extra.lua
@@ -43,6 +44,7 @@ AureumSpiritAtkTimeout      = 0
 AureumSpiritWizIndex        = 0
 AureumSpiritTimers          = {}
 AureumSpiritProvokeUntil    = {}
+AureumSkillProbe            = {}
 
 if HVAN_EXPLOSION == nil then HVAN_EXPLOSION = 8016 end
 if HFLI_SBR44 == nil then HFLI_SBR44 = 8012 end
@@ -64,6 +66,30 @@ if CR_REFLECTSHIELD == nil then CR_REFLECTSHIELD = 252 end
 if CR_DEVOTION == nil then CR_DEVOTION = 255 end
 if CR_DEFENDER == nil then CR_DEFENDER = 257 end
 if SN_WINDWALK == nil then SN_WINDWALK = 383 end
+-- IDs oficiais de habilidades de Mercenários / Assistentes (8201..8238)
+if MA_DOUBLE == nil then MA_DOUBLE = 8201 end
+if MA_SHOWER == nil then MA_SHOWER = 8202 end
+if MA_SKIDTRAP == nil then MA_SKIDTRAP = 8203 end
+if MA_SHARPSHOOTING == nil then MA_SHARPSHOOTING = 8205 end
+if MA_CHARGEARROW == nil then MA_CHARGEARROW = 8206 end
+if MER_MAGNIFICAT == nil then MER_MAGNIFICAT = 8208 end
+if MS_BASH == nil then MS_BASH = 8209 end
+if MS_MAGNUM == nil then MS_MAGNUM = 8210 end
+if MS_BOWLINGBASH == nil then MS_BOWLINGBASH = 8211 end
+if MS_PARRYING == nil then MS_PARRYING = 8212 end
+if ML_PIERCE == nil then ML_PIERCE = 8213 end
+if ML_BRANDISH == nil then ML_BRANDISH = 8214 end
+if ML_SPIRALPIERCE == nil then ML_SPIRALPIERCE = 8215 end
+if MER_PROVOKE == nil then MER_PROVOKE = 8217 end
+if MER_QUICKEN == nil then MER_QUICKEN = 8219 end
+if ML_AUTOGUARD == nil then ML_AUTOGUARD = 8220 end
+if ML_REFLECTSHIELD == nil then ML_REFLECTSHIELD = 8221 end
+if ML_DEVOTION == nil then ML_DEVOTION = 8222 end
+if MER_SIGHT == nil then MER_SIGHT = 8230 end
+if ML_DEFENDER == nil then ML_DEFENDER = 8232 end
+if MER_BLESSING == nil then MER_BLESSING = 8236 end
+if MER_INCAGI == nil then MER_INCAGI = 8237 end
+if MER_KYRIE == nil then MER_KYRIE = 8238 end
 
 ResCmdList			= List.new()
 -- Variáveis globais principais são inicializadas em Const_.lua
@@ -143,11 +169,402 @@ local function IsPriorityMobTarget(id)
 end
 
 -- =====================================================================
+-- Contexto Mercenário/Assistente (/merai) + Sondagem Adaptativa de Skills
+-- =====================================================================
+local function AureumIsMerc(myid)
+	if AureumIsMercContext == 1 or TypeString == "M" then
+		return 1
+	end
+	if IsHomun ~= nil and IsHomun(myid) == 0 then
+		return 1
+	end
+	return 0
+end
+
+-- Encontra a melhor coordenada de chão (x, y) dentro de maxRange que atinge mais monstros em aoeRadius
+local function AureumFindBestGroundCoord(myid, enemy, maxRange, aoeRadius)
+	local gx, gy = GetV(V_POSITION, enemy)
+	if gx == nil or gx <= 0 then
+		return nil, nil
+	end
+	if AoEMaximizeTargets ~= 1 or Targets == nil then
+		return gx, gy
+	end
+	local mx, my = GetV(V_POSITION, myid)
+	if mx == nil or mx <= 0 then
+		return gx, gy
+	end
+	local bestX, bestY = gx, gy
+	local bestHits = 0
+	for cand, _ in pairs(Targets) do
+		if (IsMonster(cand) == 1 or IsPlayerActor(cand) == 1) and GetV(V_MOTION, cand) ~= MOTION_DEAD then
+			local cx, cy = GetV(V_POSITION, cand)
+			if cx ~= nil and cx > 0 and math_max(math_abs(mx - cx), math_abs(my - cy)) <= maxRange then
+				local hits = 0
+				for other, _ in pairs(Targets) do
+					if (IsMonster(other) == 1 or IsPlayerActor(other) == 1) and GetV(V_MOTION, other) ~= MOTION_DEAD then
+						local ox, oy = GetV(V_POSITION, other)
+						if ox ~= nil and ox > 0 and math_max(math_abs(cx - ox), math_abs(cy - oy)) <= aoeRadius then
+							hits = hits + 1
+						end
+					end
+				end
+				if hits > bestHits or (hits == bestHits and cand == enemy) then
+					bestHits = hits
+					bestX = cx
+					bestY = cy
+				end
+			end
+		end
+	end
+	return bestX, bestY
+end
+
+-- Conjura skill de Mercenário/Espírito com sondagem adaptativa de ID (Jogador <-> 82xx) e nível (prefLvl -> 5 -> 1)
+-- Se o servidor rejeitar silenciosamente o ID/nível (SP não cai após 2 tentativas), alterna automaticamente!
+local function AureumCastSmartSkill(myid, key, prefLvl, target, id1, id2, isGround, gx, gy)
+	local cands = {}
+	local n = 0
+	local function addCand(sid, slvl)
+		if sid == nil or sid <= 0 or slvl == nil or slvl <= 0 then
+			return
+		end
+		for i = 1, n do
+			if cands[i][1] == sid and cands[i][2] == slvl then
+				return
+			end
+		end
+		n = n + 1
+		cands[n] = {sid, slvl}
+	end
+	addCand(id1, prefLvl)
+	addCand(id2, prefLvl)
+	if prefLvl > 5 then
+		addCand(id1, 5)
+		addCand(id2, 5)
+	end
+	if prefLvl > 1 then
+		addCand(id1, 1)
+		addCand(id2, 1)
+	end
+	if n == 0 then
+		return 0, 0
+	end
+
+	local now = GetTick()
+	local curSP = GetV(V_SP, myid) or 0
+	local maxSP = GetV(V_MAXSP, myid) or 0
+	local st = AureumSkillProbe[key]
+	if st == nil then
+		st = {idx = 1, failStreak = 0, lastSP = nil, lastCast = 0, locked = 0}
+		AureumSkillProbe[key] = st
+	else
+		if st.lastCast > 0 and st.lastSP ~= nil and (now - st.lastCast) >= 300 and maxSP > 0 then
+			if curSP < st.lastSP then
+				st.failStreak = 0
+				st.locked = 1
+			elseif st.locked ~= 1 and curSP >= st.lastSP then
+				st.failStreak = st.failStreak + 1
+				if st.failStreak >= 2 and n > 1 then
+					st.idx = st.idx + 1
+					if st.idx > n then
+						st.idx = 1
+					end
+					st.failStreak = 0
+					TraceAI("AureumAI Probe ["..key.."]: alternando para candidato #"..st.idx.." (ID "..cands[st.idx][1].." Nv."..cands[st.idx][2]..")")
+				end
+			end
+		end
+	end
+	if st.idx > n or st.idx < 1 then
+		st.idx = 1
+	end
+	local chosen = cands[st.idx]
+	local sid, slvl = chosen[1], chosen[2]
+	st.lastSP = curSP
+	st.lastCast = now
+
+	if isGround == 1 then
+		SkillGround(myid, slvl, sid, gx, gy)
+	else
+		SkillObject(myid, slvl, sid, target)
+	end
+	return sid, slvl
+end
+
+-- Conta quantos monstros vivos estão próximos de um alvo (usado por AoE de Mercenários)
+local function AureumCountNearbyMobs(centerTarget, radius)
+	if Targets == nil then
+		return 1
+	end
+	local cx, cy = GetV(V_POSITION, centerTarget)
+	if cx == nil or cx <= 0 then
+		return 1
+	end
+	local count = 0
+	for other, _ in pairs(Targets) do
+		if (IsMonster(other) == 1 or IsPlayerActor(other) == 1) and GetV(V_MOTION, other) ~= MOTION_DEAD then
+			local ox, oy = GetV(V_POSITION, other)
+			if ox ~= nil and ox > 0 and math_max(math_abs(cx - ox), math_abs(cy - oy)) <= radius then
+				count = count + 1
+			end
+		end
+	end
+	if count < 1 then count = 1 end
+	return count
+end
+
+-- Resolve classe efetiva de Mercenário Clássico (1=Arqueiro, 2=Espadachim, 3=Lanceiro, 4=Suporte)
+local function AureumResolveMercClass(myid)
+	if AureumMercClass ~= nil and AureumMercClass >= 1 and AureumMercClass <= 4 then
+		return AureumMercClass
+	end
+	-- Fallback automático quando GetMerType(myid) retorna 0 em servidores private
+	if MercType == nil or MercType == 0 then
+		local atkRange = GetV(V_ATTACKRANGE, myid) or 1
+		if atkRange >= 5 then
+			return 1 -- Arqueiro
+		elseif atkRange >= 2 then
+			return 3 -- Lanceiro
+		else
+			return 2 -- Espadachim
+		end
+	end
+	return 0
+end
+
+-- =====================================================================
+-- Mercenários Clássicos (/merai — Arqueiro, Espadachim, Lanceiro, Suporte)
+-- Garante que skills ofensivas e buffs disparem mesmo quando GetMerType()==0
+-- =====================================================================
+local function TryAureumClassicMercCombat(myid, enemy)
+	if AureumIsMerc(myid) ~= 1 or (AureumSpiritType ~= nil and AureumSpiritType > 0) then
+		return 0
+	end
+	local mclass = AureumResolveMercClass(myid)
+	if mclass <= 0 then
+		return 0
+	end
+	if UseAttackSkill ~= 1 or enemy == nil or enemy == 0 then
+		return 0
+	end
+	if GetV(V_MOTION, enemy) == MOTION_DEAD then
+		return 0
+	end
+	if IsMonster(enemy) ~= 1 and IsPlayerActor(enemy) ~= 1 then
+		return 0
+	end
+	if GetTact(TACT_SKILL, enemy) == SKILL_NEVER then
+		return 0
+	end
+	if AvoidMVPMode >= 1 and GetTact(TACT_BASIC, enemy) == TACT_ATTACK_TOP then
+		return 0
+	end
+	local now = GetTick()
+	if now < AutoSkillTimeout then
+		return 0
+	end
+	local dist = GetDistanceA(myid, enemy)
+	if dist == -1 then
+		return 0
+	end
+	local curSP = GetV(V_SP, myid) or 0
+	local maxSP = GetV(V_MAXSP, myid) or 0
+	local reserve = AttackSkillReserveSP or 0
+	local availSP = curSP - reserve
+	if maxSP > 0 and availSP < 8 then
+		return 0
+	end
+	local mobMin = AutoMobCount or 2
+	if DynamicBossMode == 1 and BossPresent == 1 and BossAutoMobCount > 0 then
+		mobMin = math_min(mobMin, BossAutoMobCount)
+	end
+	local delay = AutoSkillDelay or 400
+	if delay < 300 then delay = 300 end
+
+	-- 1) Arqueiro: Chuva de Flechas (AoE) ou Rajada de Flechas (Alvo Único)
+	if mclass == 1 then
+		if dist <= 9 then
+			if AutoMobMode ~= 0 and AureumCountNearbyMobs(enemy, 2) >= mobMin and (maxSP == 0 or availSP >= 15) then
+				local gx, gy = AureumFindBestGroundCoord(myid, enemy, 9, 2)
+				if gx ~= nil and gx > 0 then
+					local sid, slvl = AureumCastSmartSkill(myid, "merc_shower", 10, enemy, MA_SHOWER, MA_DOUBLE, 1, gx, gy)
+					AutoSkillTimeout = now + delay
+					AutoSkillCastTimeout = AutoSkillTimeout
+					TraceAI("AureumAI Mercenário Arqueiro: AoE "..sid.." Nv."..slvl.." em ("..gx..","..gy..")")
+					return 1
+				end
+			end
+			if maxSP == 0 or availSP >= 12 then
+				local sid, slvl = AureumCastSmartSkill(myid, "merc_double", 10, enemy, MA_DOUBLE, AC_DOUBLE, 0, 0, 0)
+				AutoSkillTimeout = now + delay
+				AutoSkillCastTimeout = AutoSkillTimeout
+				TraceAI("AureumAI Mercenário Arqueiro: Rajada "..sid.." Nv."..slvl.." em "..enemy)
+				return 1
+			end
+		end
+		return 0
+	end
+
+	-- 2) Espadachim: Impacto de Tyr / Impacto Explosivo (AoE) ou Golpe Fulminante
+	if mclass == 2 then
+		if dist <= 2 then
+			if AutoMobMode ~= 0 and AureumCountNearbyMobs(enemy, 2) >= mobMin and (maxSP == 0 or availSP >= 15) then
+				local sid, slvl = AureumCastSmartSkill(myid, "merc_bowling", 10, enemy, MS_BOWLINGBASH, MS_MAGNUM, 0, 0, 0)
+				AutoSkillTimeout = now + delay
+				AutoSkillCastTimeout = AutoSkillTimeout
+				TraceAI("AureumAI Mercenário Espadachim: AoE "..sid.." Nv."..slvl.." em "..enemy)
+				return 1
+			end
+			if maxSP == 0 or availSP >= 8 then
+				local sid, slvl = AureumCastSmartSkill(myid, "merc_bash", 10, enemy, MS_BASH, MS_BOWLINGBASH, 0, 0, 0)
+				AutoSkillTimeout = now + delay
+				AutoSkillCastTimeout = AutoSkillTimeout
+				TraceAI("AureumAI Mercenário Espadachim: Golpe "..sid.." Nv."..slvl.." em "..enemy)
+				return 1
+			end
+		end
+		return 0
+	end
+
+	-- 3) Lanceiro: Brandir Lança (AoE) ou Perfurar / Perfurar em Espiral
+	if mclass == 3 then
+		if dist <= 3 then
+			if AutoMobMode ~= 0 and AureumCountNearbyMobs(enemy, 2) >= mobMin and (maxSP == 0 or availSP >= 12) then
+				local bTarget = enemy
+				if GetBestBrandishTarget ~= nil then
+					local cand = GetBestBrandishTarget(myid)
+					if cand ~= nil and cand > 0 then
+						bTarget = cand
+					end
+				end
+				local sid, slvl = AureumCastSmartSkill(myid, "merc_brandish", 10, bTarget, ML_BRANDISH, KN_BRANDISHSPEAR, 0, 0, 0)
+				AutoSkillTimeout = now + delay
+				AutoSkillCastTimeout = AutoSkillTimeout
+				TraceAI("AureumAI Mercenário Lanceiro: Brandir "..sid.." Nv."..slvl.." em "..bTarget)
+				return 1
+			end
+			if maxSP == 0 or availSP >= 10 then
+				local sid, slvl = AureumCastSmartSkill(myid, "merc_pierce", 10, enemy, ML_PIERCE, ML_SPIRALPIERCE, 0, 0, 0)
+				AutoSkillTimeout = now + delay
+				AutoSkillCastTimeout = AutoSkillTimeout
+				TraceAI("AureumAI Mercenário Lanceiro: Perfurar "..sid.." Nv."..slvl.." em "..enemy)
+				return 1
+			end
+		end
+		return 0
+	end
+
+	return 0
+end
+
+local function DoAureumClassicMercBuffs(myid, buffmode)
+	if AureumIsMerc(myid) ~= 1 or (AureumSpiritType ~= nil and AureumSpiritType > 0) then
+		return 0
+	end
+	local mclass = AureumResolveMercClass(myid)
+	if mclass <= 0 then
+		return 0
+	end
+	local now = GetTick()
+	if now < AutoSkillTimeout then
+		return 0
+	end
+	local owner = GetV(V_OWNER, myid)
+	local curSP = GetV(V_SP, myid) or 0
+	local maxSP = GetV(V_MAXSP, myid) or 0
+	local distOwner = GetDistanceA(myid, owner)
+	local function modeMatch(opt)
+		if opt == nil or opt <= 0 then return false end
+		return (opt == buffmode) or (opt == 1 and (MyState == IDLE_ST or MyState == FOLLOW_ST))
+	end
+
+	-- Buff ofensivo (Rapidez: Espadachim / Lanceiro / Arqueiro)
+	if (mclass == 2 or mclass == 3 or mclass == 1) and modeMatch(UseOffensiveBuff) and (maxSP == 0 or curSP >= 20) and now >= (AureumSpiritTimers["m_quicken"] or 0) then
+		local sid, slvl = AureumCastSmartSkill(myid, "m_quicken", 5, myid, MER_QUICKEN, 0, 0, 0, 0)
+		AureumSpiritTimers["m_quicken"] = now + 90000
+		AutoSkillTimeout = now + 500
+		AutoSkillCastTimeout = AutoSkillTimeout
+		TraceAI("AureumAI Mercenário: Rapidez ("..sid.." Nv."..slvl..") ativada")
+		return 1
+	end
+
+	-- Buffs defensivos (Espadachim: Aparar Golpe | Lanceiro: Bloqueio + Escudo Refletor)
+	if mclass == 2 and modeMatch(UseDefensiveBuff) and (maxSP == 0 or curSP >= 30) and now >= (AureumSpiritTimers["m_parry"] or 0) then
+		local sid, slvl = AureumCastSmartSkill(myid, "m_parry", 10, myid, MS_PARRYING, 0, 0, 0, 0)
+		AureumSpiritTimers["m_parry"] = now + 55000
+		AutoSkillTimeout = now + 500
+		AutoSkillCastTimeout = AutoSkillTimeout
+		TraceAI("AureumAI Mercenário Espadachim: Aparar Golpe ("..sid.." Nv."..slvl..")")
+		return 1
+	end
+	if mclass == 3 and modeMatch(UseDefensiveBuff) and (maxSP == 0 or curSP >= 20) and now >= (AureumSpiritTimers["m_autoguard"] or 0) then
+		local sid, slvl = AureumCastSmartSkill(myid, "m_autoguard", 10, myid, ML_AUTOGUARD, CR_AUTOGUARD, 0, 0, 0)
+		AureumSpiritTimers["m_autoguard"] = now + 240000
+		AutoSkillTimeout = now + 500
+		AutoSkillCastTimeout = AutoSkillTimeout
+		TraceAI("AureumAI Mercenário Lanceiro: Bloqueio ("..sid.." Nv."..slvl..")")
+		return 1
+	end
+	if mclass == 3 and modeMatch(UseDefensiveBuff) and (maxSP == 0 or curSP >= 35) and now >= (AureumSpiritTimers["m_reflect"] or 0) then
+		local sid, slvl = AureumCastSmartSkill(myid, "m_reflect", 10, myid, ML_REFLECTSHIELD, CR_REFLECTSHIELD, 0, 0, 0)
+		AureumSpiritTimers["m_reflect"] = now + 240000
+		AutoSkillTimeout = now + 500
+		AutoSkillCastTimeout = AutoSkillTimeout
+		TraceAI("AureumAI Mercenário Lanceiro: Escudo Refletor ("..sid.." Nv."..slvl..")")
+		return 1
+	end
+	if mclass == 3 and UseSacrificeOwner == 1 and distOwner ~= -1 and distOwner <= 9 and (maxSP == 0 or curSP >= 25) and now >= (AureumSpiritTimers["m_devotion"] or 0) then
+		local sid, slvl = AureumCastSmartSkill(myid, "m_devotion", 5, owner, ML_DEVOTION, CR_DEVOTION, 0, 0, 0)
+		AureumSpiritTimers["m_devotion"] = now + 45000
+		AutoSkillTimeout = now + 600
+		AutoSkillCastTimeout = AutoSkillTimeout
+		TraceAI("AureumAI Mercenário Lanceiro: Redenção ("..sid.." Nv."..slvl..") no dono")
+		return 1
+	end
+
+	-- Buffs de Suporte (Bênção, Agi, Kyrie, Magnificat)
+	if (mclass == 4 or modeMatch(UseBlessingOwner)) and modeMatch(UseBlessingOwner) and distOwner ~= -1 and distOwner <= 9 and (maxSP == 0 or curSP >= 20) and now >= (AureumSpiritTimers["m_bless_owner"] or 0) then
+		local sid, slvl = AureumCastSmartSkill(myid, "m_bless_owner", 10, owner, MER_BLESSING, AL_BLESSING, 0, 0, 0)
+		AureumSpiritTimers["m_bless_owner"] = now + 180000
+		AutoSkillTimeout = now + 500
+		AutoSkillCastTimeout = AutoSkillTimeout
+		TraceAI("AureumAI Mercenário: Bênção ("..sid.." Nv."..slvl..") no dono")
+		return 1
+	end
+	if (mclass == 4 or modeMatch(UseIncAgiOwner)) and modeMatch(UseIncAgiOwner) and distOwner ~= -1 and distOwner <= 9 and (maxSP == 0 or curSP >= 20) and now >= (AureumSpiritTimers["m_agi_owner"] or 0) then
+		local sid, slvl = AureumCastSmartSkill(myid, "m_agi_owner", 10, owner, MER_INCAGI, AL_INCAGI, 0, 0, 0)
+		AureumSpiritTimers["m_agi_owner"] = now + 180000
+		AutoSkillTimeout = now + 500
+		AutoSkillCastTimeout = AutoSkillTimeout
+		TraceAI("AureumAI Mercenário: Aumentar Agilidade ("..sid.." Nv."..slvl..") no dono")
+		return 1
+	end
+	if modeMatch(UseKyrieOwner) and distOwner ~= -1 and distOwner <= 9 and (maxSP == 0 or curSP >= 20) and now >= (AureumSpiritTimers["m_kyrie_owner"] or 0) then
+		local sid, slvl = AureumCastSmartSkill(myid, "m_kyrie_owner", 10, owner, MER_KYRIE, 0, 0, 0, 0)
+		AureumSpiritTimers["m_kyrie_owner"] = now + 90000
+		AutoSkillTimeout = now + 500
+		AutoSkillCastTimeout = AutoSkillTimeout
+		TraceAI("AureumAI Mercenário: Kyrie Eleison ("..sid.." Nv."..slvl..") no dono")
+		return 1
+	end
+	if modeMatch(UseAutoMag) and (maxSP == 0 or curSP >= 30) and now >= (AureumSpiritTimers["m_mag"] or 0) then
+		local sid, slvl = AureumCastSmartSkill(myid, "m_mag", 5, myid, MER_MAGNIFICAT, PR_MAGNIFICAT, 0, 0, 0)
+		AureumSpiritTimers["m_mag"] = now + 60000
+		AutoSkillTimeout = now + 600
+		AutoSkillCastTimeout = AutoSkillTimeout
+		TraceAI("AureumAI Mercenário: Magnificat ("..sid.." Nv."..slvl..")")
+		return 1
+	end
+	return 0
+end
+
+-- =====================================================================
 -- Espíritos de Invocação do Espiritualista (AureumRO — Rebalance Taekwon)
 -- 1 = Cavaleiro | 2 = Templário | 3 = Bruxo | 4 = Sacerdote | 5 = Caçador
 -- =====================================================================
 local function TryAureumSpiritCombat(myid, enemy)
-	if IsHomun(myid) ~= 0 or AureumSpiritType == nil or AureumSpiritType <= 0 then
+	if AureumIsMerc(myid) ~= 1 or AureumSpiritType == nil or AureumSpiritType <= 0 then
 		return 0
 	end
 	if UseAttackSkill ~= 1 or enemy == nil or enemy == 0 then
@@ -174,38 +591,39 @@ local function TryAureumSpiritCombat(myid, enemy)
 		return 0
 	end
 	local curSP = GetV(V_SP, myid) or 0
+	local maxSP = GetV(V_MAXSP, myid) or 0
 	local delay = SpiritSkillDelay or 1500
 
 	-- 1) Espírito do Cavaleiro: Provocar (puxa aggro do dono/MVP) + Brandir Lança (Nv. 10)
 	if AureumSpiritType == 1 then
 		local owner = GetV(V_OWNER, myid)
-		if SpiritKnightProvoke == 1 and IsPlayerActor(enemy) == 0 and dist <= 9 and curSP >= 12 then
+		if SpiritKnightProvoke == 1 and IsPlayerActor(enemy) == 0 and dist <= 9 and (maxSP == 0 or curSP >= 10) then
 			local targetOfEnemy = GetV(V_TARGET, enemy)
 			local needProvoke = (targetOfEnemy == owner or IsPriorityMobTarget(enemy) == 1)
 			local nextProvoke = AureumSpiritProvokeUntil[enemy] or 0
 			if needProvoke and now >= nextProvoke then
-				SkillObject(myid, 10, SM_PROVOKE, enemy)
+				local sid, slvl = AureumCastSmartSkill(myid, "sp_knight_provoke", 10, enemy, SM_PROVOKE, MER_PROVOKE, 0, 0, 0)
 				AureumSpiritProvokeUntil[enemy] = now + 4500
 				AureumSpiritAtkTimeout = now + 600
 				AutoSkillTimeout = now + (AutoSkillDelay or 350)
 				AutoSkillCastTimeout = AutoSkillTimeout
-				TraceAI("AureumRO Espírito do Cavaleiro: Provocar em "..enemy)
+				TraceAI("AureumRO Espírito do Cavaleiro: Provocar ("..sid.." Nv."..slvl..") em "..enemy)
 				return 1
 			end
 		end
-		if SpiritKnightBrandish == 1 and dist <= 3 and curSP >= 12 then
+		if SpiritKnightBrandish == 1 and dist <= 3 and (maxSP == 0 or curSP >= 10) then
 			local bTarget = enemy
 			if GetBestBrandishTarget ~= nil then
-				local cand = GetBestBrandishTarget(enemy)
-				if cand ~= nil and cand ~= 0 then
+				local cand = GetBestBrandishTarget(myid)
+				if cand ~= nil and cand > 0 then
 					bTarget = cand
 				end
 			end
-			SkillObject(myid, 10, KN_BRANDISHSPEAR, bTarget)
+			local sid, slvl = AureumCastSmartSkill(myid, "sp_knight_brandish", 10, bTarget, KN_BRANDISHSPEAR, ML_BRANDISH, 0, 0, 0)
 			AureumSpiritAtkTimeout = now + delay
 			AutoSkillTimeout = now + (AutoSkillDelay or 400)
 			AutoSkillCastTimeout = AutoSkillTimeout
-			TraceAI("AureumRO Espírito do Cavaleiro: Brandir Lança (Nv.10) em "..bTarget)
+			TraceAI("AureumRO Espírito do Cavaleiro: Brandir Lança ("..sid.." Nv."..slvl..") em "..bTarget)
 			return 1
 		end
 		return 0
@@ -214,44 +632,44 @@ local function TryAureumSpiritCombat(myid, enemy)
 	-- 3) Espírito do Bruxo: Magias de área (+50% dano final, sem ataque básico)
 	--    Nevasca (89), Chuva de Meteoros (83), Ira de Thor (85), Fúria da Terra (91)
 	if AureumSpiritType == 3 then
-		if dist > 9 or curSP < 30 then
+		if dist > 9 or (maxSP > 0 and curSP < 15) then
 			return 0
 		end
 		local list = {}
 		local count = 0
-		local function addWizSpell(enabled, skillId, lvl, minSp)
-			if enabled == 1 and curSP >= minSp then
+		local function addWizSpell(enabled, skillId, lvl, minSp, keyName)
+			if enabled == 1 and (maxSP == 0 or curSP >= minSp) then
 				count = count + 1
-				list[count] = {skillId, lvl}
+				list[count] = {skillId, lvl, keyName}
 			end
 		end
 		local prio = SpiritWizPriority or 0
 		if prio == 1 then
-			addWizSpell(SpiritWizStormGust, WZ_STORMGUST, 10, 78)
-			addWizSpell(SpiritWizMeteor, WZ_METEOR, 10, 60)
-			addWizSpell(SpiritWizVermilion, WZ_VERMILION, 10, 60)
-			addWizSpell(SpiritWizHeavenDrive, WZ_HEAVENDRIVE, 5, 44)
+			addWizSpell(SpiritWizStormGust, WZ_STORMGUST, 10, 40, "sp_wiz_sg")
+			addWizSpell(SpiritWizMeteor, WZ_METEOR, 10, 35, "sp_wiz_ms")
+			addWizSpell(SpiritWizVermilion, WZ_VERMILION, 10, 35, "sp_wiz_lov")
+			addWizSpell(SpiritWizHeavenDrive, WZ_HEAVENDRIVE, 5, 20, "sp_wiz_hd")
 		elseif prio == 2 then
-			addWizSpell(SpiritWizMeteor, WZ_METEOR, 10, 60)
-			addWizSpell(SpiritWizStormGust, WZ_STORMGUST, 10, 78)
-			addWizSpell(SpiritWizVermilion, WZ_VERMILION, 10, 60)
-			addWizSpell(SpiritWizHeavenDrive, WZ_HEAVENDRIVE, 5, 44)
+			addWizSpell(SpiritWizMeteor, WZ_METEOR, 10, 35, "sp_wiz_ms")
+			addWizSpell(SpiritWizStormGust, WZ_STORMGUST, 10, 40, "sp_wiz_sg")
+			addWizSpell(SpiritWizVermilion, WZ_VERMILION, 10, 35, "sp_wiz_lov")
+			addWizSpell(SpiritWizHeavenDrive, WZ_HEAVENDRIVE, 5, 20, "sp_wiz_hd")
 		elseif prio == 3 then
-			addWizSpell(SpiritWizVermilion, WZ_VERMILION, 10, 60)
-			addWizSpell(SpiritWizStormGust, WZ_STORMGUST, 10, 78)
-			addWizSpell(SpiritWizMeteor, WZ_METEOR, 10, 60)
-			addWizSpell(SpiritWizHeavenDrive, WZ_HEAVENDRIVE, 5, 44)
+			addWizSpell(SpiritWizVermilion, WZ_VERMILION, 10, 35, "sp_wiz_lov")
+			addWizSpell(SpiritWizStormGust, WZ_STORMGUST, 10, 40, "sp_wiz_sg")
+			addWizSpell(SpiritWizMeteor, WZ_METEOR, 10, 35, "sp_wiz_ms")
+			addWizSpell(SpiritWizHeavenDrive, WZ_HEAVENDRIVE, 5, 20, "sp_wiz_hd")
 		elseif prio == 4 then
-			addWizSpell(SpiritWizHeavenDrive, WZ_HEAVENDRIVE, 5, 44)
-			addWizSpell(SpiritWizStormGust, WZ_STORMGUST, 10, 78)
-			addWizSpell(SpiritWizMeteor, WZ_METEOR, 10, 60)
-			addWizSpell(SpiritWizVermilion, WZ_VERMILION, 10, 60)
+			addWizSpell(SpiritWizHeavenDrive, WZ_HEAVENDRIVE, 5, 20, "sp_wiz_hd")
+			addWizSpell(SpiritWizStormGust, WZ_STORMGUST, 10, 40, "sp_wiz_sg")
+			addWizSpell(SpiritWizMeteor, WZ_METEOR, 10, 35, "sp_wiz_ms")
+			addWizSpell(SpiritWizVermilion, WZ_VERMILION, 10, 35, "sp_wiz_lov")
 		else
 			-- Rotação equilibrada entre todas as magias ligadas
-			addWizSpell(SpiritWizStormGust, WZ_STORMGUST, 10, 78)
-			addWizSpell(SpiritWizMeteor, WZ_METEOR, 10, 60)
-			addWizSpell(SpiritWizVermilion, WZ_VERMILION, 10, 60)
-			addWizSpell(SpiritWizHeavenDrive, WZ_HEAVENDRIVE, 5, 44)
+			addWizSpell(SpiritWizStormGust, WZ_STORMGUST, 10, 40, "sp_wiz_sg")
+			addWizSpell(SpiritWizMeteor, WZ_METEOR, 10, 35, "sp_wiz_ms")
+			addWizSpell(SpiritWizVermilion, WZ_VERMILION, 10, 35, "sp_wiz_lov")
+			addWizSpell(SpiritWizHeavenDrive, WZ_HEAVENDRIVE, 5, 20, "sp_wiz_hd")
 		end
 		if count == 0 then
 			return 0
@@ -266,32 +684,26 @@ local function TryAureumSpiritCombat(myid, enemy)
 			end
 			chosen = list[AureumSpiritWizIndex]
 		end
-		local gx, gy = GetV(V_POSITION, enemy)
-		if AoEMaximizeTargets == 1 and GetBestAoECoord ~= nil then
-			local bx, by = GetBestAoECoord(myid, 9, 4)
-			if bx ~= nil and by ~= nil and bx > 0 and by > 0 then
-				gx, gy = bx, by
-			end
-		end
+		local gx, gy = AureumFindBestGroundCoord(myid, enemy, 9, 4)
 		if gx == nil or gx <= 0 then
 			return 0
 		end
-		SkillGround(myid, chosen[2], chosen[1], gx, gy)
+		local sid, slvl = AureumCastSmartSkill(myid, chosen[3], chosen[2], enemy, chosen[1], 0, 1, gx, gy)
 		AureumSpiritAtkTimeout = now + (SpiritSkillDelay or 1800)
 		AutoSkillTimeout = now + (AutoSkillDelay or 400)
 		AutoSkillCastTimeout = AutoSkillTimeout
-		TraceAI("AureumRO Espírito do Bruxo: magia "..chosen[1].." Nv."..chosen[2].." em ("..gx..","..gy..")")
+		TraceAI("AureumRO Espírito do Bruxo: magia "..sid.." Nv."..slvl.." em ("..gx..","..gy..")")
 		return 1
 	end
 
 	-- 5) Espírito do Caçador: Rajada de Flechas (Nv. 10) à distância
 	if AureumSpiritType == 5 then
-		if SpiritHunterDoubleStrafe == 1 and dist <= 9 and curSP >= 12 then
-			SkillObject(myid, 10, AC_DOUBLE, enemy)
+		if SpiritHunterDoubleStrafe == 1 and dist <= 9 and (maxSP == 0 or curSP >= 10) then
+			local sid, slvl = AureumCastSmartSkill(myid, "sp_hunter_ds", 10, enemy, AC_DOUBLE, MA_DOUBLE, 0, 0, 0)
 			AureumSpiritAtkTimeout = now + delay
 			AutoSkillTimeout = now + (AutoSkillDelay or 350)
 			AutoSkillCastTimeout = AutoSkillTimeout
-			TraceAI("AureumRO Espírito do Caçador: Rajada de Flechas (Nv.10) em "..enemy)
+			TraceAI("AureumRO Espírito do Caçador: Rajada de Flechas ("..sid.." Nv."..slvl..") em "..enemy)
 			return 1
 		end
 		return 0
@@ -301,7 +713,7 @@ local function TryAureumSpiritCombat(myid, enemy)
 end
 
 local function DoAureumSpiritSupport(myid, buffmode)
-	if IsHomun(myid) ~= 0 or AureumSpiritType == nil or AureumSpiritType <= 0 then
+	if AureumIsMerc(myid) ~= 1 or AureumSpiritType == nil or AureumSpiritType <= 0 then
 		return 0
 	end
 	local now = GetTick()
@@ -310,40 +722,41 @@ local function DoAureumSpiritSupport(myid, buffmode)
 	end
 	local owner = GetV(V_OWNER, myid)
 	local curSP = GetV(V_SP, myid) or 0
+	local maxSP = GetV(V_MAXSP, myid) or 0
 	local distOwner = GetDistanceA(myid, owner)
 
 	-- 2) Espírito do Templário (Guardião): Redenção, Bloqueio, Escudo Refletor, Aura Sagrada
 	if AureumSpiritType == 2 then
-		if SpiritCrusDevotion == 1 and curSP >= 25 and distOwner ~= -1 and distOwner <= 9 and now >= (AureumSpiritTimers["devotion"] or 0) then
-			SkillObject(myid, 5, CR_DEVOTION, owner)
+		if SpiritCrusDevotion == 1 and (maxSP == 0 or curSP >= 20) and distOwner ~= -1 and distOwner <= 9 and now >= (AureumSpiritTimers["devotion"] or 0) then
+			local sid, slvl = AureumCastSmartSkill(myid, "sp_crus_devotion", 5, owner, CR_DEVOTION, ML_DEVOTION, 0, 0, 0)
 			AureumSpiritTimers["devotion"] = now + 45000
 			AutoSkillTimeout = now + 600
 			AutoSkillCastTimeout = AutoSkillTimeout
-			TraceAI("AureumRO Espírito do Templário: Redenção no dono")
+			TraceAI("AureumRO Espírito do Templário: Redenção ("..sid.." Nv."..slvl..") no dono")
 			return 1
 		end
-		if SpiritCrusAutoGuard == 1 and curSP >= 30 and now >= (AureumSpiritTimers["autoguard"] or 0) then
-			SkillObject(myid, 10, CR_AUTOGUARD, myid)
+		if SpiritCrusAutoGuard == 1 and (maxSP == 0 or curSP >= 20) and now >= (AureumSpiritTimers["autoguard"] or 0) then
+			local sid, slvl = AureumCastSmartSkill(myid, "sp_crus_ag", 10, myid, CR_AUTOGUARD, ML_AUTOGUARD, 0, 0, 0)
 			AureumSpiritTimers["autoguard"] = now + 240000
 			AutoSkillTimeout = now + 500
 			AutoSkillCastTimeout = AutoSkillTimeout
-			TraceAI("AureumRO Espírito do Templário: Bloqueio ativado")
+			TraceAI("AureumRO Espírito do Templário: Bloqueio ("..sid.." Nv."..slvl..") ativado")
 			return 1
 		end
-		if SpiritCrusReflect == 1 and curSP >= 50 and now >= (AureumSpiritTimers["reflect"] or 0) then
-			SkillObject(myid, 10, CR_REFLECTSHIELD, myid)
+		if SpiritCrusReflect == 1 and (maxSP == 0 or curSP >= 30) and now >= (AureumSpiritTimers["reflect"] or 0) then
+			local sid, slvl = AureumCastSmartSkill(myid, "sp_crus_rs", 10, myid, CR_REFLECTSHIELD, ML_REFLECTSHIELD, 0, 0, 0)
 			AureumSpiritTimers["reflect"] = now + 240000
 			AutoSkillTimeout = now + 500
 			AutoSkillCastTimeout = AutoSkillTimeout
-			TraceAI("AureumRO Espírito do Templário: Escudo Refletor ativado")
+			TraceAI("AureumRO Espírito do Templário: Escudo Refletor ("..sid.." Nv."..slvl..") ativado")
 			return 1
 		end
-		if SpiritCrusDefender == 1 and curSP >= 30 and now >= (AureumSpiritTimers["defender"] or 0) then
-			SkillObject(myid, 5, CR_DEFENDER, myid)
+		if SpiritCrusDefender == 1 and (maxSP == 0 or curSP >= 20) and now >= (AureumSpiritTimers["defender"] or 0) then
+			local sid, slvl = AureumCastSmartSkill(myid, "sp_crus_def", 5, myid, CR_DEFENDER, ML_DEFENDER, 0, 0, 0)
 			AureumSpiritTimers["defender"] = now + 160000
 			AutoSkillTimeout = now + 500
 			AutoSkillCastTimeout = AutoSkillTimeout
-			TraceAI("AureumRO Espírito do Templário: Aura Sagrada ativada")
+			TraceAI("AureumRO Espírito do Templário: Aura Sagrada ("..sid.." Nv."..slvl..") ativada")
 			return 1
 		end
 		return 0
@@ -353,48 +766,48 @@ local function DoAureumSpiritSupport(myid, buffmode)
 	if AureumSpiritType == 4 then
 		local ownerHP = HPPercent(owner)
 		local healThresh = HealOwnerHP or 80
-		if SpiritPriestHeal == 1 and ownerHP < healThresh and curSP >= 40 and distOwner ~= -1 and distOwner <= 9 and now >= (AureumSpiritTimers["heal"] or 0) then
-			SkillObject(myid, 10, AL_HEAL, owner)
+		if SpiritPriestHeal == 1 and ownerHP < healThresh and (maxSP == 0 or curSP >= 15) and distOwner ~= -1 and distOwner <= 9 and now >= (AureumSpiritTimers["heal"] or 0) then
+			local sid, slvl = AureumCastSmartSkill(myid, "sp_priest_heal", 10, owner, AL_HEAL, 0, 0, 0, 0)
 			AureumSpiritTimers["heal"] = now + 1000
 			AutoSkillTimeout = now + 500
 			AutoSkillCastTimeout = AutoSkillTimeout
-			TraceAI("AureumRO Espírito do Sacerdote: Curar (Nv.10) no dono (HP "..ownerHP.."%)")
+			TraceAI("AureumRO Espírito do Sacerdote: Curar ("..sid.." Nv."..slvl..") no dono (HP "..ownerHP.."%)")
 			return 1
 		end
 		local sancThresh = SpiritSanctuaryHP or 65
-		if SpiritPriestSanctuary == 1 and (ownerHP < sancThresh or GetAggroCount(owner) >= 2) and curSP >= 33 and distOwner ~= -1 and distOwner <= 9 and now >= (AureumSpiritTimers["sanctuary"] or 0) then
+		if SpiritPriestSanctuary == 1 and (ownerHP < sancThresh or GetAggroCount(owner) >= 2) and (maxSP == 0 or curSP >= 20) and distOwner ~= -1 and distOwner <= 9 and now >= (AureumSpiritTimers["sanctuary"] or 0) then
 			local ox, oy = GetV(V_POSITION, owner)
 			if ox ~= nil and ox > 0 then
-				SkillGround(myid, 7, AL_SANCTUARY, ox, oy)
+				local sid, slvl = AureumCastSmartSkill(myid, "sp_priest_sanc", 7, owner, AL_SANCTUARY, 0, 1, ox, oy)
 				AureumSpiritTimers["sanctuary"] = now + 15000
 				AutoSkillTimeout = now + 800
 				AutoSkillCastTimeout = AutoSkillTimeout
-				TraceAI("AureumRO Espírito do Sacerdote: Santuário aos pés do dono")
+				TraceAI("AureumRO Espírito do Sacerdote: Santuário ("..sid.." Nv."..slvl..") aos pés do dono")
 				return 1
 			end
 		end
-		if SpiritPriestBlessing == 1 and curSP >= 64 and distOwner ~= -1 and distOwner <= 9 and now >= (AureumSpiritTimers["blessing"] or 0) then
-			SkillObject(myid, 10, AL_BLESSING, owner)
+		if SpiritPriestBlessing == 1 and (maxSP == 0 or curSP >= 20) and distOwner ~= -1 and distOwner <= 9 and now >= (AureumSpiritTimers["blessing"] or 0) then
+			local sid, slvl = AureumCastSmartSkill(myid, "sp_priest_bless", 10, owner, AL_BLESSING, MER_BLESSING, 0, 0, 0)
 			AureumSpiritTimers["blessing"] = now + 180000
 			AutoSkillTimeout = now + 500
 			AutoSkillCastTimeout = AutoSkillTimeout
-			TraceAI("AureumRO Espírito do Sacerdote: Bênção no dono")
+			TraceAI("AureumRO Espírito do Sacerdote: Bênção ("..sid.." Nv."..slvl..") no dono")
 			return 1
 		end
-		if SpiritPriestIncAgi == 1 and curSP >= 45 and distOwner ~= -1 and distOwner <= 9 and now >= (AureumSpiritTimers["incagi"] or 0) then
-			SkillObject(myid, 10, AL_INCAGI, owner)
+		if SpiritPriestIncAgi == 1 and (maxSP == 0 or curSP >= 20) and distOwner ~= -1 and distOwner <= 9 and now >= (AureumSpiritTimers["incagi"] or 0) then
+			local sid, slvl = AureumCastSmartSkill(myid, "sp_priest_agi", 10, owner, AL_INCAGI, MER_INCAGI, 0, 0, 0)
 			AureumSpiritTimers["incagi"] = now + 180000
 			AutoSkillTimeout = now + 500
 			AutoSkillCastTimeout = AutoSkillTimeout
-			TraceAI("AureumRO Espírito do Sacerdote: Aumentar Agilidade no dono")
+			TraceAI("AureumRO Espírito do Sacerdote: Aumentar Agilidade ("..sid.." Nv."..slvl..") no dono")
 			return 1
 		end
-		if SpiritPriestMagnificat == 1 and curSP >= 40 and now >= (AureumSpiritTimers["magnificat"] or 0) then
-			SkillObject(myid, 5, PR_MAGNIFICAT, myid)
+		if SpiritPriestMagnificat == 1 and (maxSP == 0 or curSP >= 20) and now >= (AureumSpiritTimers["magnificat"] or 0) then
+			local sid, slvl = AureumCastSmartSkill(myid, "sp_priest_mag", 5, myid, PR_MAGNIFICAT, MER_MAGNIFICAT, 0, 0, 0)
 			AureumSpiritTimers["magnificat"] = now + 60000
 			AutoSkillTimeout = now + 600
 			AutoSkillCastTimeout = AutoSkillTimeout
-			TraceAI("AureumRO Espírito do Sacerdote: Magnificat ativado")
+			TraceAI("AureumRO Espírito do Sacerdote: Magnificat ("..sid.." Nv."..slvl..") ativado")
 			return 1
 		end
 		return 0
@@ -402,12 +815,12 @@ local function DoAureumSpiritSupport(myid, buffmode)
 
 	-- 5) Espírito do Caçador: Caminho do Vento (SN_WINDWALK)
 	if AureumSpiritType == 5 then
-		if SpiritHunterWindWalk == 1 and curSP >= 100 and now >= (AureumSpiritTimers["windwalk"] or 0) then
-			SkillObject(myid, 10, SN_WINDWALK, myid)
+		if SpiritHunterWindWalk == 1 and (maxSP == 0 or curSP >= 30) and now >= (AureumSpiritTimers["windwalk"] or 0) then
+			local sid, slvl = AureumCastSmartSkill(myid, "sp_hunter_ww", 10, myid, SN_WINDWALK, 0, 0, 0, 0)
 			AureumSpiritTimers["windwalk"] = now + 240000
 			AutoSkillTimeout = now + 500
 			AutoSkillCastTimeout = AutoSkillTimeout
-			TraceAI("AureumRO Espírito do Caçador: Caminho do Vento ativado")
+			TraceAI("AureumRO Espírito do Caçador: Caminho do Vento ("..sid.." Nv."..slvl..") ativado")
 			return 1
 		end
 	end
@@ -417,10 +830,13 @@ end
 
 -- Prioridade #1 para habilidades reformuladas do AureumRO:
 -- * Homúnculos: Vanilmirth Bioexplosão (8016) / Filir S.B.R.44 (8012)
--- * Assistentes/Espíritos do Espiritualista (/merai): Cavaleiro, Bruxo e Caçador
+-- * Assistentes/Espíritos do Espiritualista (/merai): Espíritos + Mercenários Clássicos
 local function TryAureumSpecialSkill(myid, enemy)
-	if IsHomun(myid) == 0 and AureumSpiritType ~= nil and AureumSpiritType > 0 then
-		return TryAureumSpiritCombat(myid, enemy)
+	if AureumIsMerc(myid) == 1 then
+		if AureumSpiritType ~= nil and AureumSpiritType > 0 then
+			return TryAureumSpiritCombat(myid, enemy)
+		end
+		return TryAureumClassicMercCombat(myid, enemy)
 	end
 	if IsHomun(myid) ~= 1 or UseAttackSkill ~= 1 or enemy == nil or enemy == 0 then
 		return 0
@@ -569,9 +985,18 @@ end
 
 function doInit(myid)
 	local logstring="Verificando configuração..."
+	-- Corrige clientes Ragexe modernos onde GetV(V_HOMUNTYPE, merc) retorna 0 em vez de nil
+	if AureumIsMercContext == 1 or TypeString == "M" then
+		IsHomun = function() return 0 end
+	end
 	local isHomun = IsHomun(myid)
 	if isHomun == 0 then -- Contorno necessário pois GetV(V_MERTYPE,id) não diferencia todos os assistentes
 		MercType=GetMerType(myid)
+		if (MercType == nil or MercType == 0) and AureumMercClass ~= nil and AureumMercClass > 0 then
+			if AureumMercClass == 1 and ARCHER10 ~= nil then MercType = ARCHER10
+			elseif AureumMercClass == 2 and SWORDMAN10 ~= nil then MercType = SWORDMAN10
+			elseif AureumMercClass == 3 and LANCER10 ~= nil then MercType = LANCER10 end
+		end
 	end
 
 	-- Normaliza chaves legadas/opcionais para compatibilidade entre versões do AzzyAI
@@ -647,7 +1072,9 @@ function doInit(myid)
 	AureumSpiritWizIndex = 0
 	AureumSpiritTimers = {}
 	AureumSpiritProvokeUntil = {}
-	-- Espíritos de Invocação do Espiritualista (AureumRO — Rebalance Taekwon)
+	AureumSkillProbe = {}
+	-- Classe do Mercenário Clássico & Espíritos de Invocação do Espiritualista (AureumRO)
+	if AureumMercClass == nil then AureumMercClass = 0 end
 	if AureumSpiritType == nil then AureumSpiritType = 0 end
 	if SpiritSkillDelay == nil then SpiritSkillDelay = 1500 end
 	if SpiritKnightProvoke == nil then SpiritKnightProvoke = 1 end
@@ -1466,10 +1893,14 @@ function	OnCHASE_ST ()
 		end
 		return
 	elseif TryAureumSpecialSkill(MyID, MyEnemy) == 1 then
-		-- Prioridade #1 AureumRO (Bioexplosão / S.B.R.44 / Espíritos do Espiritualista) disparada durante perseguição
-		if IsHomun(MyID) == 0 and AureumSpiritType == 3 then
+		-- Prioridade #1 AureumRO (Bioexplosão / S.B.R.44 / Mercenários / Espíritos) disparada durante perseguição
+		-- Retorna imediatamente para evitar que Move() na mesma tick cancele o pacote da skill
+		if AureumIsMerc(MyID) == 1 then
 			return
 		end
+	elseif AureumIsMerc(MyID) == 1 and AureumSpiritType == 3 and GetDistanceA(MyID, MyEnemy) ~= -1 and GetDistanceA(MyID, MyEnemy) <= 9 then
+		-- Espírito do Bruxo já está ao alcance de magia (<= 9): mantém distância segura sem andar até o melee
+		return
 	elseif UseSkillOnly == -1 and (now >= AutoSkillTimeout) then
 		local tact_skill,tact_debuff,tact_sp,tact_skillclass=GetTact(TACT_SKILL,MyEnemy),GetTact(TACT_DEBUFF,MyEnemy),GetTact(TACT_SP,MyEnemy),GetTact(TACT_SKILLCLASS,MyEnemy)
 		local skilltouse={-1,0,0}
@@ -1956,7 +2387,8 @@ function OnATTACK_ST ()
 	end
 
 	-- Executa ataque normal e/ou habilidade selecionada
-	if (UseSkillOnly ~= 1) then
+	-- Não dispara Attack() após usedAureumSpecial==1 na mesma tick para evitar cancelar o pacote da skill no cliente RO
+	if (UseSkillOnly ~= 1 and usedAureumSpecial ~= 1 and not (AureumIsMerc(MyID) == 1 and AureumSpiritType == 3)) then
 		Attack (MyID,MyEnemy)
 		TraceAI("Ataque normal contra: "..MyEnemy)
 		if myHomunType == ELEANOR and ((EleanorDoNotSwitchMode==1 and EleanorMode==-1) or EleanorMode==1) then
@@ -3015,9 +3447,15 @@ function DoAutoBuffs(buffmode)
 		end
 	end
 	TraceAI("DoAutoBuffs"..buffmode)
-	if IsHomun(MyID) == 0 and AureumSpiritType ~= nil and AureumSpiritType > 0 then
-		if DoAureumSpiritSupport(MyID, buffmode) == 1 then
-			return
+	if AureumIsMerc(MyID) == 1 then
+		if AureumSpiritType ~= nil and AureumSpiritType > 0 then
+			if DoAureumSpiritSupport(MyID, buffmode) == 1 then
+				return
+			end
+		else
+			if DoAureumClassicMercBuffs(MyID, buffmode) == 1 then
+				return
+			end
 		end
 	end
 	local owner = GetV(V_OWNER,MyID)
@@ -4171,7 +4609,7 @@ function AI(myid)
 		end
 		local vmotion = GetV(V_MOTION,v)
 		local vtype = nil
-		if isHomun==1 then
+		if isHomun==1 or isMon==1 then
 			vtype = GetV(V_HOMUNTYPE,v)
 		end
 		if vtype==1102 and vx==174 and vy==33 and vmotion==MOTION_STAND then
@@ -4233,7 +4671,11 @@ function AI(myid)
 						Summons[v]=1
 					end
 					if (AutoDetectPlant==1 and IsActive[v]~=1 and isHomun~=1) then
-						if (vmotion==MOTION_STAND or vmotion==MOTION_DAMAGE or vmotion==MOTION_DEAD) then
+						-- Em clientes modernos onde o ID real do monstro (>=1000) é conhecido,
+						-- plantas já são filtradas via M_Tactics; não oculta monstros comuns parados!
+						if (vtype ~= nil and vtype >= 1000) then
+							IsActive[v]=1
+						elseif (vmotion==MOTION_STAND or vmotion==MOTION_DAMAGE or vmotion==MOTION_DEAD) then
 							IsActive[v]=0
 						else
 							IsActive[v]=1

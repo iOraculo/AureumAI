@@ -1424,6 +1424,118 @@ verificar("Espírito do Caçador (AureumRO): ativa Caminho do Vento e dispara Ra
 AureumSpiritType = 0; SuperPassive = 0
 actors_db = saved_actors_29
 
+-- Teste 30: Correções v3.1.1 de Mercenários & Espíritos (/merai)
+local saved_actors_30 = actors_db
+local saved_IsHomun_30 = IsHomun
+local saved_TypeString_30 = TypeString
+local saved_MercCtx_30 = AureumIsMercContext
+local M30_OWNER, M30_UNIT, M30_MOB1, M30_MOB2 = 2000070, 110008001, 110008010, 110008011
+
+-- 30a) Bug de clientes modernos onde IsHomun(merc) retorna 1 (GetV(V_HOMUNTYPE)==0 ~= nil) em TypeString="M"
+actors_db = {}
+actors_db[M30_OWNER] = {x=100, y=100, motion=MOTION_STAND, hp=10000, maxhp=10000, sp=1000, maxsp=1000, isMonster=0}
+actors_db[M30_UNIT]  = {owner=M30_OWNER, x=101, y=100, motion=MOTION_STAND, range=9, hp=8000, maxhp=8000, sp=500, maxsp=500, homunType=0, merType=nil, isMonster=0}
+actors_db[M30_MOB1]  = {x=106, y=100, motion=MOTION_STAND, hp=9000, maxhp=9000, homunType=1002, target=0, isMonster=1}
+dofile("USER_AI/M_Config.lua")
+dofile("USER_AI/M_Tactics.lua")
+TypeString = "M"
+AureumIsMercContext = 0
+-- Simula cliente moderno com AzzyUtil stock retornando IsHomun == 1 para mercenário (homunType=0 ~= nil)
+IsHomun = function() return 1 end
+AureumMercClass = 1; AureumSpiritType = 0; SuperPassive = 0; UseAttackSkill = 1; UseSkillOnly = -1; UseOffensiveBuff = 0; UseAutoMag = 0; UseBlessingOwner = 0; UseIncAgiOwner = 0
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0; AutoSkillTimeout = 0; tick = 260000
+actions = {}
+AI(M30_UNIT)
+local m30_fixedIsHomun = (IsHomun(M30_UNIT) == 0)
+local m30_archDouble, m30_archAtkSameTick = false, false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == MA_DOUBLE and a[5] == M30_MOB1 then m30_archDouble = true end
+	if a[1] == "Attack" then m30_archAtkSameTick = true end
+end
+verificar("Mercenário /merai (cliente moderno V_HOMUNTYPE==0): corrige IsHomun->0 e dispara MA_DOUBLE sem Attack sobrescrever",
+	m30_fixedIsHomun and m30_archDouble and not m30_archAtkSameTick)
+
+-- 30b) Mercenários Clássicos com GetMerType()==0 (Arqueiro AoE, Espadachim, Lanceiro, Suporte)
+-- Arqueiro AoE (2 monstros -> MA_SHOWER)
+actors_db[M30_MOB2] = {x=107, y=100, motion=MOTION_STAND, hp=9000, maxhp=9000, homunType=1002, target=0, isMonster=1}
+AureumMercClass = 1; AutoMobMode = 2; AutoMobCount = 2; AutoSkillTimeout = 0; tick = 261000
+MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
+actions = {}
+AI(M30_UNIT)
+local m30_archShower = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillGround" and a[4] == MA_SHOWER then m30_archShower = true end
+end
+verificar("Mercenário Arqueiro (AureumMercClass=1, GetMerType=0): dispara Chuva de Flechas (MA_SHOWER) em grupo", m30_archShower)
+
+-- Espadachim (AureumMercClass=2): ativa MER_QUICKEN (tick 1) e dispara MS_BOWLINGBASH em grupo (tick 2)
+actors_db[M30_UNIT].x, actors_db[M30_UNIT].y, actors_db[M30_UNIT].range = 105, 100, 1
+AureumMercClass = 2; UseOffensiveBuff = 3; UseDefensiveBuff = 0; AutoMobMode = 2; AutoMobCount = 2
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0; AutoSkillTimeout = 0; tick = 262000
+actions = {}
+AI(M30_UNIT)
+local m30_swordQuicken = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == MER_QUICKEN and a[5] == M30_UNIT then m30_swordQuicken = true end
+end
+tick = 262700; AutoSkillTimeout = 0
+actions = {}
+AI(M30_UNIT)
+local m30_swordBowling = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == MS_BOWLINGBASH then m30_swordBowling = true end
+end
+verificar("Mercenário Espadachim (AureumMercClass=2, GetMerType=0): ativa Rapidez (MER_QUICKEN) e dispara Impacto de Tyr (MS_BOWLINGBASH)",
+	m30_swordQuicken and m30_swordBowling)
+
+-- Lanceiro (AureumMercClass=3): dispara ML_BRANDISH em grupo
+actors_db[M30_UNIT].range = 3
+AureumMercClass = 3; UseOffensiveBuff = 0; UseDefensiveBuff = 0; AutoMobMode = 2; AutoMobCount = 2
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0; AutoSkillTimeout = 0; tick = 264000
+actions = {}
+AI(M30_UNIT)
+local m30_spearBrandish = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == ML_BRANDISH then m30_spearBrandish = true end
+end
+verificar("Mercenário Lanceiro (AureumMercClass=3, GetMerType=0): dispara Brandir Lança (ML_BRANDISH) em grupo", m30_spearBrandish)
+
+-- Suporte (AureumMercClass=4): conjura MER_BLESSING no dono
+actors_db[M30_UNIT].x, actors_db[M30_UNIT].y = 101, 100
+AureumMercClass = 4; UseBlessingOwner = 3; UseIncAgiOwner = 0; UseKyrieOwner = 0; UseAutoMag = 0; SuperPassive = 1
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0; AutoSkillTimeout = 0; tick = 265000
+actions = {}
+AI(M30_UNIT)
+local m30_supBless = false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == MER_BLESSING and a[5] == M30_OWNER then m30_supBless = true end
+end
+verificar("Assistente Suporte (AureumMercClass=4, GetMerType=0): conjura Bênção (MER_BLESSING) no dono", m30_supBless)
+
+-- 30c) Sondagem Adaptativa (AureumCastSmartSkill): Espírito do Cavaleiro alterna KN_BRANDISHSPEAR(57) -> ML_BRANDISH(8214) se SP não cair
+actors_db[M30_UNIT].x, actors_db[M30_UNIT].y, actors_db[M30_UNIT].range = 105, 100, 1
+actors_db[M30_UNIT].sp, actors_db[M30_UNIT].maxsp = 500, 500
+AureumMercClass = 0; AureumSpiritType = 1; SuperPassive = 0; UseAttackSkill = 1; SpiritKnightProvoke = 0; SpiritKnightBrandish = 1; SpiritSkillDelay = 500
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0; AutoSkillTimeout = 0; tick = 270000
+actions = {}; AI(M30_UNIT) -- tentativa 1: KN_BRANDISHSPEAR (57), SP permanece 500
+local probe1 = 0
+for _, a in ipairs(actions) do if a[1] == "SkillObject" then probe1 = a[4] end end
+tick = 271000; AutoSkillTimeout = 0; AureumSpiritAtkTimeout = 0
+actions = {}; AI(M30_UNIT) -- tentativa 2: KN_BRANDISHSPEAR (57), SP ainda 500 (failStreak=1)
+tick = 272000; AutoSkillTimeout = 0; AureumSpiritAtkTimeout = 0
+actions = {}; AI(M30_UNIT) -- tentativa 3: failStreak=2 -> alterna automaticamente para ML_BRANDISH (8214)!
+local probe3 = 0
+for _, a in ipairs(actions) do if a[1] == "SkillObject" then probe3 = a[4] end end
+verificar("Sondagem Adaptativa (AureumCastSmartSkill): alterna KN_BRANDISHSPEAR(57) -> ML_BRANDISH(8214) quando servidor rejeita ID",
+	probe1 == KN_BRANDISHSPEAR and probe3 == ML_BRANDISH)
+
+-- Restaura estado global após Teste 30
+AureumMercClass = 0; AureumSpiritType = 0; SuperPassive = 0
+TypeString = saved_TypeString_30
+AureumIsMercContext = saved_MercCtx_30
+IsHomun = saved_IsHomun_30
+actors_db = saved_actors_30
+
 -- ==================================================================
 -- 4. Validação de Presets, Pacotes Modulares de Táticas e Assistente
 -- ==================================================================

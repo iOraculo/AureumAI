@@ -14,8 +14,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("AureumAI")]
 [assembly: AssemblyDescription("AureumAI — Instalador e Configurador Oficial para Ragnarok Online (PT-BR)")]
 [assembly: AssemblyProduct("AureumAI")]
-[assembly: AssemblyVersion("3.1.0.0")]
-[assembly: AssemblyFileVersion("3.1.0.0")]
+[assembly: AssemblyVersion("3.1.1.0")]
+[assembly: AssemblyFileVersion("3.1.1.0")]
 
 namespace AureumAI
 {
@@ -51,7 +51,7 @@ namespace AureumAI
     internal sealed class AureumApp : ApplicationContext
     {
         private const int PreferredPort = 47891;
-        private const string AppVersion = "3.1.0";
+        private const string AppVersion = "3.1.1";
 
         private static readonly UTF8Encoding Utf8NoBom = new UTF8Encoding(false);
         private static readonly string[] AllowedLuaFiles = new string[]
@@ -75,6 +75,11 @@ namespace AureumAI
             "AzzyUtil.lua",
             "Defaults.lua",
             "H_SkillList.lua"
+        };
+        private static readonly string[] AzzyMercBaseFiles = new string[]
+        {
+            "AI_M.lua",
+            "M_SkillList.lua"
         };
 
         private readonly object _stateLock = new object();
@@ -645,8 +650,10 @@ namespace AureumAI
             }
 
             List<string> missingBase = new List<string>();
+            List<string> missingMercBase = new List<string>();
             bool installed = false;
             bool hasAureumEngine = false;
+            string installedEngineVersion = "";
             bool userAiExists = !string.IsNullOrEmpty(userAiDir) && Directory.Exists(userAiDir);
 
             if (userAiExists)
@@ -656,6 +663,13 @@ namespace AureumAI
                     if (!File.Exists(Path.Combine(userAiDir, AzzyBaseFiles[i])))
                     {
                         missingBase.Add(AzzyBaseFiles[i]);
+                    }
+                }
+                for (int i = 0; i < AzzyMercBaseFiles.Length; i++)
+                {
+                    if (!File.Exists(Path.Combine(userAiDir, AzzyMercBaseFiles[i])))
+                    {
+                        missingMercBase.Add(AzzyMercBaseFiles[i]);
                     }
                 }
                 string aiMain = Path.Combine(userAiDir, "AI_main.lua");
@@ -668,9 +682,30 @@ namespace AureumAI
                         hasAureumEngine = sample.IndexOf("Aureum", StringComparison.OrdinalIgnoreCase) >= 0;
                     }
                     catch { }
+                    try
+                    {
+                        using (StreamReader sr = new StreamReader(aiMain, Utf8NoBom))
+                        {
+                            for (int lineIdx = 0; lineIdx < 12; lineIdx++)
+                            {
+                                string line = sr.ReadLine();
+                                if (line == null) break;
+                                const string marker = "AureumAI-Engine-Version:";
+                                int pos = line.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+                                if (pos >= 0)
+                                {
+                                    installedEngineVersion = line.Substring(pos + marker.Length).Trim();
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                    catch { }
                 }
                 installed = hasAureumEngine;
             }
+
+            bool engineOutdated = installed && !string.Equals(installedEngineVersion, AppVersion, StringComparison.OrdinalIgnoreCase);
 
             Dictionary<string, object> info = new Dictionary<string, object>();
             info["ok"] = true;
@@ -681,8 +716,11 @@ namespace AureumAI
             info["dir"] = userAiDir;
             info["userAiExists"] = userAiExists;
             info["installed"] = installed;
+            info["installedEngineVersion"] = installedEngineVersion;
+            info["engineOutdated"] = engineOutdated;
             info["azzyOk"] = userAiExists && missingBase.Count == 0;
             info["missingBase"] = missingBase;
+            info["missingMercBase"] = missingMercBase;
             info["profilesSupported"] = true;
             info["port"] = _port;
             info["detectedCandidates"] = DetectRoCandidates();

@@ -4,6 +4,24 @@ Todas as implementações, melhorias e correções relevantes do **AureumAI** or
 
 ---
 
+## [v3.1.1] — 2026-11-29
+### Corrigido — Skills Automáticas de Mercenários & Espíritos (`/merai`)
+- **🔧 Correção de `IsHomun()` em Clientes Ragexe Modernos ([USER_AI/M_Extra.lua](USER_AI/M_Extra.lua), [USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:
+  - Em clientes modernos onde `GetV(V_HOMUNTYPE, merc)` retorna `0` em vez de `nil`, o `AzzyUtil.lua` original retornava `IsHomun == 1` dentro do `/merai`, desativando todas as habilidades de Mercenários e Espíritos. Agora `M_Extra.lua` e `doInit()` impõem `AureumIsMercContext = 1` / `IsHomun() -> 0` de forma garantida.
+- **⚔️ Motor Nativo para Mercenários Clássicos (`AureumMercClass = 1..4` + Auto-Detecção por Alcance) ([USER_AI/AI_main.lua](USER_AI/AI_main.lua), [USER_AI/M_Config.lua](USER_AI/M_Config.lua), [docs/index.html](docs/index.html))**:
+  - Em servidores private onde o `GetMerType()` do AzzyAI retorna `0` (por HP/SP diferente do iRO), o motor agora dispara automaticamente skills e buffs de **Arqueiro** (`MA_SHOWER`, `MA_DOUBLE`), **Espadachim** (`MS_BOWLINGBASH`, `MS_BASH`, `MER_QUICKEN`, `MS_PARRYING`), **Lanceiro** (`ML_BRANDISH`, `ML_PIERCE`, `ML_AUTOGUARD`, `ML_REFLECTSHIELD`, `ML_DEVOTION`) e **Suporte** (`MER_BLESSING`, `MER_INCAGI`, `MER_KYRIE`, `MER_MAGNIFICAT`).
+- **🧠 Sondagem Adaptativa de ID & Nível (`AureumCastSmartSkill`) ([USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:
+  - Alterna automaticamente entre IDs de jogador e IDs oficiais de Mercenário (`8201..8238`) e faz fallback de nível (`10 → 5 → 1`) caso o servidor rejeite silenciosamente um ID/nível sem consumir SP — garantindo disparo tanto em Mercenários de graus baixos quanto nos 5 Espíritos do Espiritualista.
+- **🛡️ Proteção de Pacotes de Skill & Mira AoE + `AutoDetectPlant` em `/merai` ([USER_AI/AI_main.lua](USER_AI/AI_main.lua))**:
+  - Evita que `Attack()` ou `Move()` sejam enviados **após** `SkillObject`/`SkillGround` na mesma tick (o que cancelava o pacote da skill no cliente RO) e mantém o Espírito do Bruxo à distância segura (`<= 9`).
+  - Substituída a chamada quebrada `GetBestAoECoord(myid, 9, 4)` por `AureumFindBestGroundCoord()` (maximiza alvos no raio da magia) e corrigido `GetBestBrandishTarget(myid)`.
+  - Corrigido o bug do `AutoDetectPlant` no `/merai` que ocultava monstros comuns parados (`MOTION_STAND`) de `Targets` mesmo quando o cliente expõe o ID real do monstro (`vtype >= 1000`).
+- **⚡ Auto-Atualização do Motor no `AureumAI.exe` ([launcher/AureumAI.cs](launcher/AureumAI.cs), [docs/index.html](docs/index.html))**:
+  - O aplicativo agora lê `-- AureumAI-Engine-Version: 3.1.1` direto de `AI_main.lua`, avisa se o motor instalado estiver desatualizado ou se faltarem arquivos base do `/merai` (`AI_M.lua`, `M_SkillList.lua`), e atualiza `AI_main.lua`/`M_Extra.lua` automaticamente (com backup!) ao clicar em **Salvar**.
+- **✅ Teste 30 ([tests/run_tests.lua](tests/run_tests.lua))**: regressão completa cobrindo `IsHomun` em clientes modernos, as 4 classes de Mercenários com `GetMerType() == 0` e sondagem adaptativa `KN_BRANDISHSPEAR → ML_BRANDISH` (**138/138 testes passando**).
+
+---
+
 ## [v3.1.0] — 2026-11-29
 ### Adicionado — Espíritos do Espiritualista (AureumRO Rebalance Taekwon)
 - **👻 Aba "Mercenários & Espíritos (`/merai`)" Completa ([docs/index.html](docs/index.html), [USER_AI/AI_main.lua](USER_AI/AI_main.lua), [USER_AI/M_Config.lua](USER_AI/M_Config.lua))**:
