@@ -182,22 +182,24 @@ $ksOpt = Read-Host "Escolha o modo de KS (0, 1 ou 2, padrão: 2)"
 if ($ksOpt -notin @("0", "1", "2")) { $ksOpt = "2" }
 
 Write-Header "4. Pacotes Modulares de Táticas"
-Write-Host "  [1] Todos os pacotes de MVP (Cheffênia + BioLab 3/4/5 + Instâncias) [Recomendado]"
-Write-Host "  [2] Apenas Cheffênia"
-Write-Host "  [3] Apenas BioLab 3, 4 e 5"
-Write-Host "  [4] Apenas Instâncias"
-Write-Host "  [5] Apenas Farm AFK / UP (Orcs, Formigueiro, Magma 2, Juperos)"
-Write-Host "  [6] Nenhum pacote extra (usar somente H_Tactics.lua base)"
-$tactOpt = Read-Host "Escolha os pacotes de táticas (1-6, padrão: 1)"
+Write-Host "  [1] Placas do Éden AureumRO + MVPs (Cheffênia + BioLab + Instâncias) [Recomendado]"
+Write-Host "  [2] Apenas Monstros das Placas (Éden AureumRO 10+ até 91+)"
+Write-Host "  [3] Apenas Cheffênia (45 MVPs Clássicos)"
+Write-Host "  [4] Apenas BioLab 3, 4 e 5"
+Write-Host "  [5] Apenas Instâncias"
+Write-Host "  [6] Apenas Farm AFK / UP (Orcs, Formigueiro, Magma 2, Juperos)"
+Write-Host "  [7] Nenhum pacote extra (usar somente H_Tactics.lua base)"
+$tactOpt = Read-Host "Escolha os pacotes de táticas (1-7, padrão: 1)"
 if ([string]::IsNullOrWhiteSpace($tactOpt)) { $tactOpt = "1" }
 
 $SelectedPacks = @()
 switch ($tactOpt) {
-    "1" { $SelectedPacks = @("Cheffenia_Tactics.lua", "BioLab_Tactics.lua", "Instancias_Tactics.lua") }
-    "2" { $SelectedPacks = @("Cheffenia_Tactics.lua") }
-    "3" { $SelectedPacks = @("BioLab_Tactics.lua") }
-    "4" { $SelectedPacks = @("Instancias_Tactics.lua") }
-    "5" { $SelectedPacks = @("Farm_AFK_Tactics.lua") }
+    "1" { $SelectedPacks = @("Placas_Eden_Tactics.lua", "Cheffenia_Tactics.lua", "BioLab_Tactics.lua", "Instancias_Tactics.lua") }
+    "2" { $SelectedPacks = @("Placas_Eden_Tactics.lua") }
+    "3" { $SelectedPacks = @("Cheffenia_Tactics.lua") }
+    "4" { $SelectedPacks = @("BioLab_Tactics.lua") }
+    "5" { $SelectedPacks = @("Instancias_Tactics.lua") }
+    "6" { $SelectedPacks = @("Farm_AFK_Tactics.lua") }
     default { $SelectedPacks = @() }
 }
 
@@ -229,7 +231,7 @@ $LauncherBat = [System.IO.Path]::Combine($DestUserAI, "Abrir_Configurador.bat")
 if ([System.IO.File]::Exists($ServerSrc)) {
     Copy-Item -LiteralPath $ServerSrc -Destination $ServerDest -Force
     $CleanDestUserAI = [System.IO.Path]::GetFullPath($DestUserAI).TrimEnd('\')
-    $batContent = "@echo off`r`nchcp 65001 >nul`r`ntitle AureumAI - Configurador Visual (Salvamento Direto)`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"$ServerDest`" -TargetDir `"$CleanDestUserAI`"`r`n"
+    $batContent = "@echo off`r`nchcp 65001 >nul`r`ntitle AureumAI - Configurador Visual (Salvamento Direto)`r`npowershell -NoProfile -ExecutionPolicy Bypass -File `"$ServerDest`" -TargetDir `"$CleanDestUserAI`"`r`nif errorlevel 1 (`r`n  echo.`r`n  echo [ERRO] O servidor local do Configurador foi encerrado inesperadamente.`r`n  pause`r`n)`r`n"
     [System.IO.File]::WriteAllText($LauncherBat, $batContent, $Utf8NoBom)
     Write-Host "[OK] Atalho de salvamento direto criado em: $LauncherBat" -ForegroundColor Green
 }

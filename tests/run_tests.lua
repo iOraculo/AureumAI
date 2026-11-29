@@ -41,6 +41,7 @@ local arquivosLua = {
 	"presets/taticas/BioLab_Tactics.lua",
 	"presets/taticas/Instancias_Tactics.lua",
 	"presets/taticas/Farm_AFK_Tactics.lua",
+	"presets/taticas/Placas_Eden_Tactics.lua",
 }
 
 local function removerComentariosEStrings(conteudo)
@@ -1111,6 +1112,70 @@ verificar("AureumRO Lif: Cura pelas Mãos (HLIF_HEAL) ajustada para recarga de 1
 
 actors_db[AU_OWNER] = nil; actors_db[AU_FILIR_H] = nil; actors_db[AU_MOB_TP] = nil
 
+-- Teste 26: Modo PvP Facções (Bandeira de Facções / @pk)
+local PVP_OWNER, PVP_VANIL, PVP_RIVAL, PVP_RIVAL_AGGRO, PVP_FRIEND = 2000040, 110004001, 2000050, 2000051, 2000052
+dofile("presets/Vanilmirth_Transclasse_Config.lua")
+dofile("USER_AI/H_Tactics.lua")
+OwnerPosX, OwnerPosY = {0,0,0,0,0,0,0,0,0,0}, {0,0,0,0,0,0,0,0,0,0}
+actors_db[PVP_OWNER]  = {x=100, y=100, motion=MOTION_STAND, hp=10000, maxhp=10000, sp=1000, maxsp=1000, homunType=4019, isMonster=0}
+actors_db[PVP_VANIL]  = {owner=PVP_OWNER, x=101, y=100, motion=MOTION_STAND, range=9, hp=5960, maxhp=5960, sp=991, maxsp=991, homunType=12, isMonster=0}
+actors_db[PVP_RIVAL]  = {x=103, y=100, motion=MOTION_STAND, hp=15000, maxhp=15000, homunType=4008, target=0, isMonster=1} -- Lorde rival marcado hostil pelo @pk
+actors_db[PVP_FRIEND] = {x=102, y=101, motion=MOTION_STAND, hp=15000, maxhp=15000, homunType=4010, target=0, isMonster=1} -- Amigo marcado na lista
+MyFriends[PVP_FRIEND] = FRIEND
+
+-- 26a) Com PVPmode = 0: NÃO ataca jogador rival mesmo se o servidor marcar isMonster=1
+PVPmode = 0
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
+AutoSkillTimeout = 0; GuardTimeout = 500000; SDefensiveTimeout = 500000
+tick = 200000
+actions = {}
+AI(PVP_VANIL)
+local atacouComPvpOff = false
+for _, a in ipairs(actions) do
+	if (a[1] == "Attack" and a[3] == PVP_RIVAL) or (a[1] == "SkillObject" and a[5] == PVP_RIVAL) then
+		atacouComPvpOff = true
+	end
+end
+verificar("PvP Facções (PVPmode=0): ignora jogador rival mesmo marcado hostil pelo @pk",
+	not atacouComPvpOff and MyEnemy ~= PVP_RIVAL)
+
+-- 26b) Com PVPmode = 1: ataca jogador rival com Capricho/básico e NÃO desperdiça Bioexplosão (8016) em player; nunca ataca amigo
+PVPmode = 1
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
+AutoSkillTimeout = 0; GuardTimeout = 500000; SDefensiveTimeout = 500000
+tick = 201000
+actions = {}
+AI(PVP_VANIL)
+local atacouRivalCapricho, gastouBioEmPlayer, atacouAmigo = false, false, false
+for _, a in ipairs(actions) do
+	if a[1] == "SkillObject" and a[4] == HVAN_CAPRICE and a[5] == PVP_RIVAL then atacouRivalCapricho = true end
+	if a[1] == "SkillObject" and a[4] == HVAN_EXPLOSION and a[5] == PVP_RIVAL then gastouBioEmPlayer = true end
+	if (a[1] == "Attack" and a[3] == PVP_FRIEND) or (a[1] == "SkillObject" and a[5] == PVP_FRIEND) then atacouAmigo = true end
+end
+verificar("PvP Facções (PVPmode=1): ataca rival hostil com Capricho, pula Bioexplosão (só monstros) e protege amigos",
+	MyEnemy == PVP_RIVAL and atacouRivalCapricho and not gastouBioEmPlayer and not atacouAmigo)
+
+-- 26c) Com PVPmode = 1: reage a jogador rival atacando o dono mesmo se isMonster=0
+actors_db[PVP_RIVAL] = nil
+actors_db[PVP_RIVAL_AGGRO] = {x=102, y=100, motion=MOTION_ATTACK, hp=15000, maxhp=15000, homunType=4013, target=PVP_OWNER, isMonster=0}
+DoneInit = 0; MyState = IDLE_ST; MyEnemy = 0; MySkill = 0
+AutoSkillTimeout = 0; GuardTimeout = 500000; SDefensiveTimeout = 500000
+tick = 202000
+actions = {}
+AI(PVP_VANIL)
+local defendeuContraRival = false
+for _, a in ipairs(actions) do
+	if (a[1] == "SkillObject" and a[5] == PVP_RIVAL_AGGRO) or (a[1] == "Attack" and a[3] == PVP_RIVAL_AGGRO) then
+		defendeuContraRival = true
+	end
+end
+verificar("PvP Facções (PVPmode=1): defende o dono contra jogador rival atacando (mesmo com isMonster=0)",
+	MyEnemy == PVP_RIVAL_AGGRO and defendeuContraRival)
+
+PVPmode = 0
+MyFriends[PVP_FRIEND] = nil
+actors_db[PVP_OWNER] = nil; actors_db[PVP_VANIL] = nil; actors_db[PVP_RIVAL_AGGRO] = nil; actors_db[PVP_FRIEND] = nil
+
 -- ==================================================================
 -- 4. Validação de Presets, Pacotes Modulares de Táticas e Assistente
 -- ==================================================================
@@ -1135,6 +1200,7 @@ for _, pr in ipairs(presets) do
 end
 
 local pacotesTaticas = {
+	{caminho="presets/taticas/Placas_Eden_Tactics.lua", minimo=80},
 	{caminho="presets/taticas/Cheffenia_Tactics.lua", minimo=40},
 	{caminho="presets/taticas/BioLab_Tactics.lua", minimo=30},
 	{caminho="presets/taticas/Instancias_Tactics.lua", minimo=20},

@@ -43,6 +43,14 @@ function Save-AllowedFile([string]$FileName, [byte[]]$Bytes) {
         return $null
     }
     $outFile = [System.IO.Path]::Combine($TargetDir, $FileName)
+    if ([System.IO.File]::Exists($outFile)) {
+        try {
+            $attrs = [System.IO.File]::GetAttributes($outFile)
+            if (($attrs -band [System.IO.FileAttributes]::ReadOnly) -ne 0) {
+                [System.IO.File]::SetAttributes($outFile, ($attrs -bxor [System.IO.FileAttributes]::ReadOnly))
+            }
+        } catch {}
+    }
     [System.IO.File]::WriteAllBytes($outFile, $Bytes)
     $ts = Get-Date -Format "HH:mm:ss"
     Write-Host ("  [{0}] SALVO: {1} ({2} bytes) -> {3}" -f $ts, $FileName, $Bytes.Length, $outFile) -ForegroundColor Green
@@ -90,10 +98,18 @@ function Start-WithHttpListener {
 
     try {
         while ($http.IsListening) {
-            $ctx = $http.GetContext()
+            $ctx = $null
+            try {
+                $ctx = $http.GetContext()
+            } catch {
+                if (-not $http.IsListening) { break }
+                Start-Sleep -Milliseconds 100
+                continue
+            }
             $req = $ctx.Request
             $res = $ctx.Response
             try {
+                $res.KeepAlive = $false
                 $method = $req.HttpMethod.ToUpperInvariant()
                 $path = $req.Url.AbsolutePath
                 $res.Headers.Add("Cache-Control", "no-store")
@@ -142,7 +158,8 @@ function Start-WithHttpListener {
                     }
                     $json = (@{ ok = ($saved.Count -gt 0); saved = $saved; dir = $TargetDir } | ConvertTo-Json -Compress)
                     $bytes = $Utf8NoBom.GetBytes($json)
-                    $res.StatusCode = if ($saved.Count -gt 0) { 200 } else { 400 }
+                    $res.StatusCode = 400
+                    if ($saved.Count -gt 0) { $res.StatusCode = 200 }
                     $res.ContentType = "application/json; charset=utf-8"
                     $res.ContentLength64 = $bytes.Length
                     $res.OutputStream.Write($bytes, 0, $bytes.Length)
@@ -163,13 +180,14 @@ function Start-WithHttpListener {
                     $res.OutputStream.Write($errBytes, 0, $errBytes.Length)
                 } catch {}
             } finally {
+                try { $res.OutputStream.Flush() } catch {}
                 try { $res.OutputStream.Close() } catch {}
                 try { $res.Close() } catch {}
             }
         }
     } finally {
-        $http.Stop()
-        $http.Close()
+        try { $http.Stop() } catch {}
+        try { $http.Close() } catch {}
     }
 }
 
@@ -212,8 +230,8 @@ function Start-WithTcpListener {
         while ($true) {
             $client = $listener.AcceptTcpClient()
             try {
-                # Descarta conexões especulativas (preconnect) vazias em 250ms sem travar o servidor
-                if (-not $client.Client.Poll(250000, [System.Net.Sockets.SelectMode]::SelectRead)) {
+                # Descarta conexões especulativas (preconnect) vazias em 500ms sem travar o servidor
+                if (-not $client.Client.Poll(500000, [System.Net.Sockets.SelectMode]::SelectRead)) {
                     continue
                 }
                 if ($client.Available -le 0) {

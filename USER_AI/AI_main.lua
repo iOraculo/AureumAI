@@ -62,11 +62,46 @@ local function ResetEnemyPos()
 	end
 end
 
+-- Identifica se um ator é jogador (mesmo em mapas PvP/GdE/@pk de Facções onde
+-- o cliente pode retornar IsMonster(id) == 1 para jogadores rivais).
+local function IsPlayerActor(id)
+	if id == nil or id <= 0 or id == MyID then
+		return 0
+	end
+	if Players ~= nil and Players[id] == 1 then
+		return 1
+	end
+	local owner = GetV(V_OWNER, MyID)
+	if id == owner then
+		return 1
+	end
+	local atype = GetV(V_HOMUNTYPE, id)
+	if atype ~= nil then
+		-- Classes de jogador no RO: 4000..4350 (Transclasses/Bebês/3ª) ou 0..49 com GID de conta
+		if atype >= 4000 and atype <= 4350 then
+			return 1
+		end
+		if atype >= 0 and atype <= 49 and id > MagicNumber2 and id < 100000000 then
+			return 1
+		end
+	else
+		-- Sem V_HOMUNTYPE (ex.: assistente): em rAthena/Hercules contas ficam em 2.000.000..99.999.999
+		if id >= 2000000 and id < 100000000 then
+			return 1
+		end
+	end
+	return 0
+end
+
 -- Prioridade #1 para habilidades reformuladas do AureumRO:
--- * Vanilmirth evoluído (12/16): Bioexplosão (8016, alcance 9, área 9x9, 1500% ATQM, 10s, sem perda de lealdade/morte, reseta ao telar)
--- * Filir evoluído (11/15): S.B.R.44 (8012, até 5400% ATQ + crítico, 10s, sem perda de lealdade, reseta ao telar)
+-- * Vanilmirth evoluído (12/16): Bioexplosão (8016, alcance 9, área 9x9, 1500% ATQM, 10s, sem perda de lealdade/morte, reseta ao telar; apenas monstros)
+-- * Filir evoluído (11/15): S.B.R.44 (8012, até 5400% ATQ + crítico, 10s, sem perda de lealdade, reseta ao telar; apenas monstros)
 local function TryAureumSpecialSkill(myid, enemy)
 	if IsHomun(myid) ~= 1 or UseAttackSkill ~= 1 or enemy == nil or enemy == 0 then
+		return 0
+	end
+	-- Bioexplosão e S.B.R.44 só atingem monstros no AureumRO (nunca jogadores em @pk/Facções)
+	if IsPlayerActor(enemy) == 1 then
 		return 0
 	end
 	if IsMonster(enemy) ~= 1 or GetV(V_MOTION, enemy) == MOTION_DEAD then
@@ -94,12 +129,12 @@ local function TryAureumSpecialSkill(myid, enemy)
 			local bestHits = 0
 			local mx, my = GetV(V_POSITION, myid)
 			for cand, _ in pairs(Targets) do
-				if IsMonster(cand) == 1 and GetV(V_MOTION, cand) ~= MOTION_DEAD and not (AvoidMVPMode >= 1 and GetTact(TACT_BASIC, cand) == TACT_ATTACK_TOP) then
+				if IsMonster(cand) == 1 and IsPlayerActor(cand) == 0 and GetV(V_MOTION, cand) ~= MOTION_DEAD and not (AvoidMVPMode >= 1 and GetTact(TACT_BASIC, cand) == TACT_ATTACK_TOP) then
 					local cx, cy = GetV(V_POSITION, cand)
 					if cx ~= -1 and mx ~= -1 and math_max(math_abs(mx - cx), math_abs(my - cy)) <= bioRange then
 						local hits = 0
 						for other, _ in pairs(Targets) do
-							if IsMonster(other) == 1 and GetV(V_MOTION, other) ~= MOTION_DEAD then
+							if IsMonster(other) == 1 and IsPlayerActor(other) == 0 and GetV(V_MOTION, other) ~= MOTION_DEAD then
 								local ox2, oy2 = GetV(V_POSITION, other)
 								if ox2 ~= -1 and math_max(math_abs(cx - ox2), math_abs(cy - oy2)) <= 4 then
 									hits = hits + 1
@@ -2305,10 +2340,19 @@ function GetFriendTargets() -- retorna lista de alvos que amigos/dono estão ata
 			local isOwnerAssist = (AssistOwnerMode == 1 and v == owner)
 			if FriendAttack[motion]==1 or isOwnerAssist then
 				local target=GetV(V_TARGET,v)
-				if (target ~= nil and target ~= 0 and IsMonster(target)==1 and GetV(V_MOTION,target) ~= MOTION_DEAD) then
-					local tact=GetTact(TACT_BASIC,target)
-					if (tact > 0 and tact ~=9 and not (AvoidMVPMode == 2 and tact == TACT_ATTACK_TOP)) then
-						targets[target]={MotionClassLU[GetV(V_MOTION,target)] or 3,GetTargetClass(target),tact,GetTact(TACT_CAST,target)}
+				if (target ~= nil and target ~= 0 and GetV(V_MOTION,target) ~= MOTION_DEAD) then
+					local isPlayerTarget = IsPlayerActor(target)
+					local canAttackTarget = false
+					if isPlayerTarget == 1 then
+						canAttackTarget = (PVPmode == 1 and target ~= owner and target ~= MyID and IsFriendOrSelf(target) == 0)
+					elseif IsMonster(target) == 1 then
+						canAttackTarget = true
+					end
+					if canAttackTarget then
+						local tact=GetTact(TACT_BASIC,target)
+						if (tact > 0 and tact ~=9 and not (AvoidMVPMode == 2 and tact == TACT_ATTACK_TOP)) then
+							targets[target]={MotionClassLU[GetV(V_MOTION,target)] or 3,GetTargetClass(target),tact,GetTact(TACT_CAST,target)}
+						end
 					end
 				end
 			end
@@ -3698,7 +3742,8 @@ function AI(myid)
 						seralegionActive=seralegionActive+1
 					end
 				end
-				if (isMon~=1 and v > MagicNumber2 and v ~= MyID) then
+				local isPlayerAct = IsPlayerActor(v)
+				if (isMon~=1 and (v > MagicNumber2 or isPlayerAct==1) and v ~= MyID) then
 					Players[v]=1
 					if MyFriends[v]==FRIEND and owner~=v then -- Recém-apareceu na tela
 						if OldPlayers[v]~=1 or AggressiveAutofriend==1 then
@@ -3725,6 +3770,11 @@ function AI(myid)
 								newfriendmidfile:close()
 							end
 						end
+					end
+				elseif isMon==1 and isPlayerAct==1 then
+					-- Jogador rival marcado como hostil pelo servidor (Bandeira de Facções / @pk / PvP / GdE)
+					if v ~= MyID and v ~= owner then
+						Players[v]=1
 					end
 				elseif isMon==1 then
 					if LiveMobID == 1 and isHomun==1 then
@@ -3805,16 +3855,24 @@ function AI(myid)
 		end
 	end
 	if PVPmode==1 then
+		local ownerTarget = GetV(V_TARGET, owner)
 		for k,v in pairs(Players) do
-			local pmotion = GetV(V_MOTION,k)
-			local pisMon = IsMonster(k)
-			if isHomun==1 then
-				TraceAI("PVP: Jogador "..k.." ("..GetV(V_HOMUNTYPE,k)..") Animação: "..FormatMotion(pmotion).." É hostil? "..pisMon)
-			else
-				TraceAI("PVP: Jogador "..k.."  Animação: "..FormatMotion(pmotion).." É hostil? "..pisMon)
-			end
-			if pisMon==1 then
-				Targets[k] = {MotionClassLU[pmotion] or 3,GetTargetClass(GetV(V_TARGET,k))}
+			if k ~= owner and k ~= MyID and IsFriendOrSelf(k) == 0 then
+				local pmotion = GetV(V_MOTION,k)
+				if pmotion ~= MOTION_DEAD then
+					local pisMon = IsMonster(k)
+					local ptarg = GetV(V_TARGET,k)
+					local attackingUs = (ptarg == owner or ptarg == MyID or IsFriend(ptarg) == 1)
+					local ownerTargeting = (ownerTarget == k)
+					if isHomun==1 then
+						TraceAI("PVP Facções: Jogador "..k.." ("..(GetV(V_HOMUNTYPE,k) or 0)..") Animação: "..FormatMotion(pmotion).." Hostil? "..pisMon)
+					else
+						TraceAI("PVP Facções: Jogador "..k.." Animação: "..FormatMotion(pmotion).." Hostil? "..pisMon)
+					end
+					if pisMon==1 or attackingUs or ownerTargeting then
+						Targets[k] = {MotionClassLU[pmotion] or 3, GetTargetClass(ptarg)}
+					end
+				end
 			end
 		end
 	end

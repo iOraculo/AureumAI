@@ -4,6 +4,26 @@ Todas as implementações, melhorias e correções relevantes do **AureumAI** or
 
 ---
 
+## [v2.7.0] — 2026-11-28
+### Adicionado
+- **📜 Pacote de Prioridade: Monstros das Placas (Éden AureumRO)**:
+  - Novo pacote modular [presets/taticas/Placas_Eden_Tactics.lua](presets/taticas/Placas_Eden_Tactics.lua) (102 entradas) e opção marcada por padrão no Passo 3 do Configurador Visual ([docs/index.html](docs/index.html)) e no instalador ([instalar.ps1](instalar.ps1)), configurando prioridade alta (`TACT_ATTACK_H`, peso `2`) para todos os monstros das missões de caça dos livros **10+, 26+, 51+, 70+ e 91+** do [Éden AureumRO](https://wiki.aureumro.com/wiki/%C3%89den_AureumRO).
+- **🏴 Atacar Players Rivais — Bandeira de Facções / `@pk` (`PVPmode`)**:
+  - Novo botão no Passo 2 do Configurador Visual (`🏴 Atacar Players Rivais (Bandeira de Facções / @pk)`) gerando `PVPmode` em `H_Config.lua` e `M_Config.lua`.
+  - Motor [USER_AI/AI_main.lua](USER_AI/AI_main.lua) aprimorado com `IsPlayerActor(id)` compatível com rAthena/Hercules (Aether, Tártaro, Renegado):
+    - Com `PVPmode = 0`, nunca ataca jogadores mesmo que o servidor marque `IsMonster(player) == 1`.
+    - Com `PVPmode = 1`, ataca jogadores rivais hostis, que estejam atacando você/amigos ou que você esteja focando — protegendo sempre o dono e amigos.
+    - `TryAureumSpecialSkill()` pula automaticamente **Bioexplosão (`8016`)** e **S.B.R.44 (`8012`)** contra jogadores (pois só acertam monstros no AureumRO), usando *Capricho* / *Pica-Pau* e golpes básicos imediatamente.
+- **🔎 Banco de Dados Expandido até o Episódio 13.3 — El Dicastes ([docs/index.html](docs/index.html))**:
+  - Busca por nome/ID no Passo 3 expandida para **518 monstros e mini-bosses/MVPs em PT-BR** até o **Episódio 13.3 (El Dicastes)** (Campos Clássicos, Glast Heim, Torre do Relógio, Tartaruga, Magma, Niflheim, BioLab 1–3, Juperos, Lago do Abismo, Thanatos, Kiel, Rachel, Caverna de Gelo, Thor, Ilha Esquecida, Moscóvia, Morroc, Brasilis, Ash Vacuum/Splendide/Manuk, Nidhogg e Scarabas de El Dicastes) — sem monstros de 3rd/4th pós-13.3, exibindo até 18 resultados por busca.
+- **Testes**: adicionado **Teste 26 (PvP Facções)** e validação do pacote `Placas_Eden_Tactics.lua` em [tests/run_tests.lua](tests/run_tests.lua) (**119/119 testes passando**).
+### Corrigido
+- **Estabilidade do Salvamento Direto no Firefox ([docs/AureumAIConfigServer.ps1](docs/AureumAIConfigServer.ps1), [docs/index.html](docs/index.html), [instalar.ps1](instalar.ps1))**:
+  - `HttpListener` blindado com `try/catch` no `GetContext()`, `$res.KeepAlive = $false`, limpeza automática do atributo `ReadOnly` antes de sobrescrever `.lua`, e `Poll` de 500 ms no fallback `TcpListener`.
+  - `saveFilesSmart()` agora faz 1 nova tentativa automática em caso de reset transitório de socket `localhost` e exibe a mensagem real do erro (além de `if errorlevel 1 pause` no `Abrir_Configurador.bat`).
+
+---
+
 ## [v2.6.1] — 2026-11-28
 ### Melhorado
 - **Proteção de Lealdade com controle duplo ([docs/index.html](docs/index.html))**:

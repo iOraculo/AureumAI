@@ -1,13 +1,13 @@
 # ✨ AureumAI — IA Completa, Otimizada e em PT-BR para Ragnarok Online
 
-![Versão](https://img.shields.io/badge/versão-v2.6.0-f5b932?style=flat-square)
+![Versão](https://img.shields.io/badge/versão-v2.7.0-f5b932?style=flat-square)
 ![Lua](https://img.shields.io/badge/Lua-5.0%20%26%205.1-38bdf8?style=flat-square)
-![Testes](https://img.shields.io/badge/testes-113%2F113%20passando-22c55e?style=flat-square)
+![Testes](https://img.shields.io/badge/testes-119%2F119%20passando-22c55e?style=flat-square)
 ![Idioma](https://img.shields.io/badge/idioma-PT--BR-c084fc?style=flat-square)
 
-O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em português (PT-BR) e pronta para **Homúnculos Transclasse**, **Mercenários / Assistentes (`/merai`)** e **Homúnculos S** no Ragnarok Online — com suporte nativo às **habilidades reformuladas do AureumRO** (Bioexplosão 9×9, S.B.R.44 5400%, Cura da Lif 1s), compatibilidade total com servidores **rAthena / Hercules** e clientes rodando **Lua 5.0** ou **Lua 5.1**.
+O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em português (PT-BR) e pronta para **Homúnculos Transclasse**, **Mercenários / Assistentes (`/merai`)** e **Homúnculos S** no Ragnarok Online — com suporte nativo às **habilidades reformuladas do AureumRO** (Bioexplosão 9×9, S.B.R.44 5400%, Cura da Lif 1s), **Prioridade para Monstros das Placas (Éden AureumRO)**, **Modo PvP Facções (`@pk`)**, banco de busca com **518 monstros até o Episódio 13.3 — El Dicastes**, compatibilidade total com servidores **rAthena / Hercules** e clientes rodando **Lua 5.0** ou **Lua 5.1**.
 
-> **Destaques:** Instalador automático para Windows (`instalar.bat`), **Configurador Fácil Visual** com **salvamento direto em `AI\USER_AI`**, **Bioexplosão / S.B.R.44 como prioridade #1 com reset de recarga ao telar**, ataque + skill instantâneos ao telar (**0 ms**), Dance Attack para ASPD, Proteção Pós-Teleporte contra MVPs, Proteção de Lealdade e Modo Guarda-Costas.
+> **Destaques:** Instalador automático para Windows (`instalar.bat`), **Configurador Fácil Visual** com **salvamento direto em `AI\USER_AI`**, **Monstros das Placas do Éden**, **PvP Facções (`@pk`)**, **Bioexplosão / S.B.R.44 como prioridade #1 com reset ao telar**, ataque + skill instantâneos ao telar (**0 ms**), Dance Attack para ASPD, Proteção Pós-Teleporte contra MVPs, Proteção de Lealdade com controle duplo e Modo Guarda-Costas.
 
 ---
 
@@ -18,6 +18,8 @@ O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em portugu
   - **Vanilmirth evoluído**: dispara **Bioexplosão (`8016`, Nv. 3 — 1500% ATQM em área 9×9, alcance 9)** como prioridade #1 escolhendo automaticamente o alvo que atinge **mais monstros no 9×9**; respeita a recarga de 10 s usando *Capricho* no intervalo e **reseta o delay automaticamente ao telar**!
   - **Filir evoluído**: dispara **S.B.R.44 (`8012`, Nv. 3 — até 5400% ATQ + crítico)** como prioridade #1 a cada 10 s e imediatamente ao telar!
   - **Lif (`AureumLifFastHeal = 1`)**: ajusta a recarga da **Cura pelas Mãos (`HLIF_HEAL`)** para **1 segundo** (cura dobrada e sem consumo de poção).
+- **🏴 Modo PvP Facções / `@pk` (`PVPmode`)**: ataca jogadores de facções rivais em mundo aberto (Aether, Tártaro, Renegado) quando marcados como hostis, quando atacarem você ou quando você focar o rival — protegendo sempre amigos e dono, e pulando automaticamente Bioexplosão/S.B.R.44 em players (usando *Capricho* / *Pica-Pau* e golpes básicos).
+- **📜 Pacote Monstros das Placas — Éden AureumRO (`presets/taticas/Placas_Eden_Tactics.lua`)**: dá prioridade alta (`TACT_ATTACK_H`, peso `2`) para todos os monstros das missões de caça dos livros **10+, 26+, 51+, 70+ e 91+** do Éden AureumRO.
 - **Ataque + Skill Instantâneos ao Telar (`SpawnDelay = 0` + `FastChange` + Sync Pós-Teleporte)**: elimina o atraso de 500–1000 ms após usar Asa de Mosca, Teleporte ou trocar de mapa, e corrige o bug clássico do AzzyAI em que `OwnerPosX[1..10]` ficava preso em `MobileAggroDist` por 10 ticks (~1,5 s) após telar — garantindo engajamento imediato no **1º ciclo (0 ms)** tanto em monstros colados quanto afastados (até o raio completo de caça).
 - **💃 Dance Attack para ASPD (`UseDanceAttack = 1` + `Berserk_Dance = 1`)**: dá 1 passo lateral entre golpes básicos corpo-a-corpo para cancelar a animação de ataque e aumentar a velocidade de ataque (já ativado por padrão para Filir, Vanilmirth, Amistr e Homúnculos S, com botão liga/desliga no configurador).
 - **Correção Crítica para Servidores rAthena / Hercules**: monstros com GID `>= 110.000.000` não são mais confundidos com jogadores (`IsPlayer` / `GetTargetClass`), garantindo detecção e ataque automático imediato em emuladores modernos.
@@ -32,7 +34,7 @@ O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em portugu
   - `0` — Combate normal contra MVPs (prioridade máxima + Modo Boss).
   - `1` — **Congelar ao ver MVP (Seguro ao Telar!)**: ao detectar qualquer MVP vivo na tela, congela totalmente ações automáticas (não anda, não ataca, não usa skill nem cura), preservando a invulnerabilidade pós-teleporte até você telar novamente.
   - `2` — **Apenas Ignorar MVPs**: nunca encosta em MVPs, mas continua caçando monstros comuns normalmente.
-- **❤️ Proteção de Lealdade / Modo Sobrevivência (`SurvivalRetreatHP` + `SurvivalResumeHP`)**: quando o HP cai abaixo do limite escolhido (ex.: `20%`), interrompe o ataque, prioriza autocura/defesa, recua para perto de você e só retorna ao combate ao recuperar para `SurvivalResumeHP` (ex.: `55%`), evitando oscilações e perda de lealdade.
+- **❤️ Proteção de Lealdade / Modo Sobrevivência (`SurvivalRetreatHP` + `SurvivalResumeHP`)**: controle duplo para escolher quando recuar (ex.: `20%`) e quando voltar a atacar (ex.: `55%`), mantendo automaticamente pelo menos `+15%` de folga para evitar oscilações e perda de lealdade.
 - **🤝 Modo Guarda-Costas / Foco Sincronizado (`AssistOwnerMode`)**: não sai puxando monstros passivos aleatórios — foca imediatamente **o mesmo alvo em que você bater** ou qualquer monstro que atacar você/ele.
 - **🧭 Desvio Inteligente de Obstáculos (`SmartObstacleAvoid`)**: realiza passos laterais perpendiculares (`AdjustCW`/`AdjustCCW`) quando o companheiro trava em colunas ou paredes antes de desistir do alvo.
 - **⚡ Gestão Dinâmica de SP (`DynamicSPScale`)**: reduz automaticamente o nível de habilidades ofensivas/AoE quando o SP cai abaixo de `SPScaleMidPercent` / `SPScaleLowPercent`, preservando buffs e debuffs críticos.
@@ -46,13 +48,13 @@ O **AureumAI** é uma inteligência artificial moderna, rápida, 100% em portugu
 
 ### 🎨 Configurador Fácil Visual & Salvamento Direto em `AI\USER_AI`
 Interface amigável e lúdica (`docs/index.html`, instalada automaticamente como `AI\USER_AI\AureumAIConfig.html` + `Abrir_Configurador.bat`):
-- **💾 Salvamento Direto com 1 Clique (`Abrir_Configurador.bat` + `AureumAIConfigServer.ps1`)**: servidor local leve em `127.0.0.1` (PowerShell nativo, sem precisar de Administrador) que grava `H_Config.lua`, `H_Tactics.lua`, `M_Config.lua` e `M_Tactics.lua` **direto na pasta `AI\USER_AI`** informada na instalação — sem passar por Downloads!
+- **💾 Salvamento Direto com 1 Clique (`Abrir_Configurador.bat` + `AureumAIConfigServer.ps1`)**: servidor local leve em `localhost` (`HttpListener` + fallback `TcpListener`, sem precisar de Administrador) que grava `H_Config.lua`, `H_Tactics.lua`, `M_Config.lua` e `M_Tactics.lua` **direto na pasta `AI\USER_AI`** informada na instalação — sem passar por Downloads!
 - **🌟 Abas Separadas por Categoria**:
   - **Homúnculos Transclasse (`/hoai`)**: `Filir`, `Vanilmirth`, `Amistr` e `Lif`.
   - **Mercenários / Assistentes (`/merai`)**: `Arqueiro`, `Espadachim`, `Lanceiro` e `Suporte` (gera `M_Config.lua` e `M_Tactics.lua`).
   - **Homúnculos S (Expansão Futura)**: `Dieter`, `Sera`, `Eira`, `Bayeri` e `Eleanor`.
 - **📏 Seletor Visual de Raio de Caça**: Curto (`6 células`), Médio (`10 células`) ou Largo (`14 células`).
-- **🔎 Busca de Monstros por Nome (sem precisar saber ID)**: pesquisa sem acento (ex.: `bafome`, `orc arqueiro`, `ghostring`, `anubis`, `raydric`) com **4 ações claras e sem ambiguidade**:
+- **🔎 Busca de Monstros por Nome (518 monstros até o Episódio 13.3 — El Dicastes)**: pesquisa sem acento (ex.: `scaraba`, `tita de gelo`, `anubis`, `golem de bradium`, `bafome`, `orc arqueiro`, `ghostring`, `raydric`) com **4 ações claras e sem ambiguidade**:
   - `🎯 Focar Primeiro (Prioridade Alta)` — `TACT_ATTACK_H` (foca antes de monstros comuns, sem nunca acionar congelamento de MVP)
   - `⚔️ Atacar normalmente` — `TACT_ATTACK_M`
   - `🚫 Ignorar este monstro` — `TACT_REACT_L` + `SKILL_NEVER`
@@ -66,12 +68,12 @@ Interface amigável e lúdica (`docs/index.html`, instalada automaticamente como
 
 > **Pré-requisito:** tenha a base do **AzzyAI 1.56** (`AI.lua`, `Const_.lua`, `AzzyUtil.lua`, `Defaults.lua`, `H_SkillList.lua`) instalada em `<Pasta do RO>\AI\USER_AI\`.
 
-1. Baixe o arquivo **`AureumAI-v2.6.0.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia.
+1. Baixe o arquivo **`AureumAI-v2.7.0.zip`** na aba [**Releases**](https://github.com/iOraculo/AureumAI/releases) e extraia.
 2. Dê um duplo clique em **`instalar.bat`**.
 3. Siga os passos na tela:
    - Informe (ou selecione na janela gráfica) a pasta do seu Ragnarok Online — um **backup automático** de `AI\USER_AI` é criado com data e hora.
    - Escolha seu **Homúnculo Transclasse** (`Filir`, `Vanilmirth`, `Amistr` ou `Lif`), ou acesse o submenu de **Homúnculos S** (`[5]`), ou escolha **`[6]`** para manter seu `H_Config.lua` atual ao apenas atualizar a IA.
-   - Escolha a regra de **KS** e os **pacotes de táticas**.
+   - Escolha a regra de **KS** e os **pacotes de táticas** (já incluindo **Placas do Éden AureumRO** + MVPs no padrão `[1]`).
    - Ao final, pressione **Enter** para abrir o **Configurador Visual** já conectado à sua pasta `AI\USER_AI`!
 4. No jogo, digite `/hoai` (para Homúnculo) ou `/merai` (para Mercenário/Assistente) e **troque de mapa** (ou invoque novamente).
 
@@ -102,17 +104,18 @@ AureumAI/
 │   ├── Bayeri_Tank_Config.lua
 │   ├── Eleanor_Combo_Config.lua
 │   └── taticas/                            # Pacotes modulares de táticas
+│       ├── Placas_Eden_Tactics.lua         # Prioridade para monstros das Placas (Éden AureumRO 10+ a 91+)
 │       ├── Cheffenia_Tactics.lua           # 45 MVPs clássicos / Cheffênia
 │       ├── BioLab_Tactics.lua              # MVPs de BioLab 3, 4 e 5
 │       ├── Instancias_Tactics.lua          # Chefes de instâncias
 │       └── Farm_AFK_Tactics.lua            # Prioridades de mapas clássicos de UP/Farm
 ├── docs/
 │   ├── index.html                          # Configurador Fácil Visual (offline / local / GitHub Pages)
-│   └── AureumAIConfigServer.ps1            # Servidor local 127.0.0.1 para salvamento direto em AI\USER_AI
+│   └── AureumAIConfigServer.ps1            # Servidor local para salvamento direto em AI\USER_AI
 ├── instalar.bat                            # Atalho do Instalador Automático para Windows
 ├── instalar.ps1                            # Instalador Interativo PowerShell 5.1 / 7+ (UTF-8 BOM)
 ├── tests/
-│   └── run_tests.lua                       # Suíte com 113 testes automatizados (sintaxe Lua 5.0/5.1 + simulação)
+│   └── run_tests.lua                       # Suíte com 119 testes automatizados (sintaxe Lua 5.0/5.1 + simulação)
 ├── CHANGELOG.md                            # Histórico completo de versões e implementações
 └── .github/workflows/
     ├── lua-ci.yml                          # CI automático de sintaxe e testes a cada push/PR

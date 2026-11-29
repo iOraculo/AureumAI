@@ -874,6 +874,13 @@
             </div>
             <label class="switch"><input type="checkbox" data-key="DynamicBossMode" /><span class="slider"></span></label>
           </div>
+          <div class="toggle-card">
+            <div>
+              <strong>🏴 Atacar Players Rivais (Bandeira de Facções / <code>@pk</code>)</strong>
+              <p>Ataca jogadores de facções rivais em mundo aberto (Aether, Tártaro, Renegado) quando estiverem hostis ou atacando você. <em>Nunca ataca amigos ou dono; contra players usa Capricho/Pica-Pau e golpes básicos (pula Bioexplosão/S.B.R.44 que só acertam monstros).</em></p>
+            </div>
+            <label class="switch"><input type="checkbox" data-key="PVPmode" /><span class="slider"></span></label>
+          </div>
         </div>
       </div>
 
@@ -888,7 +895,7 @@
     <section class="step-card">
       <div class="step-header">
         <div>
-          <h2>3️⃣ Regras especiais para mapas, plantas e MVPs</h2>
+          <h2>3️⃣ Regras especiais para mapas, placas e MVPs</h2>
           <small>Seu companheiro <strong>já ataca qualquer monstro do jogo automaticamente</strong>. Os pacotes abaixo apenas ensinam quem <strong>ignorar</strong>, quem <strong>focar primeiro</strong> e quais chefes <strong>reconhecer como MVP</strong>.</small>
         </div>
       </div>
@@ -899,6 +906,13 @@
           <div>
             <strong>🌱 Ignorar Plantas, Baús e Invocações</strong>
             <small><strong>Para que serve:</strong> evita perder tempo batendo em plantas, cogumelos, baús e invocações aliadas (Flora, Hidra, Clones). <em>Recomendado sempre ligado!</em></small>
+          </div>
+        </label>
+        <label class="pack-card checked" data-pack-card="pack-placas">
+          <input type="checkbox" id="pack-placas" checked />
+          <div>
+            <strong>📜 Prioridade: Monstros das Placas (Éden AureumRO)</strong>
+            <small><strong>Para que serve:</strong> coloca prioridade alta (<code>TACT_ATTACK_H</code>) em todos os monstros das missões de caça dos livros do Éden AureumRO (10+, 26+, 51+, 70+ e 91+: Orcs, Kobolds, Vanberk/Isilla, Tartaruga, Magma, Juperos, Caverna de Gelo, Anubis, Cavaleiro do Abismo, Lago do Abismo, Thor, Ash Vacuum e BioLab).</small>
           </div>
         </label>
         <label class="pack-card checked" data-pack-card="pack-farm">
@@ -933,7 +947,7 @@
 
       <div>
         <strong style="display:block;margin-bottom:8px;font-size:0.9rem;">🔎 Adicionar um monstro ou MVP específico (busque pelo nome — não precisa saber o ID!)</strong>
-        <input type="text" id="mobSearchInput" placeholder="Digite o nome do monstro (ex: Ghostring, Anubis, Raydric, Bafomé, Kasa, Poring)..." style="margin-bottom:6px;" />
+        <input type="text" id="mobSearchInput" placeholder="Digite o nome ou ID (ex: Anubis, Scaraba, Titã de Gelo, Raydric, Bafomé, Kasa — até El Dicastes 13.3)..." style="margin-bottom:6px;" />
         <div id="mobSearchResults" class="search-results"></div>
         <div class="mob-form" style="margin-top:8px;">
           <input type="number" id="mobId" placeholder="ID (ex: 1039)" min="1" />
@@ -1387,8 +1401,37 @@
       farm: [
         [1152,"Orc Esqueleto"],[1153,"Orc Zumbi"],[1177,"Zenorc"],[1189,"Orc Arqueiro"],
         [1095,"Andre"],[1105,"Deniro"],[1160,"Piere"],[1176,"Vitata"],[1121,"Giearth"],
-        [1366,"Golem de Lava"],[1367,"Labareda"],[1383,"Explosão"],[1384,"Exterminador Terrestre"],[1385,"Exterminador Voador"],[1386,"Pesadelo Sombrio"],
-        [1668,"Arquidame"],[1669,"Dimik"],[1676,"Venatu"]
+        [1366,"Golem de Lava"],[1367,"Labareda"],[1383,"Estrondo"],[1384,"Deletério Terrestre"],[1385,"Deletério Voador"],[1379,"Pesadelo Sombrio"],
+        [1668,"Archdam"],[1669,"Dimik"],[1676,"Venatu"]
+      ],
+      placas: [
+        // Livro 10+ (Éden AureumRO)
+        [1015,"Zumbi"],[1076,"Esqueleto"],[1013,"Lobo"],[1025,"Jibóia"],[1055,"Muka"],[1019,"Peco Peco"],[1014,"Esporo"],
+        // Livro 26+
+        [1023,"Guerreiro Orc"],[1273,"Senhora Orc"],[1586,"Gato de Folha"],[1153,"Orc Zumbi"],[1152,"Orc Esqueleto"],
+        [1133,"Kobold (Machado)"],[1134,"Kobold (Martelo)"],[1135,"Kobold (Maça)"],[1282,"Cobold Arqueiro"],
+        [1188,"Bongun"],[1026,"Munak"],[1246,"Cookie"],[1265,"Cookie Natalino"],
+        // Livro 51+
+        [1213,"Grande Orc"],[1189,"Orc Arqueiro"],[1369,"Grand Peco"],[1408,"Borboleta Sangrenta"],[1410,"Pessegueira Encantada"],
+        [1117,"Druida Maligno"],[1192,"Alma Penada"],[1383,"Estrondo"],[1072,"Kaho"],[1381,"Grizzly"],[1367,"Labareda"],
+        [1503,"Árvore Maldita"],[1504,"Dullahan"],[1506,"Mascarado"],[1264,"Tritão"],[1065,"Strouf"],[1771,"Vanberk"],[1772,"Isilla"],
+        // Livro 70+
+        [1770,"Echio"],[1769,"Agav"],[1319,"Congelador"],[1318,"Aquecedor"],[1315,"Agressor"],[1314,"Batedor"],[1316,"Soldado"],
+        [1384,"Deletério Terrestre"],[1385,"Deletério Voador"],[1379,"Pesadelo Sombrio"],[1382,"Diabólico"],
+        [1505,"Loli Ruri"],[1507,"Serial Killer"],
+        [1676,"Venatu (Verde)"],[1677,"Venatu (Laranja)"],[1678,"Venatu (Azul)"],[1679,"Venatu (Branco)"],
+        [1669,"Dimik (Neutro)"],[1670,"Dimik (Fogo)"],[1671,"Dimik (Água)"],[1672,"Dimik (Terra)"],[1673,"Dimik (Vento)"],
+        [1668,"Archdam"],[1775,"Yeti"],[1778,"Gazeti"],[1777,"Titã de Gelo"],
+        // Livro 91+
+        [1714,"Ferus Vermelho"],[1717,"Ferus Verde"],[1713,"Acidus Dourado"],[1716,"Acidus Azul"],
+        [1098,"Anubis"],[1867,"Banshee"],[1864,"Massacre"],[1865,"Zumbi Dilacerado"],
+        [1292,"Diabinho"],[1837,"Imp"],[1370,"Succubus"],[1219,"Cavaleiro do Abismo"],[1374,"Incubus"],[1148,"Medusa"],
+        [2024,"Golem de Bradium"],[1987,"Centopéia"],[1986,"Tatacho"],[1995,"Pinguicula"],[2015,"Pinguicula Sombria"],
+        [1993,"Naga"],[1991,"Vespa Vagalume"],[1831,"Salamandra"],[1833,"Kasa"],[1830,"Arqueiro Guardião"],[1829,"Espadachim Guardião"],
+        [1634,"Seyren Windsor (Bio 3)"],[1635,"Eremes Guile (Bio 3)"],[1636,"Harword Alt-Eisen (Bio 3)"],
+        [1637,"Margaretha Sorin (Bio 3)"],[1638,"Cecil Damon (Bio 3)"],[1639,"Kathryne Keyron (Bio 3)"],
+        [2221,"Randel Lawrence (Bio 4)"],[2222,"Flamel Emule (Bio 4)"],[2223,"Celia Alde (Bio 4)"],
+        [2224,"Chen Liu (Bio 4)"],[2225,"Gertie Wie (Bio 4)"],[2226,"Alphoccio Basil (Bio 4)"],[2227,"Trentini (Bio 4)"]
       ]
     };
 
@@ -1399,21 +1442,115 @@
       [2158,"Legião da Sera (Zangão)"],[2159,"Legião da Sera (Gigante)"],[2160,"Legião da Sera (Vespa)"],[2308,"Clones de Kagerou/Oboro"]
     ];
 
-    // Catálogo extra de monstros clássicos/Transclasse para busca por nome
+    // Banco completo de monstros e mini-bosses do Ragnarok Online até o Episódio 13.3 (El Dicastes)
+    // Sem monstros de 3rd/4th ou episódios posteriores ao 13.3
     const EXTRA_MOBS = [
-      [1002,"Poring",false],[1031,"Poporing",false],[1113,"Drops",false],[1063,"Lunático",false],[1014,"Esporo",false],
-      [1060,"Pé Grande",false],[1013,"Lobo",false],[1023,"Orc Guerreiro",false],[1098,"Anubis",false],[1154,"Pasana",false],
-      [1149,"Minorous",false],[1163,"Raydric",false],[1132,"Khalitzburg",false],[1219,"Cavaleiro do Abismo",false],[1275,"Alice",false],
-      [1102,"Bathory",false],[1193,"Alarme",false],[1269,"Relógio",false],[1199,"Punk",false],[1195,"Rideword",false],
-      [1127,"Hode",false],[1165,"Arenoso",false],[1516,"Mi Gao",false],[1118,"Flora",false],[1368,"Geógrafo",false],
-      [1382,"Diabolik",false],[1369,"Grand Peco",false],[1372,"Bode",false],[1376,"Harpia",false],[1776,"Siroma",false],
-      [1782,"Roween",false],[1784,"Stapo",false],[1836,"Magmaring",false],[1833,"Kasa",false],[1831,"Salamandra",false],
-      [1837,"Imp",false],[1829,"Espada Guardiã",false],[1830,"Arco Guardião",false],[1867,"Banshee",false],[1870,"Necromante",false],
-      [1771,"Vanberk",false],[1772,"Isilla",false],[1773,"Hodremlin",false],[1117,"Druida Maligno",false],[1191,"Mímico",false],
-      [1120,"Ghostring",true],[1096,"Angeling",true],[1582,"Deviling",true],[1388,"Archangeling",true],[1289,"Maya Macho",true],
-      [1268,"Cavaleiro Sanguinário",true],[1283,"Quimera",true],[1295,"Barão Coruja",true],[1320,"Duque Coruja",true],[1259,"Grifo",true],
-      [1754,"Skeggiold",true],[1720,"Hidrolancer",true],[1200,"Zherlthsh",false],[1507,"Loli Ruri",false],[1504,"Dullahan",false],
-      [1319,"Congelador",false],[1316,"Soldado",false],[1318,"Aquecedor",false],[1208,"Wanderer",false],[1379,"Pesadelo Sombrio",false]
+      // === Campos Iniciais, Prontera, Payon, Geffen, Morroc, Alberta, Byalan ===
+      [1001,"Escorpião",false],[1002,"Poring",false],[1004,"Zangão",false],[1005,"Familiar",false],[1007,"Fabre",false],
+      [1008,"Pupa",false],[1009,"Condor",false],[1010,"Salgueiro",false],[1011,"Chonchon",false],[1012,"Roda-Gigante",false],
+      [1013,"Lobo",false],[1014,"Esporo",false],[1015,"Zumbi",false],[1016,"Esqueleto Arqueiro",false],[1018,"Creamy",false],
+      [1019,"Peco Peco",false],[1020,"Mandrágora",false],[1023,"Guerreiro Orc",false],[1025,"Jibóia",false],[1026,"Munak",false],
+      [1028,"Esqueleto Soldado",false],[1029,"Ísis",false],[1030,"Anaconda",false],[1031,"Poporing",false],[1032,"Verit",false],
+      [1033,"Salgueiro Ancião",false],[1034,"Sapo de Thara",false],[1035,"Mosca Caçadora",false],[1036,"Carniçal",false],[1037,"Sorrateiro",false],
+      [1040,"Golem",false],[1041,"Múmia",false],[1042,"Chonchon de Aço",false],[1044,"Obeaune",false],[1045,"Cavalo-Marinho (Marc)",false],
+      [1047,"Ovo de Peco Peco",false],[1048,"Ovo de Besouro-Ladrão",false],[1049,"Picky",false],[1050,"Picky com Casca",false],[1051,"Besouro-Ladrão",false],
+      [1052,"Rocker",false],[1053,"Besouro-Ladrão Fêmea",false],[1054,"Besouro-Ladrão Macho",false],[1055,"Muka",false],[1056,"Fumacento",false],
+      [1057,"Yoyo",false],[1058,"Metaller",false],[1060,"Pé-Grande",false],[1061,"Pesadelo",false],[1062,"Poring Noel",false],
+      [1063,"Lunático",false],[1064,"Megalodon",false],[1065,"Strouf",false],[1066,"Vadon",false],[1067,"Cornutus",false],
+      [1068,"Hidra",false],[1069,"Peixe-Espada",false],[1070,"Kukre",false],[1071,"Esqueleto Pirata",false],[1072,"Kaho",false],
+      [1073,"Caranguejo",false],[1074,"Molusco",false],[1076,"Esqueleto",false],[1077,"Esporo Venenoso",false],
+      // === Mini-Bosses Clássicos ===
+      [1088,"Vocal",true],[1089,"Sapo Cururu",true],[1090,"Mastering",true],[1091,"Libélula",true],[1092,"Lobo Errante",true],
+      [1093,"Eclipse",true],[1096,"Angeling",true],[1120,"Ghostring",true],[1203,"Mysteltainn",true],[1204,"Tirfing",true],
+      [1205,"Executor",true],[1250,"Chepet",true],[1259,"Grifo",true],[1261,"Rosa Selvagem",true],[1262,"Dragão Mutante",true],
+      [1268,"Cavaleiro Sanguinário",true],[1283,"Quimera",true],[1289,"Maya Macho",true],[1295,"Barão Coruja",true],[1296,"Líder Kobold",true],
+      [1299,"Líder Goblin",true],[1302,"Ilusão das Trevas",true],[1307,"Gato de Nove Caudas",true],[1308,"Panzer Goblin",true],[1320,"Duque Coruja",true],
+      [1388,"Archangeling",true],[1582,"Deviling",true],[1618,"Ungoliant",true],[1658,"Ygnizem Cenia (Bio 2)",true],[1681,"Gemini-S58",true],
+      [1720,"Hidrolancer",true],[1754,"Skeggiold (Marrom)",true],[1755,"Skeggiold (Azul)",true],[1990,"Mamute Rochoso",true],[1994,"Tendrillion",true],[2021,"Rata",true],
+      // === Calabouços Clássicos (Pirâmide, Esfinge, Glast Heim, Torre do Relógio, Coal Mine, Payon, Orcs, Sunken Ship) ===
+      [1094,"Ambernite",false],[1095,"Andre",false],[1098,"Anubis",false],[1099,"Argiope",false],[1100,"Argos",false],
+      [1101,"Bafomé Jr.",false],[1102,"Bathory",false],[1103,"Caramel",false],[1104,"Coco",false],[1105,"Deniro",false],
+      [1106,"Lobo do Deserto",false],[1107,"Filhote de Lobo do Deserto",false],[1108,"Deviace",false],[1109,"Deviruchi",false],[1110,"Dokebi",false],
+      [1111,"Drainliar",false],[1113,"Drops",false],[1114,"Poeira",false],[1116,"Eggyra",false],[1117,"Druida Maligno",false],
+      [1118,"Flora",false],[1119,"Frilldora",false],[1121,"Giearth",false],[1122,"Goblin (Adaga)",false],[1123,"Goblin (Mangual)",false],
+      [1124,"Goblin (Machado)",false],[1125,"Goblin (Martelo)",false],[1126,"Goblin (Maça)",false],[1127,"Hode",false],[1128,"Besouro-Chifre",false],
+      [1129,"Horong",false],[1130,"Jakk",false],[1131,"Coringa",false],[1132,"Khalitzburg",false],[1133,"Kobold (Machado)",false],
+      [1134,"Kobold (Martelo)",false],[1135,"Kobold (Maça)",false],[1138,"Magnólia",false],[1139,"Louva-a-Deus",false],[1140,"Marduk",false],
+      [1141,"Marina",false],[1142,"Esfera Marinha",false],[1143,"Marionete",false],[1144,"Marse",false],[1145,"Martin",false],
+      [1146,"Matyr",false],[1148,"Medusa",false],[1149,"Minorous",false],[1151,"Névoa",false],[1152,"Orc Esqueleto",false],
+      [1153,"Orc Zumbi",false],[1154,"Pasana",false],[1155,"Petite Terrestre",false],[1156,"Petite Voador",false],[1158,"Fen",false],
+      [1160,"Piere",false],[1161,"Plankton",false],[1162,"Rafflesia",false],[1163,"Raydric",false],[1164,"Réquiem",false],
+      [1165,"Arenoso",false],[1166,"Selvagem",false],[1167,"Bebê Selvagem",false],[1169,"Esqueleto Operário",false],[1170,"Sohee",false],
+      [1174,"Percevejo",false],[1175,"Tarou",false],[1176,"Vitata",false],[1177,"Zenorc",false],[1178,"Zerom",false],
+      [1179,"Sussurro",false],[1180,"Nove Caudas",false],[1186,"Sussurro Gigante",false],[1188,"Bongun",false],[1189,"Orc Arqueiro",false],
+      [1191,"Mímico",false],[1192,"Alma Penada",false],[1193,"Alarme",false],[1194,"Arclouse",false],[1195,"Rideword",false],
+      [1196,"Esqueleto Prisioneiro",false],[1197,"Zumbi Prisioneiro",false],[1198,"Sacerdote Maldito",false],[1199,"Punk",false],[1200,"Zherlthsh",false],
+      [1201,"Rybio",false],[1202,"Phendark",false],[1206,"Anolian",false],[1207,"Sting",false],[1208,"Andarilho",false],
+      [1209,"Cramp",false],[1211,"Brilight",false],[1212,"Punho de Ferro",false],[1213,"Grande Orc",false],[1214,"Choco",false],
+      [1215,"Verme Sábio",false],[1216,"Penomena",false],[1219,"Cavaleiro do Abismo",false],
+      // === Lutie, Comodo, Ilha das Tartarugas, Glast Heim 2, Torre do Relógio 2 ===
+      [1242,"Marin",false],[1243,"Sasquatch",false],[1245,"Goblin Natalino",false],[1246,"Cookie",false],[1248,"Soldadinho de Chumbo",false],
+      [1249,"Presente",false],[1253,"Gárgula",false],[1254,"Raggler",false],[1255,"Neraid",false],[1256,"Peste",false],
+      [1257,"Injustiçado",false],[1258,"Goblin Arqueiro",false],[1260,"Moldura Maldita",false],[1263,"Xamã do Vento",false],[1264,"Tritão",false],
+      [1265,"Cookie Natalino",false],[1266,"Foca",false],[1267,"Carat",false],[1269,"Relógio",false],[1270,"Gerente",false],
+      [1271,"Crocodilo",false],[1273,"Senhora Orc",false],[1274,"Megalith",false],[1275,"Alice",false],[1276,"Raydric Arqueiro",false],
+      [1277,"General",false],[1278,"Golem Estalactítico",false],[1279,"Tri-Joint",false],[1281,"Verme Sábio (Sage Worm)",false],[1282,"Cobold Arqueiro",false],
+      [1290,"Esqueleto General",false],[1291,"Alma Penada Morta",false],[1292,"Diabinho",false],[1293,"Creamy Ameaçador",false],[1297,"Múmia Anciã",false],
+      [1298,"Zumbi Mestre",false],[1300,"Lagarta",false],[1301,"Am Mut",false],[1303,"Zangão Gigante",false],[1304,"Aranha Gigante",false],
+      [1305,"Verme Ancião",false],[1306,"Leib Olmai",false],[1309,"Gajomart",false],[1310,"Majoruros",false],[1311,"Gullinbursti",false],
+      [1314,"Batedor",false],[1315,"Agressor",false],[1316,"Soldado",false],[1317,"Foca (Fur Seal)",false],[1318,"Aquecedor",false],
+      [1319,"Congelador",false],[1321,"Cauda de Dragão",false],[1322,"Coelho da Primavera",false],[1323,"Lontra",false],
+      // === Juno, Magma, Geffenia, Amatsu, Kunlun, Umbala, Niflheim, Louyang, Ayothaya ===
+      [1366,"Golem de Lava",false],[1367,"Labareda",false],[1368,"Geógrafo",false],[1369,"Grand Peco",false],[1370,"Succubus",false],
+      [1371,"Anjo Fajuto",false],[1372,"Bode",false],[1374,"Incubus",false],[1375,"Papel",false],[1376,"Harpia",false],
+      [1377,"Ancião",false],[1378,"Pungus Demoníaco",false],[1379,"Pesadelo Sombrio",false],[1381,"Grizzly",false],[1382,"Diabólico",false],
+      [1383,"Estrondo",false],[1384,"Deletério Terrestre",false],[1385,"Deletério Voador",false],[1386,"Rochoso",false],[1387,"Gig",false],
+      [1390,"Violi",false],[1391,"Galapago",false],[1392,"Rotar Zairo",false],[1401,"Shinobi",false],[1402,"Boneca Miyabi",false],
+      [1403,"Tengu",false],[1404,"Kapha",false],[1405,"Karakasa",false],[1408,"Borboleta Sangrenta",false],[1410,"Pessegueira Encantada",false],
+      [1412,"Ermitão Maligno",false],[1413,"Ermitão Selvagem",false],[1415,"Dançarina",false],[1416,"Ninfa Perversa",false],[1417,"Urso-Zíper",false],
+      [1493,"Dríade",false],[1494,"Rei Besouro",false],[1495,"Atirador de Pedras",false],[1497,"Golem de Madeira",false],[1498,"Wootan Atirador",false],
+      [1499,"Wootan Guerreiro",false],[1500,"Parasita",false],[1503,"Árvore Maldita",false],[1504,"Dullahan",false],[1505,"Loli Ruri",false],
+      [1506,"Mascarado",false],[1507,"Serial Killer",false],[1508,"Quve",false],[1509,"Lude",false],[1510,"Hylozoist",false],
+      [1512,"Yao Jun",false],[1513,"Mao Guai",false],[1516,"Mi Gao",false],[1517,"Jing Guai",false],[1519,"Chung E",false],
+      [1584,"Tamruan",false],[1586,"Gato de Folha",false],[1587,"Kraben",false],
+      // === Einbroch, Lighthalzen, BioLab 1-3, Juperos, Lago do Abismo, Torre de Thanatos, Kiel, Odin ===
+      [1613,"Metaling",false],[1614,"Mineral",false],[1615,"Obsidiana",false],[1616,"Pitman",false],[1617,"Fornalha Velha",false],
+      [1619,"Porcellio",false],[1620,"Nuvem Tóxica",false],[1621,"Nuvem Venenosa",false],[1622,"Ursinho",false],[1627,"Anopheles",false],
+      [1628,"Holden",false],[1629,"Vento da Colina",false],[1632,"Gremlin",false],[1633,"Beholder",false],
+      [1634,"Seyren Windsor (Bio 3)",false],[1635,"Eremes Guile (Bio 3)",false],[1636,"Harword Alt-Eisen (Bio 3)",false],
+      [1637,"Margaretha Sorin (Bio 3)",false],[1638,"Cecil Damon (Bio 3)",false],[1639,"Kathryne Keyron (Bio 3)",false],
+      [1652,"Egnigem Cenia (Bio 2)",false],[1653,"Armeyer Dinze (Bio 2)",false],[1654,"Wickebine Tres (Bio 2)",false],
+      [1655,"Errende Ebecee (Bio 2)",false],[1656,"Kavach Icarus (Bio 2)",false],[1657,"Laurell Weinder (Bio 2)",false],
+      [1668,"Archdam",false],[1669,"Dimik (Neutro)",false],[1670,"Dimik (Fogo)",false],[1671,"Dimik (Água)",false],
+      [1672,"Dimik (Terra)",false],[1673,"Dimik (Vento)",false],[1676,"Venatu (Verde)",false],[1677,"Venatu (Laranja)",false],
+      [1678,"Venatu (Azul)",false],[1679,"Venatu (Branco)",false],[1680,"Vento da Colina (Lança)",false],[1682,"Removedor",false],
+      [1686,"Orc Bebê",false],[1693,"Plasma Amarelo",false],[1694,"Plasma Roxo",false],[1695,"Plasma Verde",false],
+      [1696,"Plasma Azul",false],[1697,"Plasma Vermelho",false],[1698,"Dama da Guarda",false],[1699,"Mímico Antigo",false],
+      [1700,"Dama de Solace",false],[1701,"Baronesa da Retribuição",false],[1702,"Senhora do Abrigo",false],[1703,"Observador",false],
+      [1704,"Odium de Thanatos",false],[1705,"Despero de Thanatos",false],[1706,"Maero de Thanatos",false],[1707,"Dolor de Thanatos",false],
+      [1713,"Acidus Dourado",false],[1714,"Ferus Vermelho",false],[1715,"Novus Dourado",false],[1716,"Acidus Azul",false],
+      [1717,"Ferus Verde",false],[1718,"Novus Vermelho",false],[1721,"Ovo de Dragão",false],
+      [1735,"Alicel",false],[1736,"Aliot",false],[1737,"Aliza",false],[1738,"Constante",false],[1752,"Skogul",false],[1753,"Frus",false],
+      // === Rachel, Caverna de Gelo, Veins, Vulcão de Thor, Ilha Esquecida, Moscóvia (Ep 11) ===
+      [1769,"Agav",false],[1770,"Echio",false],[1771,"Vanberk",false],[1772,"Isilla",false],[1773,"Hodremlin",false],
+      [1774,"Seeker",false],[1775,"Yeti",false],[1776,"Siroma",false],[1777,"Titã de Gelo",false],[1778,"Gazeti",false],
+      [1780,"Muscipular",false],[1781,"Drosera",false],[1782,"Roween",false],[1783,"Galion",false],[1784,"Stapo",false],
+      [1789,"Estalactite de Gelo",false],[1829,"Espadachim Guardião",false],[1830,"Arqueiro Guardião",false],[1831,"Salamandra",false],
+      [1833,"Kasa",false],[1836,"Magmaring",false],[1837,"Imp",false],[1838,"Knocker",false],
+      [1864,"Massacre",false],[1865,"Zumbi Dilacerado",false],[1866,"Cão Infernal",false],[1867,"Banshee",false],
+      [1869,"Crânio Flamejante",false],[1870,"Necromante",false],
+      [1880,"Wood Goblin",false],[1881,"Les",false],[1882,"Baba-Yaga",false],[1883,"Uzhas",false],[1884,"Mavka",false],
+      // === Fenda Dimensional (Morroc) & Brasilis (Ep 12) ===
+      [1918,"Sombra da Ira (Morroc)",false],[1919,"Sombra da Gula (Morroc)",false],[1920,"Sombra da Vaidade (Morroc)",false],[1921,"Sombra da Inveja (Morroc)",false],
+      [2069,"Curupira",false],[2070,"Iara",false],[2071,"Piranha",false],[2072,"Mula-sem-Cabeça",false],[2073,"Tucano",false],[2074,"Jaguar",false],
+      // === Ash Vacuum, Splendide, Manuk, Nidhogg & El Dicastes (Ep 13.1, 13.2 e 13.3) ===
+      [1986,"Tatacho",false],[1987,"Centopéia",false],[1988,"Nepenthes",false],[1989,"Leão da Montanha",false],[1991,"Vespa Vagalume",false],
+      [1992,"Cornus",false],[1993,"Naga",false],[1995,"Pinguicula",false],[1999,"Larva de Centopéia",false],
+      [2013,"Draco",false],[2014,"Ovo de Draco",false],[2015,"Pinguicula Sombria",false],[2016,"Elemental de Água",false],
+      [2017,"Rhyncho",false],[2018,"Phylla",false],[2019,"Sombra Escura",false],[2020,"Duneyrr",false],[2024,"Golem de Bradium",false],
+      [2083,"Scaraba Unicórnio",false],[2084,"Scaraba Chifrudo",false],[2085,"Scaraba Galhado",false],[2086,"Scaraba Ancinho",false],
+      [2088,"Ovo de Scaraba",false],[2092,"Dolomedes",false],
+      [2161,"Scaraba Unicórnio Dourado",false],[2162,"Scaraba Chifrudo Dourado",false],[2163,"Scaraba Galhado Dourado",false],[2164,"Scaraba Ancinho Dourado",false]
     ];
 
     const HUNT_RADII = {
@@ -1427,6 +1564,7 @@
       SurvivalRetreatHP: 0,
       SurvivalResumeHP: 55,
       AssistOwnerMode: 0,
+      PVPmode: 0,
       UseVanilBioExplosion: 1,
       UseFilirSBR44: 1,
       AureumLifFastHeal: 1,
@@ -1620,7 +1758,7 @@
         `${padKey("AssumeHomun")}= 0`,
         `${padKey("AttackLastFullSP")}= 0`,
         `${padKey("DanceMinSP")}= 0`,
-        `${padKey("PVPmode")}= 0`,
+        `${padKey("PVPmode")}= ${s.PVPmode || 0}`,
         `${padKey("LagReduction")}= ${s.LagReduction}`,
         "",
         "-- Recursos Inteligentes AureumAI (Modo Boss, SP Dinâmico, Obstáculos)",
@@ -1691,22 +1829,23 @@
       }
 
       const packs = [
-        ["pack-farm", "Farm e UP Clássico", TACTIC_PACKS.farm, false],
-        ["pack-cheffenia", "MVPs Clássicos / Cheffênia", TACTIC_PACKS.cheffenia, true],
-        ["pack-biolab", "BioLab 3, 4 e 5 (MVPs)", TACTIC_PACKS.biolab, true],
-        ["pack-instancias", "Instâncias (Bosses)", TACTIC_PACKS.instancias, true]
+        ["pack-placas", "Monstros das Placas (Éden AureumRO)", TACTIC_PACKS.placas, false, 2],
+        ["pack-farm", "Farm e UP Clássico", TACTIC_PACKS.farm, false, 1.5],
+        ["pack-cheffenia", "MVPs Clássicos / Cheffênia", TACTIC_PACKS.cheffenia, true, 3],
+        ["pack-biolab", "BioLab 3, 4 e 5 (MVPs)", TACTIC_PACKS.biolab, true, 3],
+        ["pack-instancias", "Instâncias (Bosses)", TACTIC_PACKS.instancias, true, 3]
       ];
 
-      for (const [elId, title, entries, isMvp] of packs) {
+      for (const [elId, title, entries, isMvp, weight] of packs) {
         if (!document.getElementById(elId).checked) continue;
         lines.push("", `-- Pacote: ${title}`);
         for (const [id, name] of entries) {
           if (seen.has(id)) continue;
           seen.add(id);
           if (isMvp) {
-            lines.push(`MyTact[${id}] = {TACT_ATTACK_TOP,SKILL_ALWAYS,KITE_NEVER,CAST_REACT,PUSH_NEVER,${mvpDebuff},${defaultClass},RESCUE_NEVER,-1,SNIPE_DISABLE,DefaultKS,3,CHASE_ALWAYS} -- ${name}`);
+            lines.push(`MyTact[${id}] = {TACT_ATTACK_TOP,SKILL_ALWAYS,KITE_NEVER,CAST_REACT,PUSH_NEVER,${mvpDebuff},${defaultClass},RESCUE_NEVER,-1,SNIPE_DISABLE,DefaultKS,${weight},CHASE_ALWAYS} -- ${name}`);
           } else {
-            lines.push(`MyTact[${id}] = {TACT_ATTACK_H,SKILL_ALWAYS,KITE_NEVER,CAST_REACT,PUSH_NEVER,DEBUFF_NEVER,${defaultClass},RESCUE_NEVER,-1,SNIPE_DISABLE,DefaultKS,1.5,CHASE_ALWAYS} -- ${name}`);
+            lines.push(`MyTact[${id}] = {TACT_ATTACK_H,SKILL_ALWAYS,KITE_NEVER,CAST_REACT,PUSH_NEVER,DEBUFF_NEVER,${defaultClass},RESCUE_NEVER,-1,SNIPE_DISABLE,DefaultKS,${weight},CHASE_ALWAYS} -- ${name}`);
           }
         }
       }
@@ -1840,7 +1979,7 @@
         `${padKey("AutoDetectPlant")}= ${s.AutoDetectPlant !== undefined ? s.AutoDetectPlant : 1}`,
         `${padKey("RescueOwnerLowHP")}= 0`,
         `${padKey("AttackLastFullSP")}= 0`,
-        `${padKey("PVPmode")}= 0`,
+        `${padKey("PVPmode")}= ${s.PVPmode || 0}`,
         `${padKey("LagReduction")}= ${s.LagReduction}`,
         `${padKey("LiveMobID")}= 0`,
         "",
@@ -1893,22 +2032,23 @@
       }
 
       const packs = [
-        ["pack-farm", "Farm e UP Clássico", TACTIC_PACKS.farm, false],
-        ["pack-cheffenia", "MVPs Clássicos / Cheffênia", TACTIC_PACKS.cheffenia, true],
-        ["pack-biolab", "BioLab 3, 4 e 5 (MVPs)", TACTIC_PACKS.biolab, true],
-        ["pack-instancias", "Instâncias (Bosses)", TACTIC_PACKS.instancias, true]
+        ["pack-placas", "Monstros das Placas (Éden AureumRO)", TACTIC_PACKS.placas, false, 2],
+        ["pack-farm", "Farm e UP Clássico", TACTIC_PACKS.farm, false, 1.5],
+        ["pack-cheffenia", "MVPs Clássicos / Cheffênia", TACTIC_PACKS.cheffenia, true, 3],
+        ["pack-biolab", "BioLab 3, 4 e 5 (MVPs)", TACTIC_PACKS.biolab, true, 3],
+        ["pack-instancias", "Instâncias (Bosses)", TACTIC_PACKS.instancias, true, 3]
       ];
 
-      for (const [elId, title, entries, isMvp] of packs) {
+      for (const [elId, title, entries, isMvp, weight] of packs) {
         if (!document.getElementById(elId).checked) continue;
         lines.push("", `-- Pacote: ${title}`);
         for (const [id, name] of entries) {
           if (seen.has(id)) continue;
           seen.add(id);
           if (isMvp) {
-            lines.push(`MyTact[${id}] = {TACT_ATTACK_TOP,SKILL_ALWAYS,${kiteFlag},CAST_REACT,${pushFlag},DEBUFF_NEVER,CLASS_BOTH,RESCUE_NEVER,-1,SNIPE_OK,DefaultKS,3,CHASE_ALWAYS} -- ${name}`);
+            lines.push(`MyTact[${id}] = {TACT_ATTACK_TOP,SKILL_ALWAYS,${kiteFlag},CAST_REACT,${pushFlag},DEBUFF_NEVER,CLASS_BOTH,RESCUE_NEVER,-1,SNIPE_OK,DefaultKS,${weight},CHASE_ALWAYS} -- ${name}`);
           } else {
-            lines.push(`MyTact[${id}] = {TACT_ATTACK_H,SKILL_ALWAYS,${kiteFlag},CAST_REACT,${pushFlag},DEBUFF_NEVER,CLASS_BOTH,RESCUE_NEVER,-1,SNIPE_OK,DefaultKS,1.5,CHASE_ALWAYS} -- ${name}`);
+            lines.push(`MyTact[${id}] = {TACT_ATTACK_H,SKILL_ALWAYS,${kiteFlag},CAST_REACT,${pushFlag},DEBUFF_NEVER,CLASS_BOTH,RESCUE_NEVER,-1,SNIPE_OK,DefaultKS,${weight},CHASE_ALWAYS} -- ${name}`);
           }
         }
       }
@@ -1982,6 +2122,7 @@
         SurvivalRetreatHP: state.SurvivalRetreatHP || 0,
         SurvivalResumeHP: state.SurvivalResumeHP || 55,
         AssistOwnerMode: state.AssistOwnerMode || 0,
+        PVPmode: state.PVPmode || 0,
         StationaryAggroDist: state.StationaryAggroDist || 12,
         MobileAggroDist: state.MobileAggroDist || 7,
         StationaryMoveBounds: state.StationaryMoveBounds || 14,
@@ -2166,11 +2307,12 @@
       const danceCard = document.getElementById("danceToggleCard");
       if (danceCard) danceCard.classList.toggle("hidden", isMercSelected());
       const danceText = (!isMercSelected() && state.UseDanceAttack) ? " • 💃 Dance Attack" : "";
+      const pvpText = state.PVPmode ? " • 🏴 PvP Facções" : "";
       const eraLabel = pet.era === "classic" ? "Transclasse" : (pet.era === "merc" ? "Mercenário / Assistente" : "Homúnculo S");
       const cmd = isMercSelected() ? "/merai" : "/hoai";
 
       document.getElementById("summaryTitle").textContent = `Configurado para: ${pet.icon} ${pet.name} (${eraLabel})`;
-      document.getElementById("summarySub").textContent = `${ksText}${mvpText}${assistText}${survText}${danceText} • Gera ${cfgName} + ${tacName} (${cmd})`;
+      document.getElementById("summarySub").textContent = `${ksText}${mvpText}${assistText}${survText}${danceText}${pvpText} • Gera ${cfgName} + ${tacName} (${cmd})`;
 
       document.getElementById("dlConfigOnlyBtn").textContent = cfgName;
       document.getElementById("dlTacticsOnlyBtn").textContent = tacName;
@@ -2367,19 +2509,23 @@
       return String(str || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     }
 
+    const MAX_EP13_3_MOB_ID = 2165; // Limite do Episódio 13.3 (El Dicastes — sem monstros de 3rd/4th)
     const ALL_SEARCH_MOBS = (() => {
       const byId = new Map();
       const addList = (list, action) => {
         for (const [id, name] of list) {
+          if (id > MAX_EP13_3_MOB_ID) continue;
           if (!byId.has(id)) byId.set(id, { id, name, action, norm: normalizeText(name) });
         }
       };
       addList(TACTIC_PACKS.cheffenia, "mvp");
       addList(TACTIC_PACKS.biolab, "mvp");
       addList(TACTIC_PACKS.instancias, "mvp");
+      addList(TACTIC_PACKS.placas, "priority");
       addList(TACTIC_PACKS.farm, "priority");
       addList(IGNORE_BASE, "ignore");
       for (const [id, name, isMvp] of EXTRA_MOBS) {
+        if (id > MAX_EP13_3_MOB_ID) continue;
         if (!byId.has(id)) {
           byId.set(id, { id, name, action: isMvp ? "mvp" : "priority", norm: normalizeText(name) });
         }
@@ -2390,15 +2536,16 @@
     const mobSearchInputEl = document.getElementById("mobSearchInput");
     const mobSearchResultsEl = document.getElementById("mobSearchResults");
     if (mobSearchInputEl && mobSearchResultsEl) {
+      mobSearchInputEl.placeholder = `Digite o nome ou ID (ex: Anubis, Scaraba, Titã de Gelo, Raydric, Bafomé, Kasa — ${ALL_SEARCH_MOBS.length} monstros até El Dicastes 13.3)...`;
       mobSearchInputEl.addEventListener("input", () => {
         const q = normalizeText(mobSearchInputEl.value.trim());
         mobSearchResultsEl.innerHTML = "";
         if (!q) return;
-        const matches = ALL_SEARCH_MOBS.filter(m => m.norm.includes(q) || String(m.id).includes(q)).slice(0, 12);
+        const matches = ALL_SEARCH_MOBS.filter(m => m.norm.includes(q) || String(m.id).includes(q)).slice(0, 18);
         if (matches.length === 0) {
           const empty = document.createElement("span");
           empty.style.cssText = "font-size:0.78rem;color:var(--muted);";
-          empty.textContent = "Nenhum monstro encontrado no catálogo rápido — você ainda pode digitar o ID manualmente abaixo.";
+          empty.textContent = "Nenhum monstro encontrado no catálogo (até El Dicastes 13.3) — você ainda pode digitar o ID manualmente abaixo.";
           mobSearchResultsEl.appendChild(empty);
           return;
         }
@@ -2424,7 +2571,7 @@
 
     // === PERFIS SALVOS NO NAVEGADOR (localStorage) + RESTAURAR PADRÃO ===
     const STORAGE_KEY = "aureumai_saved_profiles_v1";
-    const PACK_IDS = ["pack-base", "pack-farm", "pack-cheffenia", "pack-biolab", "pack-instancias"];
+    const PACK_IDS = ["pack-base", "pack-placas", "pack-farm", "pack-cheffenia", "pack-biolab", "pack-instancias"];
 
     function loadSavedProfiles() {
       try {
@@ -2558,6 +2705,7 @@
         state = Object.assign({}, BASE_EXTRA_STATE, pet.defaults);
         applyPackCheckboxes({
           "pack-base": true,
+          "pack-placas": true,
           "pack-farm": true,
           "pack-cheffenia": true,
           "pack-biolab": false,
@@ -2703,20 +2851,39 @@
       updateDirectSaveUI();
     }
 
+    async function postSingleFile(fileObj) {
+      const url = `/api/save-file?name=${encodeURIComponent(fileObj.name)}`;
+      let lastErr = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetch(url, {
+            method: "POST",
+            cache: "no-store",
+            headers: { "Content-Type": "text/plain; charset=utf-8" },
+            body: fileObj.content
+          });
+          let data = null;
+          try { data = await res.json(); } catch (_) {}
+          if (!res.ok || !data || !data.ok) {
+            throw new Error((data && data.error) || ("HTTP " + res.status));
+          }
+          return true;
+        } catch (err) {
+          lastErr = err;
+          if (attempt === 0) {
+            await new Promise(r => setTimeout(r, 220));
+          }
+        }
+      }
+      throw lastErr || new Error("Falha de conexão com o servidor local");
+    }
+
     async function saveFilesSmart(files) {
       if (directSaveDir && typeof fetch === "function") {
         let savedNames = [];
         try {
           for (const f of files) {
-            const res = await fetch(`/api/save-file?name=${encodeURIComponent(f.name)}`, {
-              method: "POST",
-              headers: { "Content-Type": "text/plain; charset=utf-8" },
-              body: f.content
-            });
-            const data = await res.json();
-            if (!res.ok || !data || !data.ok) {
-              throw new Error((data && data.error) || ("HTTP " + res.status));
-            }
+            await postSingleFile(f);
             savedNames.push(f.name);
           }
           const names = savedNames.join(" e ");
@@ -2728,7 +2895,12 @@
           showToast(`✅ ${names} salvos direto em ${directSaveDir}!`);
           return true;
         } catch (e) {
-          showToast("⚠️ Janela do Abrir_Configurador.bat desconectada — baixando para Downloads.");
+          const detail = (e && e.message) ? ` (${e.message})` : "";
+          const txt = document.getElementById("directSaveText");
+          if (txt) {
+            txt.innerHTML = `⚠️ <strong>Não foi possível gravar direto${escapeHtml(detail)}:</strong> confirme se a janela preta do <code>Abrir_Configurador.bat</code> continua aberta (ou reabra-a). Baixando cópia pelo navegador...`;
+          }
+          showToast(`⚠️ Falha no salvamento direto${detail} — baixando para Downloads.`);
         }
       }
       files.forEach((f, idx) => {
